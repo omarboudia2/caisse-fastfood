@@ -1,0 +1,24 @@
+[
+  {
+    "id": "2026-12-09-mises-a-jour",
+    "date": "2026-12-09",
+    "titre": "Nouveautés du 9 décembre",
+    "pages": [
+      {
+        "titre": "Le bouton « Mise à jour »",
+        "texte": "Quand une amélioration est prête, un bouton vert « Mise à jour » apparaît en haut de l'écran. Appuyez dessus entre deux commandes : la caisse redémarre en quelques secondes. Les ventes et les réglages ne sont pas touchés.",
+        "image": "mise-a-jour.jpg"
+      },
+      {
+        "titre": "Le pavé numérique pour la monnaie",
+        "texte": "Au moment d'encaisser, tapez le montant donné par le client sur les grosses touches. La monnaie à rendre s'affiche tout de suite. « 000 » ajoute trois zéros (2 puis 000 = 2 000 DA), « Effacer » recommence.",
+        "image": "pave-numerique.jpg"
+      },
+      {
+        "titre": "Des tickets plus simples",
+        "texte": "Le numéro de la commande est écrit en très grand (N° 01, N° 02…). Il repart à 01 chaque jour, et c'est la même suite pour les 3 caisses. Annoncez ce numéro au client.",
+        "image": "ticket.jpg"
+      }
+    ]
+  }
+]
