@@ -1,0 +1,78 @@
+# À chaque envoi sur la branche main :
+#  1. fabrique les fichiers d'installation (Windows .exe, Mac .dmg) ;
+#  2. publie une nouvelle version dans « Releases », avec la page de la caisse (app.html)
+#     que les caisses installées téléchargent quand on appuie sur « Mise à jour ».
+name: Fabriquer le logiciel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fabriquer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Numéro de version
+        shell: bash
+        run: |
+          echo "{\"build\": ${{ github.run_number }}, \"repo\": \"${{ github.repository }}\"}" > build/version.json
+          npm pkg set version=1.0.${{ github.run_number }}
+      - name: Installer les outils
+        run: npm install --no-audit --no-fund
+      - name: Fabriquer l'installateur
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installateur-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+
+  publier:
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: sortie
+          merge-multiple: true
+      - name: Préparer la mise à jour
+        id: prep
+        shell: bash
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          cp app/index.html sortie/app.html
+          echo "coque=$(node -p "require('./package.json').caisseCoque || 1")" >> "$GITHUB_OUTPUT"
+          echo "notes=$(printf '%s' "${MSG:-Mise à jour}" | head -n1 | tr -d '\r' | cut -c1-150)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Caisse Fast-Food n° ${{ github.run_number }}
+          make_latest: "true"
+          body: |
+            Nouveautés : ${{ steps.prep.outputs.notes }}
+            coque : ${{ steps.prep.outputs.coque }}
+
+            Les caisses déjà installées affichent le bouton vert « Mise à jour ».
+            Nouvelle installation :
+            - Windows : le fichier qui finit par .exe
+            - Mac (puces Apple M1, M2, M3…) : le fichier « mac-arm64 » .dmg
+            - Mac (ancien, processeur Intel) : le fichier « mac-x64 » .dmg
+          files: sortie/*

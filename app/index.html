@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caisse fast-food</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: comptoir rapide, net, lisible à un mètre de l'écran
+   IDEA: le tableau de menu lumineux au-dessus du comptoir, et le ticket thermique qui sort
+   PICTURE: la caisse elle-même — grille de produits à gauche, ticket papier à droite
+   COLOUR and TYPE: rouge ketchup dominant, jaune moutarde en accent, blanc ticket; Barlow Condensed + Barlow
+   LAYOUT: bandeau rouge avec onglets, caisse en deux colonnes, empilée sous 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#14110f);--ink:light-dark(#1b1410,#f3ece3);--mut:light-dark(#6d6158,#a89c90);--red:#d62a1e;--red2:light-dark(#b01f15,#ff6a5a);--mus:#f2b705;--card:light-dark(#fff,#221c18);--line:light-dark(#e3dbcf,#3a312b);--paper:light-dark(#fffdf8,#2a2420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;background:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;width:100%}
+:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.h{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.01em;margin:0}
+.price{white-space:nowrap;font-variant-numeric:tabular-nums}
+.go{background:var(--red);color:#fff;font-weight:700;padding:0 20px}
+.ghost{border:2px solid var(--line);padding:0 16px;font-weight:600;background:var(--card)}
+.small{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--red);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px max(3vw,12px)}
+header h1{font-size:32px;line-height:1.05;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1420px){.clock{display:none}}
+.clock{font-variant-numeric:tabular-nums;font-weight:600;opacity:.9}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{color:#fff;padding:0 16px;font-weight:600;border:2px solid rgba(255,255,255,.4)}
+nav button[aria-current=true]{background:var(--mus);color:#1b1410;border-color:var(--mus)}
+</style>
+<header><h1 class="h" id="shop">Mon Fast-Food</h1><span class="clock" id="clock"></span><span class="net wait" id="net">Connexion…</span><span class="who" id="who"></span>
+<nav><button data-v="caisse" aria-current="true">Caisse</button><button data-v="ventes" id="navventes">Ventes</button><button data-v="menu" id="navmenu">Menu</button><button id="fs" aria-label="Plein écran">Plein écran</button><button id="pkb" hidden>En attente <span class="pkc" id="pkc"></span></button><button id="eqhb" hidden>Équipier</button><button id="closeb" hidden>Fermer la caisse</button><button id="majb" hidden>Mise à jour</button><button id="lockb">Verrouiller</button></nav></header>
+<style>
+.who{background:rgba(0,0,0,.22);border-radius:99px;padding:6px 14px;font-weight:700;white-space:nowrap}
+#lockb{background:#1b1410;border-color:#1b1410}
+#majb{background:#1a7f37;border-color:#1a7f37;color:#fff}
+.lock{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;overflow-y:auto}
+.lock .h{font-size:clamp(34px,5vw,52px);line-height:1.05;text-align:center}
+.lock p{margin:0;font-size:18px;opacity:.9}
+.dots{display:flex;gap:16px;margin:8px 0}
+.dots i{width:20px;height:20px;border-radius:50%;border:3px solid #fff}
+.dots i.on{background:var(--mus);border-color:var(--mus)}
+.lock.err .dots{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,88px);gap:12px}
+.pad button{height:76px;border-radius:16px;background:rgba(255,255,255,.14);color:#fff;font:700 32px "Barlow Condensed",Barlow,sans-serif}
+.pad button:active{background:var(--mus);color:#1b1410}
+.pad .sm{font-size:18px}
+.lmsg{min-height:26px;font-weight:700;color:var(--mus)}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(760px,100%);margin:6px 0 4px}
+.opts button{background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.35);color:#fff;border-radius:14px;padding:12px 10px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.opts button b{font:700 26px/1.05 "Barlow Condensed",Barlow,sans-serif}
+.opts button span{font-size:14px;opacity:.9;overflow-wrap:anywhere}
+.opts button[aria-pressed=true]{background:var(--mus);border-color:var(--mus);color:#1b1410}
+.lclose{position:absolute;top:14px;left:14px;color:#fff;border:2px solid rgba(255,255,255,.45);padding:0 16px;font-weight:700}
+@media(max-width:600px){.lclose{position:static;align-self:flex-start}}
+.pad.off{opacity:.35;pointer-events:none}
+.opts .st{font-style:normal;font-size:13px;font-weight:700;margin-top:4px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.25)}
+.opts .st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#ffb3a8;vertical-align:1px}
+.opts .st.op::before{background:#5be37a}
+.opts button[aria-pressed=true] .st{background:rgba(0,0,0,.12)}
+.net{font-size:14px;font-weight:700;border-radius:99px;padding:5px 12px;white-space:nowrap;background:rgba(0,0,0,.22)}
+.net::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#bbb;vertical-align:1px}
+.net.on::before{background:#5be37a}.net.wait::before{background:var(--mus)}.net.off::before{background:#ff9d8f}
+@media(max-width:600px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}.opts button{min-height:64px;padding:8px}.opts button b{font-size:22px}.lock{justify-content:flex-start;gap:10px}}
+@media(max-height:620px){.pad{grid-template-columns:repeat(3,76px)}.pad button{height:56px}}
+</style>
+<div class="lock" id="lock" role="dialog" aria-label="Connexion du manager" hidden><button class="lclose" id="lclose">← Retour à la caisse</button><h2 class="h" id="lshop">Mon Fast-Food</h2>
+<div class="opts" id="opts"></div>
+<p id="lhint">Choisissez votre caisse</p>
+<div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="lmsg" id="lmsg"></div>
+<div class="pad" id="lpad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="sm" data-k="C">Effacer</button><button data-k="0">0</button><button class="sm" data-k="B" aria-label="Retour arrière">⌫</button></div></div>
+
+<style>
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;padding:16px max(3vw,12px);align-items:start}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.cats button{flex:none;background:var(--card);border:2px solid var(--line);padding:0 18px;font-weight:600}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.prod{position:relative;background:var(--card);border:2px solid var(--line);text-align:left;padding:12px 14px;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;transition:transform .08s,border-color .15s}
+.prod:hover{border-color:var(--mus)}.prod:active{transform:scale(.97)}
+.prod b{font-size:17px;line-height:1.2}
+.prod .price{font-family:"Barlow Condensed";font-size:26px;font-weight:700;color:var(--red2);line-height:1}
+.badge{position:absolute;top:-8px;right:-8px;background:var(--mus);color:#1b1410;font-weight:700;border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;padding:0 6px;font-size:15px}
+.empty{color:var(--mut);padding:24px 0}
+.ticket{background:var(--paper);border-radius:6px 6px 0 0;box-shadow:0 12px 32px rgba(0,0,0,.14);position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+.thead{padding:16px 18px 12px;border-bottom:2px dashed var(--line)}
+.thead .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.thead .h{font-size:28px;white-space:nowrap}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;border:2px solid var(--line);font-weight:600;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--mus);border-color:var(--mus);color:#1b1410}
+.lines{overflow-y:auto;flex:1;padding:4px 18px;min-height:120px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.line .nm{font-weight:600;line-height:1.2}.line .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.qty{display:flex;align-items:center;gap:2px}
+.qty button{width:40px;height:40px;min-height:40px;border:2px solid var(--line);font-weight:700;font-size:18px;line-height:1}
+.qty span{width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.line .price{width:70px;text-align:right;font-weight:600}
+.tfoot{padding:12px 18px 18px;border-top:2px dashed var(--line)}
+.tot{display:flex;justify-content:space-between;color:var(--mut);font-size:15px}
+.grand{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 12px}
+.grand .price{font-family:"Barlow Condensed";font-size:44px;font-weight:800;line-height:1}
+.tacts{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.tacts .go{min-height:56px;font-size:20px}
+.tclose,.mbar,.shade{display:none}
+/* Écran de caisse (paysage, tactile) : tout tient dans l'écran, seuls les produits et le ticket défilent */
+@media(min-width:901px){
+  .pos{height:calc(100dvh - var(--hh,64px));padding-block:12px;overflow:hidden}
+  .pos>section{height:100%;display:flex;flex-direction:column}
+  .pos .grid{flex:1;overflow-y:auto;align-content:start;padding:10px 10px 10px 0;margin-top:2px;overscroll-behavior:contain}
+  .ticket{position:static;height:100%;max-height:none}
+  .lines{overscroll-behavior:contain}
+}
+@media(min-width:1400px){.pos{grid-template-columns:minmax(0,1fr) 450px}.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.prod{min-height:120px}.prod b{font-size:19px}.prod .price{font-size:30px}.cats button{min-height:54px;font-size:18px}}
+/* Téléphone : produits en plein écran, ticket dans un volet qui monte du bas */
+@media(max-width:900px){
+  .pos{grid-template-columns:minmax(0,1fr);padding:10px 12px 96px}
+  .cats{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -12px;padding:8px 12px}
+  .ticket{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:20;max-height:88dvh;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  .ticket.open{transform:none}
+  .thead .h{font-size:26px;white-space:nowrap}
+  .tclose{display:block;border:2px solid var(--line);padding:0 14px;font-weight:600}
+  .shade.on{display:block;position:fixed;inset:0;background:rgba(20,10,5,.45);z-index:19}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;gap:8px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .mbar .info{flex:1;line-height:1.2}.mbar .info b{display:block;font-family:"Barlow Condensed";font-size:26px}
+  .mbar .see{border:2px solid rgba(255,255,255,.35);color:inherit;padding:0 14px;font-weight:600}
+  .mbar .go{min-height:52px}
+  .clock,#fs{display:none}
+  .who,.net{order:2;font-size:13px;padding:4px 10px}
+  #toast{bottom:96px;z-index:30;width:max-content;max-width:calc(100vw - 24px)}
+  header{padding:8px 12px}header h1{font-size:26px}
+  nav{width:100%;flex-wrap:wrap}nav button{flex:1 1 30%;padding:0 8px;font-size:15px}
+  #v-caisse>section>.small{display:none}
+}
+/* Tablette à la verticale : produits en haut, ticket toujours visible en bas */
+@media(min-width:600px) and (max-width:900px){
+  .pos{height:calc(100dvh - var(--hh,64px));overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:10px 14px 0}
+  .pos>section{min-height:0;display:flex;flex-direction:column}
+  .cats{position:static;margin:0;padding:0 0 4px}
+  .pos .grid{flex:1;overflow-y:auto;align-content:start;padding:10px 4px 10px 0;overscroll-behavior:contain}
+  .ticket{position:static;transform:none;transition:none;height:44dvh;max-height:none;border-radius:14px 14px 0 0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "lines foot";padding-bottom:env(safe-area-inset-bottom)}
+  .thead{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 16px 10px}
+  .thead .row{flex:1 1 auto}.thead .seg{margin-top:0;flex:0 1 360px}#fondl{order:3;flex-basis:100%}
+  .lines{grid-area:lines;overflow-y:auto;min-height:0;max-height:none;padding:4px 16px}
+  .tfoot{grid-area:foot;border-top:0;border-left:2px dashed var(--line);display:flex;flex-direction:column;justify-content:flex-end;padding:12px 16px 16px}
+  .grand .price{font-size:40px}
+  .mbar,.shade,.tclose{display:none!important}
+  #toast{bottom:calc(44dvh + 12px)}
+}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.prod{min-height:88px;padding:10px 12px}.prod b{font-size:16px}}
+</style>
+<main id="v-caisse" class="pos">
+  <section aria-label="Produits"><div class="cats" id="cats"></div><div class="stkbar" id="stkbar" hidden><span>Mode ruptures : touchez un produit pour le mettre en rupture ou le rendre disponible (pour aujourd'hui, sur les 3 caisses).</span><button class="go" id="stkdone">Terminé</button></div><div class="grid" id="grid"></div></section>
+  <aside class="ticket" aria-label="Commande en cours">
+    <div class="thead"><div class="row"><h2 class="h" id="ono">Commande</h2><span class="small" id="ocount"></span><button class="tclose" id="tclose">Fermer</button></div>
+      <p class="small" id="fondl" style="margin:2px 0 0;font-size:14px"></p><div class="seg" id="mode"><button data-m="Sur place" aria-pressed="true">Sur place</button><button data-m="À emporter" aria-pressed="false">À emporter</button><button data-m="Yassir" aria-pressed="false" class="yas">Yassir</button><button data-m="À récupérer" aria-pressed="false" class="pkm">À récupérer</button></div></div>
+    <div class="lines" id="lines"></div>
+    <div class="tfoot">
+      <div class="eqban pkban" id="pkban" hidden><span id="pktxt"></span><button id="pkx" aria-label="Détacher la commande à récupérer">×</button></div>
+      <div class="eqban" id="eqban" hidden><span id="eqtxt"></span><button id="eqx" aria-label="Retirer la remise équipier">×</button></div>
+      <div class="grand"><span class="h" style="font-size:24px">Total</span><span class="price" id="ttc"></span></div>
+      <div class="tacts"><button class="ghost" id="clear">Vider</button><button class="go" id="payb">Encaisser</button></div>
+    </div>
+  </aside>
+  <div class="shade" id="shade"></div>
+  <div class="mbar" id="mbar"><div class="info"><span id="mcount">Aucun article</span><b class="price" id="mtot">0 DA</b></div><button class="see" id="msee">Voir</button><button class="go" id="mpay">Encaisser</button></div>
+</main>
+
+<style>
+.wrap{padding:16px max(3vw,12px) 40px;max-width:1240px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:12px;padding:14px 16px;border-top:5px solid var(--red)}
+.kpi:nth-child(2){border-color:var(--mus)}
+.kpi span{display:block;font-size:14px;color:var(--mut)}
+.kpi b{font-family:"Barlow Condensed";font-size:clamp(28px,4vw,40px);line-height:1.1;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.box{background:var(--card);border-radius:12px;padding:16px}
+.box h3{font-size:22px;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
+.bar i{display:block;height:14px;background:var(--red);border-radius:4px}
+.bar.y i{background:var(--mus)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}
+tr.void td{color:var(--mut);text-decoration:line-through}
+tr.void td:last-child{text-decoration:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.mini{min-height:36px;padding:0 10px;border:2px solid var(--line);font-size:14px;font-weight:600}
+.per{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.step b{font-size:18px}.step .mini{min-height:40px;min-width:40px;font-size:18px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<main id="v-ventes" class="wrap" hidden></main>
+
+<style>
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.form label{font-size:14px;color:var(--mut);font-weight:600}
+.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;max-width:560px}
+.mt{margin-top:16px}
+.ptab td input,.ptab td select{min-height:40px}
+@media(max-width:700px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .full{grid-column:1/-1}}
+</style>
+<main id="v-menu" class="wrap" hidden></main>
+
+<style>
+dialog.paydlg{width:min(760px,calc(100vw - 24px))}
+.paygrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:700px){.paygrid{grid-template-columns:minmax(0,1fr);gap:10px}}
+.givenbox{font:800 34px 'Barlow Condensed',Barlow,sans-serif;text-align:right;min-height:58px;caret-color:transparent}
+.kpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpad button{min-height:64px;border:2px solid var(--line);border-radius:12px;font:800 30px 'Barlow Condensed',Barlow,sans-serif;background:var(--card)}
+.kpad button:active{background:var(--mus);color:#1b1410}
+.kpad .kfn{font-size:18px;background:light-dark(#f3ece3,#2b241f)}
+.kpad .k0{grid-column:span 2}
+@media(max-height:760px){.kpad button{min-height:52px}}
+dialog{max-height:calc(100dvh - 16px);overflow-y:auto;border:0;border-radius:16px;padding:22px;width:min(460px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,10,5,.55)}
+dialog .h{font-size:28px}
+.bigt{font-family:"Barlow Condensed";font-size:56px;font-weight:800;color:var(--red2);line-height:1;margin:6px 0 12px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{flex:1 1 70px;border:2px solid var(--line);font-weight:600}
+.rendu{display:flex;justify-content:space-between;align-items:baseline;background:light-dark(#fff4cc,#3a2f10);border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:600}
+.rendu b{font-family:"Barlow Condensed";font-size:34px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.acts .go{min-height:52px;font-size:18px}
+dialog.wide{width:min(820px,calc(100vw - 24px))}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}.rhead .rendu{margin:0;flex:0 1 320px;gap:14px}
+.tix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}
+.tix h3{font-size:20px}.tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+pre.rcp.kit{font-size:19px;font-weight:700;line-height:1.35;background:light-dark(#fff,#1b1612);border:2px dashed var(--ink)}
+@media(max-width:640px){.tix{grid-template-columns:minmax(0,1fr)}pre.rcp{max-height:none}}
+.clsum{display:grid;gap:4px;margin-top:12px;background:light-dark(#fff4cc,#3a2f10);border-radius:10px;padding:10px 14px}
+.clsum div{display:flex;justify-content:space-between;gap:10px}.clsum .tot{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;font-weight:700}.clsum .tot b{font-family:"Barlow Condensed";font-size:28px}
+.ecart{margin-top:8px;border-radius:10px;padding:10px 14px;font:700 22px "Barlow Condensed",Barlow,sans-serif}
+.ecart.neg{background:#fde2de;color:#a3200f}.ecart.ok{background:#dcf3e3;color:#1b6e3c}
+.steps{margin:10px 0 0;padding-left:22px;line-height:1.5}
+b.neg{color:#c8371e}b.pos{color:#1f8a4c}b.ok{color:#1f8a4c}
+.seg button.eqb[aria-pressed=true]{background:#1f6f5c;border-color:#1f6f5c;color:#fff}
+.seg button.yas[aria-pressed=true]{background:#6b2fbf;border-color:#6b2fbf;color:#fff}
+.eqban{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1f6f5c;color:#fff;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:8px;font-weight:600;font-size:15px}
+.eqban button{color:#fff;min-height:36px;width:36px;font-size:22px;line-height:1}
+#eqhb[aria-pressed=true]{background:#1f6f5c;border-color:#1f6f5c}
+.eqch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eqch button{border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px;text-align:left;min-height:84px}
+.eqch b{font:700 22px "Barlow Condensed",Barlow,sans-serif}.eqch span{font-size:14px;color:var(--mut)}
+.eqch button[aria-pressed=true]{background:#1f6f5c;border-color:#1f6f5c;color:#fff}.eqch button[aria-pressed=true] span{color:#e5f3ee}
+.seg button.pkm[aria-pressed=true]{background:#0e5a8a;border-color:#0e5a8a;color:#fff}
+#mode{flex-wrap:wrap}#mode button{flex:1 1 calc(50% - 6px)}
+.pkban{background:#0e5a8a}
+#pkb .pkc:not(:empty){display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:99px;background:var(--mus);color:#1b1410;font-size:14px;margin-left:4px;padding:0 6px}
+.pkf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,.9fr);gap:8px;margin-top:10px}.pkf label{font-weight:600;font-size:14px}
+@media(max-width:600px){.pkf{grid-template-columns:minmax(0,1fr)}}
+.pkinfo{margin-top:10px;background:#e3f0f8;color:#0b3d5c;border-radius:10px;padding:8px 12px}
+.pktag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;margin-right:6px;background:#e3f0f8;color:#0b3d5c}.pktag.lt{background:#fde9c8;color:#7a4b00}
+.tb3{display:grid;grid-template-columns:auto 1fr 1.3fr;gap:8px}@media(max-width:600px){.tb3{grid-template-columns:1fr 1fr}.tb3 .go{grid-column:1/-1}}
+.pklock{margin:0;font-weight:700;color:#7a4b00;background:#fde9c8;border-radius:10px;padding:8px 12px}
+.pkl{display:grid;gap:10px;max-height:60vh;overflow-y:auto}
+.pki{border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.pkh{display:flex;align-items:baseline;gap:12px}.pkh span{flex:1}.pkat{font:800 26px "Barlow Condensed",Barlow,sans-serif;color:#0e5a8a}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600}.chk input{width:24px;height:24px;min-height:0}
+@media(max-width:600px){.stk{order:-1}}
+.stk{margin-left:auto;border-color:#a3200f!important;color:#a3200f}.stk[aria-pressed=true]{background:#a3200f!important;color:#fff!important}
+.odot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d62a1e;vertical-align:2px}
+.stkbar{display:flex;align-items:center;gap:12px;background:#fde2de;color:#7a1408;border-radius:10px;padding:8px 8px 8px 14px;margin-top:8px;font-weight:600;font-size:14px}.stkbar span{flex:1}
+.prod.out{opacity:.5;filter:grayscale(.8);cursor:not-allowed}.prod.out:disabled{opacity:.45}
+.prod.stkm{cursor:pointer;border-style:dashed}.prod.stkm.out{opacity:.85;filter:none;border-color:#d62a1e}
+.prod .price{order:3}.prod b{order:1}
+.prod.stkm .price{font:600 14px Barlow,sans-serif;color:var(--mut)}
+.otag{align-self:flex-start;order:2;background:#d62a1e;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px}
+.recap{border-top:2px dashed var(--line);border-bottom:2px dashed var(--line);margin-top:12px;padding:6px 0;max-height:46vh;overflow-y:auto}
+.rl{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 0;font-size:19px}
+.rq{font-family:"Barlow Condensed";font-size:24px;color:var(--red2)}
+.tkbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:10px;max-height:60vh;overflow-y:auto}
+.tk{width:72mm;max-width:100%;margin:0 auto;background:#fff;color:#000;font:15px/1.3 Arial,Helvetica,sans-serif;padding:10px 8px;text-align:left}.tk *{color:#000}.tk-shop{text-align:center;font-weight:700;font-size:15px;text-transform:uppercase}.tk-lbl{text-align:center;font-size:13px;font-weight:700;letter-spacing:3px;margin-top:6px}.tk-no{text-align:center;font-size:56px;font-weight:900;line-height:1;margin:2px 0 6px}.tk-mode{text-align:center;font-weight:900;font-size:20px;border:3px solid #000;border-radius:6px;padding:3px 0;margin:4px 0}.tk-meta{text-align:center;font-size:13px;margin:4px 0}.tk-note{text-align:center;font-weight:700;font-size:15px;margin:3px 0}.tk-sep{border-top:2px dashed #000;margin:8px 0}.tk table{width:100%;border-collapse:collapse}.tk td{padding:4px 0;vertical-align:top;font-size:16px}.tk td.q{width:2.4em;font-weight:900}.tk td.r{text-align:right;white-space:nowrap;padding-left:8px}.tk-line{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin:2px 0}.tk-total{display:flex;justify-content:space-between;align-items:baseline;font-size:26px;font-weight:900;margin:4px 0}.tk-thanks{text-align:center;margin-top:10px;font-size:14px}.tk-void{text-align:center;font-weight:900;font-size:20px;border:3px solid #000;margin:6px 0;padding:4px}.tk.k .tk-no{font-size:80px}.tk.k td{font-size:24px;font-weight:700;padding:6px 0}.tk.k td.q{font-size:28px}.tk.k .tk-mode{font-size:26px}.tk.k .tk-note{font-size:20px}
+pre.rcp{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;max-height:50vh;margin:12px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:9}
+.toast button{color:var(--mus);font-weight:700;padding:0 12px}
+</style>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Annuler</button></div>
+
+<script>
+{
+const CATS=['Burgers','Accompagnements','Boissons'];
+const SAMPLE=[['Burgers','Classic Burger',450],['Burgers','Cheeseburger',500],['Burgers','Double Cheese',700],['Burgers','Chicken Burger',550],['Burgers','Burger Spécial',750],['Burgers','Tacos poulet',600],
+
+['Accompagnements','Frites moyenne',150],['Accompagnements','Frites grande',200],['Accompagnements','Potatoes',250],['Accompagnements','Nuggets x6',400],['Accompagnements','Onion rings',300],['Accompagnements','Sauce en plus',50],
+['Boissons','Soda 33 cl',100],['Boissons','Soda 1 L',200],['Boissons','Eau 50 cl',50],['Boissons','Jus',150],['Boissons','Café',100]];
+const priceOf=(p,m)=>m==='Yassir'&&typeof p.py==='number'?p.py:p.p;
+function setMode(m){mode=m;for(const l of cart){const p=S.menu.find(x=>x.id===l.id);if(p)l.p=priceOf(p,m)}}
+const sample=()=>SAMPLE.map(([c,n,p],i)=>({id:'p'+i,c,n,p}));
+const USERS=()=>[{id:'c1',name:'Manager 1',pin:'1111',role:'mgr'},{id:'c2',name:'Manager 2',pin:'2222',role:'mgr'},{id:'c3',name:'Manager 3',pin:'3333',role:'mgr'},{id:'admin',name:'Partenaire',pin:'0000',role:'admin'}];
+const KEY='caisse-fastfood-dz-v2',DEV='caisse-fastfood-appareil',LOCKMS=180000;
+let DEVID='';try{DEVID=localStorage.getItem('caisse-devid')||'';if(!DEVID){DEVID='d'+Math.random().toString(36).slice(2,10);localStorage.setItem('caisse-devid',DEVID)}}catch(e){DEVID='d'+Math.random().toString(36).slice(2,10)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const cp=x=>JSON.parse(JSON.stringify(x));
+
+// S = copie locale : réglages + ventes de cet appareil (du jour, ou pas encore envoyées) + annulations en attente
+let S={menu:sample(),users:USERS(),name:'Mon Fast-Food',tva:19,fondNext:2000,sales:[],vq:[],sess:{},sq:[],pk:{},pkq:[],outL:{},stq:[]};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.menu))S=Object.assign(S,r)}catch(e){}
+S.sales=S.sales.filter(s=>s.day===today()||!s.synced);
+if(!S.outL||S.outL.day!==today())S.outL={day:today(),m:{}};if(!S.stq)S.stq=[];S.stq=S.stq.filter(q=>q.day===today());
+if(!S.pk)S.pk={};if(!S.pkq)S.pkq=[];for(const k in S.pk)if(S.pk[k].synced&&S.pk[k].status!=='wait')delete S.pk[k];
+if(!S.sess)S.sess={};if(!S.sq)S.sq=[];delete S.fonds;delete S.fq;for(const k in S.sess)if(S.sess[k].day!==today()&&S.sess[k].synced)delete S.sess[k];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let devUser='';try{devUser=localStorage.getItem(DEV)||''}catch(e){}
+let autoPr=true;try{autoPr=localStorage.getItem('caisse-auto-print')!=='0'}catch(e){}
+
+let db=null,net='wait',remote={},rSess={},fondFor=null,wipedAt={},unsub=null,subDay='',loadT=0;
+let stockMode=false,rOut={},pkAdd=false,pkOrig=[],curPk=null,rPk={},eqo={eq:'',eqn:''},me=null,sel=devUser,pin='',carts={},vf='all',cart=[],cat=CATS[0],mode='Sur place',view='caisse',undoFn=null,toastT=0,pay={given:''},onYes=null;
+const $=s=>document.querySelector(s);
+const dlg=$('#dlg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fE=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const eur=c=>fE.format(Math.round(c))+' DA';
+const toInt=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?Math.round(n):NaN};
+const tvaOf=ttc=>Math.round(ttc-ttc/(1+S.tva/100));
+const num=no=>'n° '+no;
+const total=()=>cart.reduce((a,l)=>a+l.p*l.q,0);
+const count=()=>cart.reduce((a,l)=>a+l.q,0);
+const cname=u=>!u?'Caisse':u.role==='admin'?'Partenaire':'Caisse '+u.id.slice(1);
+const uById=id=>S.users.find(u=>u.id===id);
+const isAdmin=()=>me&&me.role==='admin';
+// Ouvertures de caisse (une par manager, du fond saisi jusqu'à la fermeture)
+function allSess(){const t=today(),m={};for(const k in rSess)m[k]=Object.assign({},rSess[k]);for(const k in S.sess){const s=S.sess[k];if(s.day===t&&(!s.synced||!m[k]||((s.upd||0)>(m[k].upd||0)&&Date.now()-(s.syncAt||0)<8000)))m[k]=Object.assign({},s)}return Object.values(m).sort((a,b)=>a.openTs-b.openTs)}
+const curSess=uid=>allSess().filter(s=>s.uid===uid&&!s.closeTs).pop()||null;
+// Commandes à récupérer (payées au retrait), partagées entre les caisses
+function allPk(){const m={};for(const k in rPk)m[k]=Object.assign({},rPk[k]);for(const k in S.pk){const p=S.pk[k];if(!p.synced||(m[k]&&(p.upd||0)>(m[k].upd||0)&&Date.now()-(p.syncAt||0)<8000))m[k]=Object.assign({},p)}return Object.values(m).filter(p=>p.status==='wait').sort((a,b)=>(a.at||hm(a.ts)).localeCompare(b.at||hm(b.ts))||a.ts-b.ts)}
+const lockedOther=p=>p&&p.lockBy&&p.lockBy!==DEVID&&Date.now()-(p.lockTs||0)<LOCKMS;
+// Réserve une commande en attente pour cette caisse avant de l'ouvrir (évite qu'elle soit encaissée deux fois)
+async function claimPk(p){
+  if(!db)return 'ok';const loc=S.pk[p.id];
+  try{const ref=db.doc('pickups/'+p.id);let l=await ref.acquire({holder:DEVID,ttlMs:3000});
+    for(let i=0;i<12&&!l.acquired;i++){await new Promise(r=>setTimeout(r,300));l=await ref.acquire({holder:DEVID,ttlMs:3000})}
+    if(!l.acquired)return 'busy'
+    const cur=await ref.get(),cd=cur.exists?cur.data():null;
+    if(!cd){if(loc&&!loc.synced&&loc.status==='wait'){loc.lockBy=DEVID;loc.lockName=cname(me);loc.lockTs=Date.now();putPk(loc);return 'ok'}return 'gone'}
+    if(cd.status!=='wait')return 'gone';
+    if(lockedOther(cd))return 'locked:'+(cd.lockName||'une autre caisse');
+    const nb=Object.assign({},cd,{lockBy:DEVID,lockName:cname(me),lockTs:Date.now(),upd:Date.now()});
+    await ref.set(nb);S.pk[p.id]=Object.assign({},nb,{synced:true,syncAt:Date.now()});save();return 'ok';
+  }catch(e){if(loc&&!loc.synced&&loc.status==='wait'){loc.lockBy=DEVID;loc.lockName=cname(me);loc.lockTs=Date.now();putPk(loc);return 'ok'}return 'net'}
+}
+async function cleanPk(){if(!db)return;try{const d=new Date();d.setDate(d.getDate()-2);const cut=ymd(d);
+  const s=await db.collection('pickups').where('day','<',cut).limit(100).get();for(const x of s.docs){const b=x.data()||{};if(b.id&&b.status!=='wait')await db.doc('pickups/'+b.id).delete()}}catch(e){}}
+function releasePk(id){const p=allPk().find(x=>x.id===id)||S.pk[id];if(p&&p.status==='wait'&&p.lockBy===DEVID){p.lockBy='';p.lockName='';putPk(p)}}
+let openTok=0;
+async function openPk(id,add){
+  const tok=++openTok;
+  const p=allPk().find(x=>x.id===id);if(!p)return showPkList();
+  if(cart.length&&curPk!==p.id){dlg.close();return toast('Encaissez ou videz la commande en cours d\'abord')}
+  if(me.role==='mgr'&&!curSess(me.id)){dlg.close();return askFond(me.id,true)}
+  if(lockedOther(p))return toast('Cette commande est déjà ouverte sur '+(p.lockName||'une autre caisse'));
+  if(curPk!==p.id){toast('Ouverture de la commande…');let r=await claimPk(p);
+    for(let i=0;i<3&&r==='net';i++){await new Promise(x=>setTimeout(x,400));r=await claimPk(p)}
+    if(r==='net')return toast('Connexion instable : impossible de réserver cette commande, réessayez');
+    if(r==='gone'){if(tok===openTok&&dlg.open&&$('#dlg .pkl'))showPkList();return toast('Cette commande a déjà été encaissée ou annulée sur une autre caisse')}
+    if(r==='busy')return toast('Une autre caisse est en train de l\'ouvrir, réessayez')
+    if(r.startsWith('locked:'))return toast('Cette commande est déjà ouverte sur '+r.slice(7))
+    if(tok!==openTok||!dlg.open||!$('#dlg .pkl')||(cart.length&&curPk!==p.id)){ // le manager est passé à autre chose entre-temps
+      const q0=S.pk[p.id];if(q0&&q0.lockBy===DEVID){q0.lockBy='';q0.lockName='';putPk(q0)}return}}
+  const q=allPk().find(x=>x.id===id)||S.pk[id]||p;
+  if(add){loadPk(q,true);dlg.close();sheet(false);return toast('Touchez les produits à ajouter, puis Encaisser → Enregistrer sans payer')}
+  loadPk(q,false);pay={given:'',ref:''};return renderRecap();
+}
+function putPk(p){p.upd=Date.now();S.pk[p.id]=Object.assign({},p,{synced:false});if(!S.pkq.includes(p.id))S.pkq.push(p.id);save();push();updPkBtn()}
+function updPkBtn(){const n=allPk().length;$('#pkc').textContent=n?n:'';$('#pkb').classList.toggle('has',n>0)}
+const soon=()=>{const d=new Date(Date.now()+20*60000);d.setMinutes(Math.ceil(d.getMinutes()/5)*5);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const pkSum=p=>p.items.map(i=>i.q+'× '+i.n).join(', ');
+function kitchenPk(p){
+  const W=26,clean=x=>String(x).replace(/[\u202f\u00a0]/g,' '),C=x=>{x=clean(x);return ' '.repeat(Math.max(0,Math.floor((W-x.length)/2)))+x};
+  const lt=p.kind==='later';
+  const o=lt?[C('*** CUISINE ***'),'',...(p.no?[C('COMMANDE '+num(p.no))]:[]),C((p.mode||'Sur place').toUpperCase()),C('PAYER APRÈS'),C(p.name),C(hm(p.ts)+' · '+cname(uById(p.uid))),'='.repeat(W)]:[C('*** CUISINE ***'),'',...(p.no?[C('COMMANDE '+num(p.no))]:[]),C('À RÉCUPÉRER'),C('Passage à '+p.at),C(p.name),...(p.tel?[C(p.tel)]:[]),C('Prise à '+hm(p.ts)+' · '+cname(uById(p.uid))),'='.repeat(W)];
+  p.items.forEach(i=>o.push(String(i.q).padStart(2)+' x '+clean(i.n)));o.push('='.repeat(W),C(lt?'À encaisser plus tard':'Paiement au retrait'));return o.join('\n');
+}
+function showPkList(){
+  const L=allPk();
+  dlg.innerHTML=`<h2 class="h">Commandes en attente de paiement</h2><p style="margin:4px 0 10px">${L.length?L.length+' commande'+(L.length>1?'s':'')+' : à récupérer, ou à payer après':'Aucune commande en attente.'}</p>
+  <div class="pkl">${L.map(p=>`<div class="pki"><div class="pkh"><b class="pkat">${esc(p.at||hm(p.ts))}</b><span>${p.no?`<b>${esc(num(p.no))}</b> `:''}<span class="pktag ${p.kind==='later'?'lt':''}">${p.kind==='later'?'Payer après · '+esc(p.mode||'Sur place'):'À récupérer'}</span><b>${esc(p.name)}</b>${p.tel?' · '+esc(p.tel):''}</span><b class="price">${eur(p.total)}</b></div><p class="small" style="margin:2px 0 8px">${esc(pkSum(p))}</p>
+  ${lockedOther(p)?`<p class="pklock">Ouverte sur ${esc(p.lockName||'une autre caisse')} en ce moment</p>`:`<div class="tb3"><button class="ghost" data-pkcancel="${esc(p.id)}">Annuler</button><button class="ghost" data-pkadd="${esc(p.id)}">Ajouter des produits</button><button class="go" data-pkpay="${esc(p.id)}">${p.kind==='later'?'Encaisser':'Le client est là : encaisser'}</button></div>`}</div>`).join('')}</div>
+  <div class="acts"><button class="ghost" data-x="close">Fermer</button></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function askLater(){
+  dlg.innerHTML=`<h2 class="h">Payer après</h2><p style="margin:4px 0 0">La commande part en cuisine maintenant ; le client paiera plus tard (${esc(mode)} · ${eur(total())}).</p>
+  <label style="display:block;font-weight:600;margin-top:12px">Nom du client ou n° de table<input id="pln" autocomplete="off" placeholder="Ex. Table 4 ou Karim"></label>
+  <div class="acts"><button class="ghost" data-x="recap">Retour</button><button class="go" data-x="latersave">Envoyer en cuisine</button></div>`;
+  if(!dlg.open)dlg.showModal();setTimeout(()=>{const i=$('#pln');if(i)i.focus()},30);
+}
+async function saveLater(){
+  const n=($('#pln').value||'').trim();if(!n){$('#pln').focus();return toast('Écrivez le nom du client ou le n° de table')}
+  if(paying)return;paying=true;const sv=$('#dlg [data-x=latersave]');if(sv){sv.disabled=true;sv.textContent='Numéro…'}
+  const its=cart.map(l=>({id:l.id,n:l.n,p:l.p,q:l.q})),tot=total(),md=mode,no=await allocNo();paying=false;
+  const p={no,id:'k'+Date.now().toString(36)+me.id,kind:'later',mode:md,day:today(),ts:Date.now(),uid:me.id,who:me.name,items:its,total:tot,name:n,tel:'',at:'',status:'wait'};
+  putPk(p);cart=[];eqo={eq:'',eqn:''};mode='Sur place';renderCaisse();
+  dlg.innerHTML=`<h2 class="h">Commande envoyée en cuisine</h2><p style="margin:4px 0 0"><b>${esc(n)}</b> · ${eur(p.total)} à encaisser plus tard, depuis « En attente ».</p>
+  <div class="tkbox" id="kit"></div><div class="acts"><button class="ghost" data-pkpr="${esc(p.id)}">Imprimer le ticket cuisine</button><button class="go" data-x="close">Nouvelle commande</button></div>`;
+  $('#kit').innerHTML=kitchenPkHTML(p);lastKitTxt=kitchenPk(p);
+  if(autoPr)printParts([partK(kPkObj(p))],'payer-apres-'+n.replace(/[^0-9A-Za-zÀ-ÿ]/g,''));
+}
+function loadPk(p,add){curPk=p.id;pkAdd=add;pkOrig=p.items.map(i=>({n:i.n,q:i.q}));cart=p.items.map(i=>({id:i.id,n:i.n,p:i.p,q:i.q}));mode=p.kind==='later'?(p.mode||'Sur place'):'À récupérer';eqo={eq:'',eqn:''};renderCaisse()}
+function pkDiff(){const o={};pkOrig.forEach(i=>o[i.n]=(o[i.n]||0)+i.q);const n={};cart.forEach(l=>n[l.n]=(n[l.n]||0)+l.q);const add=[],rem=[];
+  for(const k in n){const d=n[k]-(o[k]||0);if(d>0)add.push([k,d])}for(const k in o){const d=o[k]-(n[k]||0);if(d>0)rem.push([k,d])}return {add,rem}}
+function kitchenAdd(p,df){
+  const W=26,clean=x=>String(x).replace(/[\u202f\u00a0]/g,' '),C=x=>{x=clean(x);return ' '.repeat(Math.max(0,Math.floor((W-x.length)/2)))+x};
+  const o=[C('*** CUISINE ***'),'',C('AJOUT'),...(p.no?[C('COMMANDE '+num(p.no))]:[]),C(p.kind==='later'?'PAYER APRÈS':'À RÉCUPÉRER'),C(p.name),C(hm(Date.now())+' · '+cname(uById(me.id))),'='.repeat(W)];
+  df.add.forEach(([n,q])=>o.push(String(q).padStart(2)+' x '+clean(n)));
+  if(df.rem.length){o.push('-'.repeat(W),'RETIRER :');df.rem.forEach(([n,q])=>o.push(String(q).padStart(2)+' x '+clean(n)))}
+  o.push('='.repeat(W));return o.join('\n');
+}
+function savePkEdit(){
+  const p=allPk().find(x=>x.id===curPk)||S.pk[curPk];if(!p||p.status!=='wait'){curPk=null;return toast('Cette commande n\'est plus en attente')}
+  const df=pkDiff();if(!df.add.length&&!df.rem.length){dlg.close();return toast('Aucun produit ajouté')}
+  if(!cart.length){dlg.close();return toast('La commande ne peut pas être vide : utilisez Annuler dans « En attente »')}
+  p.items=cart.map(l=>({id:l.id,n:l.n,p:l.p,q:l.q}));p.total=total();if(p.kind==='later')p.mode=mode;p.lockBy='';p.lockName='';putPk(p);
+  curPk=null;pkAdd=false;cart=[];eqo={eq:'',eqn:''};mode='Sur place';renderCaisse();
+  const kt=kitchenAdd(p,df);
+  dlg.innerHTML=`<h2 class="h">Commande mise à jour</h2><p style="margin:4px 0 0"><b>${esc(p.name)}</b> · nouveau total ${eur(p.total)}, toujours en attente de paiement.</p>
+  <div class="tkbox" id="kit"></div><div class="acts"><button class="ghost" data-x="copyk">Copier</button><button class="go" data-x="close">Nouvelle commande</button></div>`;
+  $('#kit').innerHTML=kitchenAddHTML(p,df);lastKitTxt=kt;if(!dlg.open)dlg.showModal();
+  if(autoPr)printParts([partK(kAddObj(p,df))],'ajout-'+p.name.replace(/[^0-9A-Za-zÀ-ÿ]/g,''));
+}
+async function savePk(){
+  const n=($('#pkn').value||'').trim(),tel=($('#pkt').value||'').trim(),at=($('#pka').value||'').trim();
+  if(!n){$('#pkn').focus();return toast('Écrivez le nom du client')}
+  if(!at){$('#pka').focus();return toast('Indiquez l\'heure de passage')}
+  if(paying)return;paying=true;const sv=$('#dlg [data-x=pksave]');if(sv){sv.disabled=true;sv.textContent='Numéro…'}
+  const its=cart.map(l=>({id:l.id,n:l.n,p:l.p,q:l.q})),tot=total(),no=await allocNo();paying=false;
+  const p={no,id:'k'+Date.now().toString(36)+me.id,day:today(),ts:Date.now(),uid:me.id,who:me.name,items:its,total:tot,name:n,tel,at,status:'wait'};
+  putPk(p);cart=[];eqo={eq:'',eqn:''};mode='Sur place';renderCaisse();
+  dlg.innerHTML=`<h2 class="h">Commande enregistrée</h2><p style="margin:4px 0 0">À récupérer à <b>${esc(at)}</b> par <b>${esc(n)}</b>${tel?' · '+esc(tel):''} · ${eur(p.total)} à payer au retrait.</p>
+  <div class="tkbox" id="kit"></div><div class="acts"><button class="ghost" data-pkpr="${esc(p.id)}">Imprimer le ticket cuisine</button><button class="ghost" data-x="copyk">Copier</button><button class="go" data-x="close">Nouvelle commande</button></div>`;
+  $('#kit').innerHTML=kitchenPkHTML(p);lastKitTxt=kitchenPk(p);
+  if(autoPr)printParts([partK(kPkObj(p))],'recuperer-'+p.name.replace(/[^0-9A-Za-zÀ-ÿ]/g,''));
+}
+function putSess(s){s.upd=Date.now();S.sess[s.sid]=Object.assign({},s,{synced:false});if(!S.sq.includes(s.sid))S.sq.push(s.sid);save();push()}
+const hm=ts=>new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const prefix=u=>u.role==='admin'?'P':u.id.slice(1);
+
+// Ventes du jour : en ligne + celles de cet appareil pas encore confirmées
+function daySales(){
+  const t=today(),m={};
+  for(const id in remote)m[id]=Object.assign({},remote[id]);
+  for(const s of S.sales)if(s.day===t&&s.ts>(wipedAt[s.uid]||0)){if(!m[s.id])m[s.id]=Object.assign({},s);else if(s.void)m[s.id].void=true}
+  for(const v of S.vq)if(m[v.id])m[v.id].void=true;
+  return Object.values(m).sort((a,b)=>a.ts-b.ts);
+}
+// Numéro de commande commun à tout le restaurant : 01, 02, 03… (repart à 01 chaque jour)
+async function allocNo(){
+  const end=Date.now()+5000; // au-delà de 5 s sans réponse : numéro de secours, la vente ne doit jamais attendre plus
+  for(let k=0;k<4&&Date.now()<end;k++){const r=await Promise.race([allocTry(end),new Promise(x=>setTimeout(()=>x(null),Math.max(0,end-Date.now())))]);if(r)return r;await new Promise(x=>setTimeout(x,200+k*200))}
+  return fallbackNo();
+}
+async function allocTry(end){
+  const day=today();
+  if(!db){if(!S.lseq||S.lseq.day!==day)S.lseq={day,n:0};S.lseq.n++;save();return String(S.lseq.n).padStart(2,'0')}
+  try{const ref=db.doc('counter/'+day);let l=await ref.acquire({holder:DEVID,ttlMs:1000});
+    while(!l.acquired&&Date.now()<end){await new Promise(r=>setTimeout(r,120+Math.random()*120));l=await ref.acquire({holder:DEVID,ttlMs:1000})}
+    if(!l.acquired)return null;
+    const cur=await ref.get(),c=cur.exists?(cur.data()||{}):{},n=(typeof c.n==='number'?c.n:0)+1;
+    const tk=DEVID+Math.random().toString(36).slice(2,8);await ref.set({day,n,tk});
+    const v=await ref.get(),vd=v.exists?(v.data()||{}):{};if(vd.tk!==tk||vd.n!==n)return null; // une autre caisse a écrit en même temps : on recommence
+    return String(n).padStart(2,'0');
+  }catch(e){return null}
+}
+function fallbackNo(){const day=today();if(!S.fseq||S.fseq.day!==day)S.fseq={day,n:0};S.fseq.n++;save();return 'C'+prefix(me)+'-'+String(S.fseq.n).padStart(2,'0')}
+function getNo(){if(!pay.noP)pay.noP=allocNo().then(n=>{pay.no=n;const e=$('#payno');if(e)e.textContent=num(n);return n});return pay.noP}
+function nextNo(){const p=prefix(me);let mx=0;for(const s of daySales())if(s.uid===me.id){const n=parseInt(String(s.no).split('-')[1],10);if(n>mx)mx=n}return p+'-'+String(mx+1).padStart(3,'0')}
+
+function toast(msg,fn){$('#tmsg').textContent=msg;undoFn=fn;$('#tundo').hidden=!fn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
+
+function setNet(){
+  const pend=S.sales.filter(s=>!s.synced).length+S.vq.length+S.sq.length+S.pkq.length+S.stq.length,el=$('#net');
+  let t,c;
+  if(!db&&net==='local'){t='Cet appareil seulement';c='off'}
+  else if(net==='wait'){t='Connexion…';c='wait'}
+  else if(net==='on'&&!pend){t='En ligne';c='on'}
+  else {t=(net==='on'?'Envoi… ':'Hors ligne · ')+(pend?pend+' en attente':'');c=net==='on'?'wait':'off'}
+  el.textContent=t;el.className='net '+c;
+}
+
+// ---------- Écran de verrouillage
+let pendPay=false;
+function lock(){stockMode=false;if(curPk){releasePk(curPk);cart=[];curPk=null;pkAdd=false}if(me)carts[me.id]={cart,mode};me=null;pin='';pendPay=false;cart=[];mode='Sur place';eqo={eq:'',eqn:''};if(dlg.open)dlg.close();sheet(false);$('#lock').hidden=true;
+  $('#who').textContent='Aucun manager connecté';curPk=null;for(const id of ['navmenu','navventes','closeb','eqhb','lockb','pkb'])$('#'+id).hidden=true;show('caisse')}
+function openPick(){pin='';$('#lshop').textContent=S.name;drawLock('');$('#lock').hidden=false}
+function drawLock(msg){
+  $('#opts').innerHTML=S.users.map(u=>`<button data-pick="${esc(u.id)}" aria-pressed="${sel===u.id}"><b>${esc(cname(u))}</b>${u.role==='admin'?'':`<span>${esc(u.name)}</span>${(s=>s?`<em class="st op">Ouverte · ${hm(s.openTs)}</em>`:'<em class="st">Fermée</em>')(curSess(u.id))}`}</button>`).join('');
+  const su=uById(sel);$('#lhint').textContent=su?'Code de '+cname(su)+(su.role==='admin'?'':' · '+su.name):'Choisissez votre caisse';
+  $('#lpad').classList.toggle('off',!su);
+  [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<pin.length));$('#lmsg').textContent=msg||'';
+}
+function key(k){
+  if($('#lock').hidden)return;const u=uById(sel);if(!u)return;
+  if(k==='C')pin='';else if(k==='B')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
+  drawLock('');
+  if(pin.length<4)return;
+  if(pin!==u.pin){const l=$('#lock');l.classList.remove('err');void l.offsetWidth;l.classList.add('err');pin='';setTimeout(()=>drawLock('Code incorrect'),10);return}
+  me=u;pin='';try{localStorage.setItem(DEV,u.id)}catch(e){}
+  const c=carts[u.id]||{cart:[],mode:'Sur place'};if(!cart.length){cart=c.cart;mode=c.mode}else setMode(mode);vf=isAdmin()?'all':u.id;
+  $('#lock').hidden=true;$('#who').textContent=cname(u)+(u.role==='admin'?'':' · '+u.name);$('#navmenu').hidden=!isAdmin();$('#navventes').hidden=!isAdmin();$('#lockb').hidden=false;$('#closeb').hidden=isAdmin();$('#eqhb').hidden=false;$('#pkb').hidden=false;updPkBtn();show('caisse');if(isAdmin())cleanPk();
+  if(!isAdmin()&&!curSess(u.id))askFond(u.id,true);else if(pendPay&&cart.length){pendPay=false;pay={given:'',ref:''};renderRecap()}
+}
+
+// ---------- Caisse
+// Ruptures du jour, partagées entre les caisses (remises à zéro chaque jour)
+function outMap(){if(S.outL.day!==today())S.outL={day:today(),m:{}};const m={};for(const k in rOut)m[k]=rOut[k];for(const k in S.outL.m){const l=S.outL.m[k];if(!m[k]||(!l.done&&(l.ts||0)!==(m[k].ts||0))||(l.done&&Date.now()-(l.syncAt||0)<8000&&(l.ts||0)>(m[k].ts||0)))m[k]=l}return m}
+const isOut=id=>{const o=outMap()[id];return !!(o&&o.out)};
+function toggleOut(id){const p=S.menu.find(x=>x.id===id);if(!p)return;const v=!isOut(id),q={day:today(),pid:id,out:v,ts:Date.now(),by:me?cname(me):''};
+  S.outL.m[id]={out:v,ts:q.ts,by:q.by};S.stq.push(q);save();push();renderCaisse();toast(p.n+(v?' en rupture pour aujourd\'hui':' de nouveau disponible'))}
+function renderCaisse(){
+  $('#shop').textContent=S.name;
+  const cs=CATS.filter(c=>S.menu.some(p=>p.c===c));
+  if(!cs.includes(cat))cat=cs[0]||CATS[0];
+  if(!me)stockMode=false;const om=outMap(),nOut=S.menu.filter(p=>om[p.id]&&om[p.id].out).length;
+  $('#cats').innerHTML=cs.map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}${S.menu.some(p=>p.c===c&&om[p.id]&&om[p.id].out)?' <span class="odot" aria-label="rupture"></span>':''}</button>`).join('')+(me?`<button id="stockb" class="stk" aria-pressed="${stockMode}">Ruptures${nOut?' ('+nOut+')':''}</button>`:'');
+  $('#stkbar').hidden=!stockMode;
+  const ps=S.menu.filter(p=>p.c===cat);
+  $('#grid').innerHTML=ps.length?ps.map(p=>{const l=cart.find(x=>x.id===p.id),o=om[p.id]&&om[p.id].out;return `<button class="prod${o?' out':''}${stockMode?' stkm':''}" data-add="${esc(p.id)}" ${o&&!stockMode?'disabled':''}>${l?`<span class="badge">${l.q}</span>`:''}${o?'<span class="otag">Rupture</span>':''}<b>${esc(p.n)}</b><span class="price">${stockMode?(o?'Rendre disponible':'Mettre en rupture'):eur(priceOf(p,mode))}</span></button>`}).join(''):'<p class="empty">Aucun produit. Le partenaire peut en ajouter dans « Menu ».</p>';
+  const no='';$('#ono').textContent='Nouvelle commande';if(!me)$('#fondl').textContent='Touchez « Caisse » en haut pour vous connecter';else{const f=curSess(me.id);$('#fondl').textContent=me.role==='admin'?'':(f?'Fond de caisse : '+eur(f.fond)+' · ouverte à '+hm(f.openTs):'Caisse pas encore ouverte')}
+  const n=count();$('#ocount').textContent=n?n+' article'+(n>1?'s':''):'';
+  for(const b of $('#mode').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
+  $('#lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line"><div class="nm">${esc(l.n)}<small>${eur(l.p)} l'unité</small></div><div class="qty"><button data-dec="${i}" aria-label="Retirer un ${esc(l.n)}">−</button><span>${l.q}</span><button data-inc="${i}" aria-label="Ajouter un ${esc(l.n)}">+</button></div><span class="price">${eur(l.p*l.q)}</span></div>`).join(''):'<p class="empty">Touchez un produit pour l\'ajouter à la commande.</p>';
+  const t=due(),tv=tvaOf(t),base=total();
+  $('#ttc').textContent=eur(t);
+  {const pb=$('#pkban'),p=curPk?(allPk().find(x=>x.id===curPk)||S.pk[curPk]):null;pb.hidden=!p;if(p)$('#pktxt').textContent=pkAdd?'Ajout à la commande de '+p.name+' · déjà '+pkOrig.reduce((s,i)=>s+i.q,0)+' article(s)':(p.kind==='later'?'Payer après · '+p.name:'À récupérer · '+p.name+' · passage '+p.at)}
+  const eb=$('#eqban');eb.hidden=!eqo.eq;if(eqo.eq){$('#eqtxt').textContent=(eqo.eq==='repas'?'Repas équipier offert':'Remise équipier −'+remPct()+' %')+' · '+eqo.eqn+(base?' (−'+eur(base-t)+')':'')}
+  $('#eqhb').setAttribute('aria-pressed',!!eqo.eq);
+  $('#payb').disabled=!cart.length;$('#clear').disabled=!cart.length;
+  $('#mcount').textContent=n?n+' article'+(n>1?'s':''):'Aucun article';$('#mtot').textContent=eur(due());$('#mpay').disabled=!cart.length;
+  if(!cart.length)sheet(false);
+}
+function sheet(on){$('.ticket').classList.toggle('open',on);$('#shade').classList.toggle('on',on)}
+function add(id){const p=S.menu.find(x=>x.id===id);if(!p)return;const l=cart.find(x=>x.id===id);if(l)l.q++;else cart.push({id:p.id,n:p.n,p:priceOf(p,mode),q:1});renderCaisse()}
+
+const quick=t=>[...new Set([t,Math.ceil(t/100)*100,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,2000,5000].filter(v=>v>=t))].sort((a,b)=>a-b).slice(0,5);
+const remPct=()=>typeof S.remise==='number'?S.remise:50;
+function due(){const b=total();if(eqo.eq==='remise')return Math.round(b*(1-remPct()/100));if(eqo.eq==='repas')return 0;return b}
+let eqd={eq:'',eqn:''};
+function askEq(keep){
+  if(!keep)eqd={eq:eqo.eq,eqn:eqo.eqn};
+  dlg.innerHTML=`<h2 class="h">Commande équipier</h2><p style="margin:4px 0 12px">Pour la commande en cours${cart.length?' ('+count()+' article'+(count()>1?'s':'')+')':''}.</p>
+  <div class="eqch">${[['remise','Remise équipier','−'+remPct()+' % sur la commande'],['repas','Repas équipier','Offert, 0 DA à payer']].map(([k,t,s])=>`<button data-eqc="${k}" aria-pressed="${eqd.eq===k}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>
+  <label style="display:block;font-weight:600;margin-top:12px">Nom de l'équipier<input id="eqi" autocomplete="off" value="${esc(eqd.eqn)}" placeholder="Ex. Karim"></label>
+  <div class="acts">${eqo.eq?'<button class="ghost" id="eqoff">Retirer</button>':''}<button class="ghost" data-x="close">Annuler</button><button class="go" id="eqok">Valider</button></div>`;
+  if(!dlg.open)dlg.showModal();setTimeout(()=>{const i=$('#eqi');if(i&&eqd.eq&&!i.value)i.focus()},30);
+}
+function renderRecap(){
+  dlg.classList.remove('paydlg');
+  const t=total(),n=count(),dt=due();
+  dlg.innerHTML=`<h2 class="h">Vérifier la commande</h2>
+  <p style="margin:4px 0 10px">Vérifiez la commande avec le client avant d'encaisser.</p>
+  <div class="seg" id="rmode">${['Sur place','À emporter','Yassir','À récupérer'].map(m=>`<button data-rm="${m}" aria-pressed="${mode===m}" class="${m==='Yassir'?'yas':m==='À récupérer'?'pkm':''}">${m}</button>`).join('')}</div>
+  ${mode==='À récupérer'&&!curPk?`<div class="pkf"><label>Nom du client<input id="pkn" autocomplete="off" value="${esc(pay.pkn||'')}" placeholder="Ex. Samir"></label><label>Téléphone<input id="pkt" inputmode="tel" autocomplete="off" value="${esc(pay.pkt||'')}" placeholder="Ex. 0550 12 34 56"></label><label>Heure de passage<input id="pka" type="time" value="${esc(pay.pka||soon())}"></label></div>`:''}
+  ${curPk?(p=>p?`<div class="pkinfo">${p.kind==='later'?'Payer après · <b>'+esc(p.name)+'</b> · commandé à '+hm(p.ts):`À récupérer · <b>${esc(p.name)}</b>${p.tel?' · '+esc(p.tel):''} · passage ${esc(p.at)}`}</div>`:'')(allPk().find(x=>x.id===curPk)||S.pk[curPk]):''}
+  ${mode==='Yassir'?`<label style="display:block;font-weight:600;margin-top:10px">N° de commande Yassir (facultatif)<input id="yref" autocomplete="off" value="${esc(pay.ref||'')}" placeholder="Ex. 48213"></label>`:''}
+  <div class="recap">${cart.map(l=>`<div class="rl"><b class="rq">${l.q}×</b><span>${esc(l.n)}</span><span class="price">${eur(l.p*l.q)}</span></div>`).join('')}</div>
+  ${eqo.eq?`<div class="tot" style="display:flex;justify-content:space-between;margin-top:10px"><span>Sous-total · équipier ${esc(eqo.eqn)}</span><span class="price">${eur(t)}</span></div><div class="tot" style="display:flex;justify-content:space-between"><span>${eqo.eq==='repas'?'Repas équipier offert':'Remise équipier −'+remPct()+' %'}</span><span class="price">−${eur(t-dt)}</span></div>`:''}
+  <div class="grand" style="margin:8px 0 0"><span><span class="h" style="font-size:22px;display:block">${eqo.eq?'À payer':'Total'}</span><span class="small">${n} article${n>1?'s':''}</span></span><span class="price">${eur(dt)}</span></div>
+  <div class="acts"><button class="ghost" data-x="close">Modifier la commande</button>${mode==='À récupérer'&&!curPk?'<button class="go" data-x="pksave">Enregistrer · paiement au retrait</button>':`${!curPk&&!eqo.eq&&mode!=='Yassir'?'<button class="ghost" data-x="later">Payer après</button>':''}${curPk?'<button class="ghost" data-x="pkupd">Enregistrer sans payer</button>':''}<button class="go" data-x="topay">${eqo.eq==='repas'?'Valider le repas':'Encaisser'}</button>`}</div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function renderPay(){
+  const t=due();
+  dlg.classList.add('paydlg');
+  dlg.innerHTML=`<div class="paygrid"><div><h2 class="h">Encaisser <span id="payno">${pay.no?num(pay.no):''}</span></h2><div class="bigt price">${eur(t)}</div>
+  <label style="display:block;font-weight:600;margin-top:10px">Montant reçu en espèces (DA)<input id="given" class="givenbox" inputmode="none" autocomplete="off" placeholder="0" value="${esc(pay.given)}"></label>
+  <div class="quick">${quick(t).map(v=>`<button data-g="${v}">${v===t?'Compte juste':eur(v)}</button>`).join('')}</div>
+  <div class="rendu"><span>Monnaie à rendre</span><b class="price" id="rendu">—</b></div></div>
+  <div class="kpad" aria-label="Pavé numérique">${['7','8','9','B','4','5','6','C','1','2','3','00','0','000'].map(k=>`<button data-kp="${k}" class="${k==='B'||k==='C'?'kfn':''}${k==='0'?' k0':''}" aria-label="${k==='B'?'Effacer un chiffre':k==='C'?'Tout effacer':k}">${k==='B'?'⌫':k==='C'?'Effacer':k}</button>`).join('')}</div></div>
+  <div class="acts"><button class="ghost" data-x="recap">Retour à la commande</button><button class="go" data-x="confirm" id="conf">Valider le paiement</button></div>`;
+  updRendu();
+}
+function updRendu(){
+  const t=due(),g=t===0?0:toInt(pay.given),ok=g>=t&&cart.length>0;
+  const r=$('#rendu');if(r)r.textContent=g>=t?eur(g-t):'—';
+  const c=$('#conf');if(c)c.disabled=!ok;return ok;
+}
+let paying=false;
+async function confirmPay(){
+  if(paying||!updRendu())return;paying=true;
+  const t=due(),base=total(),items=cart.map(l=>({n:l.n,p:l.p,q:l.q})),given=t?toInt(pay.given):0,day=today();
+  let no=pay.no;if(!no){const c=$('#conf');if(c){c.disabled=true;c.textContent='Numéro…'}no=await getNo()}
+  const s={id:day+'_'+me.id+'_'+no+'_'+Date.now().toString(36),no,ts:Date.now(),day,items,total:t,base,eq:eqo.eq||'',eqn:eqo.eq?(eqo.eqn||''):'',eqp:eqo.eq==='remise'?remPct():eqo.eq==='repas'?100:0,tva:tvaOf(t),rate:S.tva,pay:t?'Espèces':'Offert',given,mode,ref:mode==='Yassir'?(pay.ref||''):'',...(curPk?(p=>p?{pk:curPk,pkn:p.name,pkt:p.tel||'',pka:p.at}:{pk:curPk})(allPk().find(x=>x.id===curPk)||S.pk[curPk]):{}),void:false,uid:me.id,who:me.name,sid:(curSess(me.id)||{}).sid||'',synced:false};
+  S.sales.push(s);save();if(curPk){const p=allPk().find(x=>x.id===curPk)||S.pk[curPk];if(p){p.status='done';p.saleId=s.id;putPk(p)}curPk=null}
+  pkAdd=false;cart=[];eqo={eq:'',eqn:''};pay={given:'',ref:''};paying=false;if(mode==='À récupérer')mode='Sur place';renderCaisse();showReceipt(s);if(autoPr)printTicket(s,'ck');push();
+}
+// Tickets imprimés : simples, gros numéro, lisibles de loin
+const TKCSS='.tk{width:72mm;max-width:100%;margin:0 auto;background:#fff;color:#000;font:15px/1.3 Arial,Helvetica,sans-serif;padding:10px 8px;text-align:left}.tk *{color:#000}.tk-shop{text-align:center;font-weight:700;font-size:15px;text-transform:uppercase}.tk-lbl{text-align:center;font-size:13px;font-weight:700;letter-spacing:3px;margin-top:6px}.tk-no{text-align:center;font-size:56px;font-weight:900;line-height:1;margin:2px 0 6px}.tk-mode{text-align:center;font-weight:900;font-size:20px;border:3px solid #000;border-radius:6px;padding:3px 0;margin:4px 0}.tk-meta{text-align:center;font-size:13px;margin:4px 0}.tk-note{text-align:center;font-weight:700;font-size:15px;margin:3px 0}.tk-sep{border-top:2px dashed #000;margin:8px 0}.tk table{width:100%;border-collapse:collapse}.tk td{padding:4px 0;vertical-align:top;font-size:16px}.tk td.q{width:2.4em;font-weight:900}.tk td.r{text-align:right;white-space:nowrap;padding-left:8px}.tk-line{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin:2px 0}.tk-total{display:flex;justify-content:space-between;align-items:baseline;font-size:26px;font-weight:900;margin:4px 0}.tk-thanks{text-align:center;margin-top:10px;font-size:14px}.tk-void{text-align:center;font-weight:900;font-size:20px;border:3px solid #000;margin:6px 0;padding:4px}.tk.k .tk-no{font-size:80px}.tk.k td{font-size:24px;font-weight:700;padding:6px 0}.tk.k td.q{font-size:28px}.tk.k .tk-mode{font-size:26px}.tk.k .tk-note{font-size:20px}';
+const dt=ts=>{const d=new Date(ts);return d.toLocaleDateString('fr-FR')+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+const tkItems=(its,price)=>`<table>${its.map(i=>`<tr><td class="q">${i.q}×</td><td>${esc(i.n)}</td>${price?`<td class="r">${eur(i.q*i.p)}</td>`:''}</tr>`).join('')}</table>`;
+let lastRcTxt='',lastKitTxt='';
+function receiptHTML(s){
+  const notes=[s.ref?'Yassir n° '+s.ref:'',s.pkn?'Client : '+s.pkn+(s.pkt?' · '+s.pkt:''):'',s.eq?(s.eq==='repas'?'Repas équipier':'Remise équipier')+' : '+(s.eqn||''):''].filter(Boolean);
+  return `<div class="tk"><div class="tk-shop">${esc(S.name)}</div><div class="tk-lbl">COMMANDE</div><div class="tk-no">N° ${esc(s.no)}</div>
+  <div class="tk-mode">${esc(s.mode.toUpperCase())}</div>${notes.map(n=>`<div class="tk-note">${esc(n)}</div>`).join('')}
+  <div class="tk-meta">${dt(s.ts)} · ${esc(cname(uById(s.uid)))}</div><div class="tk-sep"></div>${tkItems(s.items,true)}<div class="tk-sep"></div>
+  ${s.eq?`<div class="tk-line"><span>Sous-total</span><span>${eur(s.base)}</span></div><div class="tk-line"><span>${s.eq==='repas'?'Repas offert':'Remise −'+s.eqp+' %'}</span><span>−${eur(s.base-s.total)}</span></div>`:''}
+  <div class="tk-total"><span>TOTAL</span><span>${eur(s.total)}</span></div>
+  ${s.total?`<div class="tk-line"><span>Espèces</span><span>${eur(s.given)}</span></div>${s.given>s.total?`<div class="tk-line"><span>Rendu</span><span>${eur(s.given-s.total)}</span></div>`:''}`:''}
+  ${s.void?'<div class="tk-void">COMMANDE ANNULÉE</div>':''}<div class="tk-thanks">Merci et à bientôt !</div></div>`;
+}
+function kitchenDoc(o){return `<div class="tk k"><div class="tk-lbl">${esc(o.title||'CUISINE')}</div>${o.no?`<div class="tk-no">N° ${esc(o.no)}</div>`:''}
+  <div class="tk-mode">${esc(o.mode)}</div>${(o.notes||[]).filter(Boolean).map(n=>`<div class="tk-note">${esc(n)}</div>`).join('')}
+  <div class="tk-meta">${esc(o.meta||'')}</div><div class="tk-sep"></div>${tkItems(o.items,false)}
+  ${o.rem&&o.rem.length?`<div class="tk-sep"></div><div class="tk-note">À RETIRER</div>${tkItems(o.rem,false)}`:''}<div class="tk-sep"></div>
+  ${o.foot?`<div class="tk-note">${esc(o.foot)}</div>`:''}${o.void?'<div class="tk-void">ANNULÉE</div>':''}</div>`}
+function kObj(s){return ({no:s.no,mode:s.mode.toUpperCase(),notes:[s.ref?'Yassir n° '+s.ref:'',s.pkn||'',s.eq?(s.eq==='repas'?'REPAS ÉQUIPIER':'ÉQUIPIER')+' · '+(s.eqn||''):''],meta:hm(s.ts)+' · '+cname(uById(s.uid)),items:s.items,void:s.void})}
+function kitchenHTML(s){return kitchenDoc(kObj(s))}
+function kPkObj(p){const lt=p.kind==='later';return ({no:p.no,mode:lt?(p.mode||'Sur place').toUpperCase()+' · PAYER APRÈS':'À RÉCUPÉRER à '+p.at,notes:[p.name,p.tel||''],meta:'Prise à '+hm(p.ts)+' · '+cname(uById(p.uid)),items:p.items,foot:lt?'À encaisser plus tard':'Paiement au retrait'})}
+function kitchenPkHTML(p){return kitchenDoc(kPkObj(p))}
+function kAddObj(p,df){return ({title:'CUISINE · AJOUT',no:p.no,mode:'AJOUT · '+(p.kind==='later'?'PAYER APRÈS':'À RÉCUPÉRER'),notes:[p.name],meta:hm(Date.now())+' · '+cname(uById(me.id)),items:df.add.map(([n,q])=>({n,q})),rem:df.rem.map(([n,q])=>({n,q}))})}
+function kitchenAddHTML(p,df){return kitchenDoc(kAddObj(p,df))}
+function receipt(s){
+  const W=34,d=new Date(s.ts),clean=x=>String(x).replace(/[  ]/g,' ');
+  const L=(a,b)=>{a=clean(a);b=clean(b);const sp=W-a.length-b.length;return sp>0?a+' '.repeat(sp)+b:a+'\n'+' '.repeat(Math.max(0,W-b.length))+b};
+  const C=x=>{x=clean(x);return ' '.repeat(Math.max(0,Math.floor((W-x.length)/2)))+x};
+  const o=[C(S.name.toUpperCase()),C(d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})),C('Commande '+num(s.no)+' · '+s.mode),...(s.ref?[C('Réf. Yassir : '+s.ref)]:[]),...(s.pkn?[C('Client : '+s.pkn+(s.pkt?' · '+s.pkt:''))]:[]),C(cname(uById(s.uid))+' · '+(s.who||'')),'-'.repeat(W)];
+  s.items.forEach(i=>o.push(L(i.q+' x '+i.n,eur(i.q*i.p))));
+  if(s.eq)o.push('-'.repeat(W),L('Sous-total',eur(s.base)),L(s.eq==='repas'?'Repas équipier':'Remise équipier -'+s.eqp+'%','-'+eur(s.base-s.total)),'Équipier : '+(s.eqn||''));
+  o.push('-'.repeat(W),L('TOTAL',eur(s.total)),L(s.total?'Espèces':'Offert',eur(s.given)));
+  if(s.given>s.total)o.push(L('Rendu',eur(s.given-s.total)));
+  if(s.void)o.push('',C('*** COMMANDE ANNULÉE ***'));
+  o.push('',C('Merci et à bientôt !'));
+  return o.join('\n');
+}
+function kitchen(s){
+  const W=26,clean=x=>String(x).replace(/[  ]/g,' '),C=x=>{x=clean(x);return ' '.repeat(Math.max(0,Math.floor((W-x.length)/2)))+x};
+  const o=[C('*** CUISINE ***'),'',C(num(s.no)),C(s.mode.toUpperCase()),...(s.ref?[C('Réf. '+s.ref)]:[]),...(s.pkn?[C(s.pkn)]:[]),...(s.eq?[C(s.eq==='repas'?'REPAS ÉQUIPIER':'ÉQUIPIER'),C(s.eqn||'')]:[]),C(hm(s.ts)+' · '+cname(uById(s.uid))),'='.repeat(W)];
+  s.items.forEach(i=>o.push(String(i.q).padStart(2)+' x '+clean(i.n)));
+  o.push('='.repeat(W));if(s.void)o.push(C('*** ANNULÉE ***'));
+  return o.join('\n');
+}
+// Impression : la page ne peut pas imprimer elle-même, elle prépare un fichier ticket (80 mm) qui s'imprime dès qu'on l'ouvre
+let dl=null;
+function printTicket(s,what){const parts=[];if(what.includes('c'))parts.push(partR(s));if(what.includes('k'))parts.push(partK(kObj(s)));
+  return printParts(parts,'ticket-'+String(s.no).replace(/[^0-9A-Za-z-]/g,'')+(what==='k'?'-cuisine':what==='c'?'-caisse':''))}
+async function printParts(parts,fname){
+  if(dkPrintOK()){try{await dkPrint(parts.map(x=>x.spec));return}catch(err){toast('Imprimante : '+dkErr(err)+' · ticket préparé en fichier')}}
+  parts=parts.map(x=>x.html);
+  if(!dl){toast('Impression indisponible ici : utilisez Copier');return}
+  const e=x=>esc(x);
+  const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${e(fname)}</title><style>@page{size:80mm auto;margin:2mm}body{margin:0}${TKCSS}.tk{width:auto;padding:0 1mm}.tk+.tk,pre+.tk,.tk+pre{page-break-before:always;break-before:page}pre{margin:0;white-space:pre-wrap;font:13px/1.35 'Courier New',monospace;color:#000}@media screen{body{width:80mm;margin:10mm auto}}</style></head><body>${parts.join('')}<script>addEventListener('load',()=>setTimeout(()=>print(),200))<\/script></body></html>`;
+  try{await dl.save({filename:fname+'.html',data:html});toast('Ticket prêt : ouvrez le fichier, l\'impression se lance')}
+  catch(err){const c=err&&err.code;toast(c==='declined'?'Impression annulée':c==='rate_limited'?'Patientez un instant puis réessayez':'Impression indisponible ici : utilisez Copier');if(c==='unavailable'||c==='host_unavailable'||c==='not_granted')dl=null}
+}
+// ---------- Application Windows (installée depuis Claude) : impression directe + sauvegarde GitHub
+let dk=null,dkFull='',dkInst='',nat=null,natInfo=null;
+const LSK={pr:'caisse-imprimante',pw:'caisse-papier',gh:'caisse-github',ghl:'caisse-github-last',ghh:'caisse-github-hash'};
+const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
+const lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let ghCfg={};try{ghCfg=JSON.parse(lsG(LSK.gh,'{}'))||{}}catch(e){ghCfg={}}
+let ghLast={};try{ghLast=JSON.parse(lsG(LSK.ghl,'{}'))||{}}catch(e){ghLast={}}
+let ghHash={};try{ghHash=JSON.parse(lsG(LSK.ghh,'{}'))||{}}catch(e){ghHash={}}
+let ghBusy=false,ghT=0,dkPrinters=null,dkDir='';
+const dkApp=()=>!!nat||!!(dk&&dk.fs);
+const dkPrintOK=()=>dkApp()&&dkFull==='granted'&&lsG(LSK.pr,'')!=='-';
+const dkErr=e=>{const m=String(e&&e.message||e||'');return /^EPERM/.test(m)?'accès refusé':/^ENOSYS/.test(m)?'désactivé sur cet ordinateur':m.slice(0,120)||'erreur'};
+// Spécifications des tickets (dessinés par Windows, sans fenêtre)
+function receiptSpec(s){
+  const r=[{t:'c',x:S.name,s:12,b:1},{t:'c',x:'COMMANDE',s:9},{t:'c',x:'N° '+s.no,s:34,b:1},{t:'box',x:s.mode.toUpperCase(),s:13,b:1}];
+  [s.ref?'Yassir n° '+s.ref:'',s.pkn?'Client : '+s.pkn+(s.pkt?' · '+s.pkt:''):'',s.eq?(s.eq==='repas'?'Repas équipier':'Remise équipier')+' : '+(s.eqn||''):''].filter(Boolean).forEach(n=>r.push({t:'c',x:n,s:11,b:1}));
+  r.push({t:'c',x:dt(s.ts)+' · '+cname(uById(s.uid)),s:8},{t:'sep'});
+  s.items.forEach(i=>r.push({t:'lr',l:i.q+'×  '+i.n,r:eur(i.q*i.p),s:11}));
+  r.push({t:'sep'});
+  if(s.eq)r.push({t:'lr',l:'Sous-total',r:eur(s.base),s:10},{t:'lr',l:s.eq==='repas'?'Repas offert':'Remise −'+s.eqp+' %',r:'−'+eur(s.base-s.total),s:10});
+  r.push({t:'lr',l:'TOTAL',r:eur(s.total),s:17,b:1});
+  if(s.total){r.push({t:'lr',l:'Espèces',r:eur(s.given),s:10});if(s.given>s.total)r.push({t:'lr',l:'Rendu',r:eur(s.given-s.total),s:10})}
+  if(s.void)r.push({t:'box',x:'COMMANDE ANNULÉE',s:13,b:1});
+  r.push({t:'gap'},{t:'c',x:'Merci et à bientôt !',s:10});
+  return r;
+}
+function kitchenSpec(o){
+  const r=[{t:'c',x:o.title||'CUISINE',s:10,b:1}];if(o.no)r.push({t:'c',x:'N° '+o.no,s:44,b:1});
+  r.push({t:'box',x:o.mode,s:14,b:1});(o.notes||[]).filter(Boolean).forEach(n=>r.push({t:'c',x:n,s:12,b:1}));
+  r.push({t:'c',x:o.meta||'',s:8},{t:'sep'});o.items.forEach(i=>r.push({t:'l',x:i.q+'×  '+i.n,s:15,b:1}));
+  if(o.rem&&o.rem.length){r.push({t:'sep'},{t:'c',x:'À RETIRER',s:12,b:1});o.rem.forEach(i=>r.push({t:'l',x:i.q+'×  '+i.n,s:15,b:1}))}
+  r.push({t:'sep'});if(o.foot)r.push({t:'c',x:o.foot,s:11,b:1});if(o.void)r.push({t:'box',x:'ANNULÉE',s:14,b:1});return r;
+}
+const partR=s=>({html:receiptHTML(s),spec:receiptSpec(s)});
+const partK=o=>({html:kitchenDoc(o),spec:kitchenSpec(o)});
+const partT=t=>({html:`<pre>${esc(t)}</pre>`,spec:[{t:'mono',x:String(t).replace(/[\u202f\u00a0]/g,' ')}]});
+const PS_PRINT=String.raw`param([string]$Json)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Drawing
+$data=[IO.File]::ReadAllText($Json,[Text.Encoding]::UTF8)|ConvertFrom-Json
+$script:W=[single]$data.width;$script:X=[single]4
+$script:brush=[System.Drawing.Brushes]::Black;$script:pen=New-Object System.Drawing.Pen([System.Drawing.Color]::Black,1)
+function Render($g,$rows,$draw){
+  $y=[single]2
+  foreach($r in $rows){
+    $sz=[single]10;if($r.s){$sz=[single]$r.s}
+    $st=[System.Drawing.FontStyle]::Regular;if($r.b){$st=[System.Drawing.FontStyle]::Bold}
+    $fam='Arial';if($r.t -eq 'mono'){$fam='Courier New';$sz=[single][Math]::Min(9,$script:W/28.5)}
+    $f=New-Object System.Drawing.Font($fam,$sz,$st,[System.Drawing.GraphicsUnit]::Point)
+    $fmt=New-Object System.Drawing.StringFormat
+    switch($r.t){
+      'sep'{ if($draw){$g.DrawLine($script:pen,$script:X,$y+5,$script:X+$script:W,$y+5)};$y+=11 }
+      'gap'{ $y+=10 }
+      'lr'{
+        $rw=$g.MeasureString([string]$r.r,$f).Width
+        $lw=[Math]::Max(40,$script:W-$rw-6)
+        $lh=$g.MeasureString([string]$r.l,$f,[int]$lw).Height
+        if($draw){
+          $g.DrawString([string]$r.l,$f,$script:brush,([System.Drawing.RectangleF]::new($script:X,$y,$lw,$lh+2)))
+          $fmt.Alignment=[System.Drawing.StringAlignment]::Far
+          $g.DrawString([string]$r.r,$f,$script:brush,([System.Drawing.RectangleF]::new($script:X,$y,$script:W,$lh+2)),$fmt)
+        }
+        $y+=$lh+1
+      }
+      'box'{
+        $fmt.Alignment=[System.Drawing.StringAlignment]::Center
+        $h=$g.MeasureString([string]$r.x,$f,[int]($script:W-12),$fmt).Height
+        if($draw){
+          $g.DrawRectangle((New-Object System.Drawing.Pen([System.Drawing.Color]::Black,2)),$script:X+1,$y+3,$script:W-2,$h+6)
+          $g.DrawString([string]$r.x,$f,$script:brush,([System.Drawing.RectangleF]::new($script:X+6,$y+6,$script:W-12,$h+2)),$fmt)
+        }
+        $y+=$h+14
+      }
+      default{
+        if($r.t -eq 'c'){$fmt.Alignment=[System.Drawing.StringAlignment]::Center}
+        $h=$g.MeasureString([string]$r.x,$f,[int]$script:W,$fmt).Height
+        if($draw){$g.DrawString([string]$r.x,$f,$script:brush,([System.Drawing.RectangleF]::new($script:X,$y,$script:W,$h+2)),$fmt)}
+        $y+=$h+1
+      }
+    }
+    $f.Dispose()
+  }
+  return $y
+}
+try{
+$bmp=New-Object System.Drawing.Bitmap(1,1);$bmp.SetResolution(100,100)
+$mg=[System.Drawing.Graphics]::FromImage($bmp);$mg.PageUnit=[System.Drawing.GraphicsUnit]::Pixel
+foreach($job in $data.jobs){
+  $script:rows=$job
+  $h=Render $mg $job $false
+  $pd=New-Object System.Drawing.Printing.PrintDocument
+  if($data.printer){$pd.PrinterSettings.PrinterName=[string]$data.printer}
+  if(-not $pd.PrinterSettings.IsValid){Write-Output 'ERR imprimante introuvable';exit 0}
+  $pd.PrintController=New-Object System.Drawing.Printing.StandardPrintController
+  $pd.DocumentName='Ticket caisse'
+  $pd.DefaultPageSettings.Margins=New-Object System.Drawing.Printing.Margins(0,0,0,0)
+  $pd.DefaultPageSettings.PaperSize=[System.Drawing.Printing.PaperSize]::new('Ticket',[int]$data.paper,[int]($h+30))
+  $pd.add_PrintPage({param($o,$ev) $ev.Graphics.PageUnit=[System.Drawing.GraphicsUnit]::Display;[void](Render $ev.Graphics $script:rows $true);$ev.HasMorePages=$false})
+  $pd.Print();$pd.Dispose()
+}
+Write-Output 'OK'
+}catch{Write-Output ('ERR '+$_.Exception.Message)}`;
+const PS_PRINTERS=String.raw`$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Drawing
+$d=(New-Object System.Drawing.Printing.PrinterSettings).PrinterName
+foreach($p in [System.Drawing.Printing.PrinterSettings]::InstalledPrinters){ if($p -eq $d){Write-Output ('*'+$p)}else{Write-Output $p} }`;
+const PS_GH=String.raw`param([string]$Mode,[string]$Repo,[string]$Manifest,[string]$Tok)
+$ErrorActionPreference='Stop'
+$token=([IO.File]::ReadAllText($Tok,[Text.Encoding]::UTF8)).Trim();Remove-Item -LiteralPath $Tok -Force -ErrorAction SilentlyContinue
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+$h=@{Authorization=('Bearer '+$token);'User-Agent'='caisse-fastfood';Accept='application/vnd.github+json'}
+function Code($err){ try{return [int]$err.Exception.Response.StatusCode}catch{return 0} }
+try{
+  if($Mode -eq 'test'){
+    $r=Invoke-RestMethod -Uri ('https://api.github.com/repos/'+$Repo) -Headers $h -Method Get
+    if($r.permissions -and -not $r.permissions.push){Write-Output 'ERR lecture seule';exit 0}
+    Write-Output ('OK '+$r.private);exit 0
+  }
+  $list=[IO.File]::ReadAllText($Manifest,[Text.Encoding]::UTF8)|ConvertFrom-Json
+  foreach($it in $list){
+    $u='https://api.github.com/repos/'+$Repo+'/contents/'+$it.path
+    $sha=$null
+    try{$sha=(Invoke-RestMethod -Uri $u -Headers $h -Method Get).sha}catch{ if((Code $_) -ne 404){throw} }
+    $c=[Convert]::ToBase64String([IO.File]::ReadAllBytes($it.file))
+    $b=@{message=[string]$it.msg;content=$c};if($sha){$b.sha=$sha}
+    $json=$b|ConvertTo-Json -Compress
+    [void](Invoke-RestMethod -Uri $u -Headers $h -Method Put -Body ([Text.Encoding]::UTF8.GetBytes($json)) -ContentType 'application/json; charset=utf-8')
+    Write-Output ('DONE '+$it.path)
+  }
+  Write-Output 'OK'
+}catch{
+  $c=Code $_
+  Write-Output ('ERR '+$c+' '+$_.Exception.Message)
+  exit 0
+}`;
+async function dkHome(){
+  if(dkDir)return dkDir;
+  const t=await dk.os.tmpdir();const sep=t.includes('\\')?'\\':'/';dkDir=t.replace(/[\\/]+$/,'')+sep+'caisse-fastfood';
+  try{await dk.fs.mkdir(dkDir,{recursive:true})}catch(e){}
+  return dkDir;
+}
+const dkJoin=(a,b)=>a+(a.includes('\\')?'\\':'/')+b;
+async function dkPs(name,body,args,tok){
+  const dir=await dkHome(),f=dkJoin(dir,name+'.ps1');
+  await dk.fs.writeFile(f,'\ufeff'+body,'utf8');
+  const q=a=>'"'+String(a).replace(/"/g,'')+'"';
+  let tf='';if(tok){tf=dkJoin(dir,'t'+Math.random().toString(36).slice(2)+'.tmp');await dk.fs.writeFile(tf,tok,'utf8');args=(args||[]).concat(['-Tok',tf])}
+  const cmd='powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File '+q(f)+' '+(args||[]).map(q).join(' ');
+  let r;try{r=await dk.childProcess.exec(cmd,{timeout:90000})}finally{if(tf)dk.fs.rm(tf,{force:true}).catch(()=>{})}
+  return (r.stdout||'')+(r.stderr?'\n'+r.stderr:'');
+}
+let prQ=Promise.resolve(),dkOS='';
+const dkWin=()=>dkOS==='win32';
+const shq=a=>"'"+String(a).replace(/'/g,"'\\''")+"'";
+// Mac (et Linux) : le ticket est dessiné en image puis envoyé à l'imprimante avec lp, sans fenêtre
+function specCanvas(rows,W){
+  const sc=203/72,pad=10,cw=W-2*pad,c=document.createElement('canvas'),g=c.getContext('2d');
+  const px=r=>r.t==='mono'?Math.min(9*sc,cw/(34*0.6)):(r.s||10)*sc;
+  const setF=r=>{g.font=(r.b?'bold ':'')+Math.round(px(r))+'px '+(r.t==='mono'?'"Courier New",Menlo,monospace':'Arial,Helvetica,sans-serif')};
+  const wrapT=(t,w)=>{const out=[];for(const para of String(t).split('\n')){let l='';for(const wd of para.split(' ')){const tr=l?l+' '+wd:wd;if(l&&g.measureText(tr).width>w){out.push(l);l=wd}else l=tr}out.push(l)}return out};
+  const run=draw=>{let y=6;
+    for(const r of rows){setF(r);const lh=Math.round(px(r)*1.22);g.textBaseline='top';g.fillStyle='#000';g.strokeStyle='#000';
+      if(r.t==='sep'){if(draw){g.lineWidth=2;g.beginPath();g.moveTo(pad,y+10);g.lineTo(W-pad,y+10);g.stroke()}y+=22;continue}
+      if(r.t==='gap'){y+=20;continue}
+      if(r.t==='lr'){const rw=g.measureText(String(r.r)).width,ls=wrapT(r.l,Math.max(80,cw-rw-12));if(draw){g.textAlign='right';g.fillText(String(r.r),W-pad,y);g.textAlign='left';ls.forEach((l,i)=>g.fillText(l,pad,y+i*lh))}y+=ls.length*lh+2;continue}
+      if(r.t==='box'){const ls=wrapT(r.x,cw-24);const h=ls.length*lh+12;if(draw){g.lineWidth=4;g.strokeRect(pad+2,y+4,cw-4,h+4);g.textAlign='center';ls.forEach((l,i)=>g.fillText(l,W/2,y+10+i*lh))}y+=h+16;continue}
+      const ls=r.t==='mono'?String(r.x).split('\n'):wrapT(r.x,cw);
+      if(draw){g.textAlign=r.t==='c'?'center':'left';ls.forEach((l,i)=>g.fillText(l,r.t==='c'?W/2:pad,y+i*lh))}y+=ls.length*lh+2}
+    return y};
+  c.width=W;c.height=10;const h=Math.ceil(run(false))+30;c.height=h;g.fillStyle='#fff';g.fillRect(0,0,W,h);run(true);return c;
+}
+async function unixPrint(specs){
+  const dir=await dkHome(),p58=lsG(LSK.pw,'80')==='58',W=p58?384:576,pr=lsG(LSK.pr,'');
+  for(const rows of specs){
+    const c=specCanvas(rows,W),f=dkJoin(dir,'ticket-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.png');
+    await dk.fs.writeFile(f,c.toDataURL('image/png').split(',')[1],'base64');
+    const mm=Math.ceil(c.height/203*25.4)+2;
+    try{const r=await dk.childProcess.exec('/usr/bin/lp '+(pr?'-d '+shq(pr)+' ':'')+'-o media=Custom.'+(p58?58:80)+'x'+mm+'mm -o fit-to-page '+shq(f),{timeout:30000});
+      if(r.code)throw new Error((r.stderr||r.stdout||'').trim().split('\n').pop()||'échec de l\'impression')}
+    finally{setTimeout(()=>dk.fs.rm(f,{force:true}).catch(()=>{}),20000)}
+  }
+}
+async function natPrint(specs){
+  const p58=lsG(LSK.pw,'80')==='58',W=p58?384:576,wmm=p58?58:80;
+  for(const rows of specs){const c=specCanvas(rows,W);const r=await nat.printImage(c.toDataURL('image/png'),{printer:lsG(LSK.pr,''),widthMm:wmm,heightMm:Math.ceil(c.height/W*wmm)+2});if(r&&r.ok===false)throw new Error(r.error||'échec de l\'impression')}
+}
+function dkPrint(specs){
+  if(nat){const job=prQ.then(()=>natPrint(specs));prQ=job.catch(()=>{});return job}
+  if(!dkWin()){const job=prQ.then(()=>unixPrint(specs));prQ=job.catch(()=>{});return job}
+  const job=prQ.then(async()=>{
+    const dir=await dkHome(),f=dkJoin(dir,'ticket-'+Date.now()+'.json');
+    const p58=lsG(LSK.pw,'80')==='58';
+    await dk.fs.writeFile(f,JSON.stringify({printer:lsG(LSK.pr,''),width:p58?180:272,paper:p58?228:315,jobs:specs}),'utf8');
+    try{const out=await dkPs('imprimer',PS_PRINT,['-Json',f]);if(!/\bOK\b/.test(out))throw new Error((out.match(/ERR[^\r\n]*/)||[out.trim().split('\n').pop()||'échec'])[0].replace(/^ERR /,''))}
+    finally{dk.fs.rm(f,{force:true}).catch(()=>{})}
+  });
+  prQ=job.catch(()=>{});return job;
+}
+async function dkListPrinters(){
+  if(nat){try{dkPrinters=(await nat.printers()).map(p=>({n:p.name,def:!!p.isDefault}))}catch(e){dkPrinters=[]}if(view==='menu')renderMenu();return}
+  if(!dkWin()){try{const r=await dk.childProcess.exec('LC_ALL=C /usr/bin/lpstat -p 2>/dev/null; echo ---; LC_ALL=C /usr/bin/lpstat -d 2>/dev/null',{timeout:20000});const o=r.stdout||'';const def=(o.match(/destination: *(\S+)/)||[])[1]||'';
+      dkPrinters=[...o.matchAll(/^printer (\S+)/gm)].map(m=>({n:m[1],def:m[1]===def}))}catch(e){dkPrinters=[];toast('Liste des imprimantes : '+dkErr(e))}
+    if(view==='menu')renderMenu();return}
+  try{const out=await dkPs('imprimantes',PS_PRINTERS,[]);dkPrinters=out.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).filter(x=>!/^(ERR|At |\+|Exception)/.test(x)).map(x=>({n:x.replace(/^\*/,''),def:x[0]==='*'}))}
+  catch(e){dkPrinters=[];toast('Liste des imprimantes : '+dkErr(e))}
+  if(view==='menu')renderMenu();
+}
+// --- Sauvegarde GitHub
+const csvq=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function dayFiles(day,o){
+  const sales=o.sales.slice().sort((a,b)=>a.ts-b.ts),sess=o.sess.slice().sort((a,b)=>a.openTs-b.openTs);
+  const ok=sales.filter(s=>!s.void),ca=ok.reduce((a,s)=>a+s.total,0);
+  const json={jour:day,restaurant:S.name,chiffre:ca,commandes:ok.length,annulees:sales.length-ok.length,
+    ventes:sales.map(s=>({no:s.no,heure:hm(s.ts),caisse:cname(uById(s.uid)),manager:s.who||'',mode:s.mode,yassir:s.ref||'',client:s.pkn||'',equipier:s.eq?(s.eq==='repas'?'repas':'remise '+s.eqp+'%')+' '+(s.eqn||''):'',articles:s.items.map(i=>({nom:i.n,qte:i.q,prix:i.p})),total:s.total,especes:s.given,annulee:!!s.void})),
+    caisses:sess.map(s=>({caisse:cname(uById(s.uid)),manager:s.who,ouverture:hm(s.openTs),fermeture:s.closeTs?hm(s.closeTs):'',fond:s.fond,chiffre:sessCa(s).ca,compte:typeof s.counted==='number'?s.counted:null,ecart:typeof s.ecart==='number'?s.ecart:null,motif:s.motif||'',fond_laisse:typeof s.fondLeft==='number'?s.fondLeft:null}))};
+  const csv=['N°;Heure;Caisse;Manager;Mode;Articles;Total (DA);Espèces (DA);Annulée'].concat(json.ventes.map(v=>[v.no,v.heure,v.caisse,v.manager,v.mode+(v.yassir?' '+v.yassir:''),v.articles.map(a=>a.qte+'x '+a.nom).join(', '),v.total,v.especes,v.annulee?'oui':''].map(csvq).join(';'))).join('\r\n');
+  const m=day.slice(0,7);
+  return [{path:'ventes/'+m+'/'+day+'.json',data:JSON.stringify(json,null,2)},{path:'ventes/'+m+'/'+day+'.csv',data:'\ufeff'+csv}];
+}
+const hashS=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+t.length};
+const ghReady=()=>dkApp()&&dkFull==='granted'&&ghCfg.repo&&ghCfg.token;
+function ghSoon(ms){if(!ghReady())return;clearTimeout(ghT);ghT=setTimeout(()=>ghBackup(false),ms||60000)}
+async function ghBackup(manual){
+  if(!ghReady()){if(manual)toast('Configurez d\'abord GitHub sur cet ordinateur');return}
+  if(ghBusy)return;ghBusy=true;if(manual)toast('Sauvegarde GitHub en cours…');
+  try{
+    const days=[today()];const y=new Date();y.setDate(y.getDate()-1);const yd=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    if(!ghLast[yd]||ghLast[yd]<new Date(today()+'T00:00:00').getTime())days.unshift(yd);
+    const files=[];
+    for(const day of days){
+      let o;
+      if(db){const snap=await db.collection('days').where('day','==',day).get();o=parseDays(snap.docs);
+        if(day===today()){const ids=new Set(o.sales.map(s=>s.id));daySales().forEach(s=>{if(!ids.has(s.id))o.sales.push(s)})}}
+      else o={sales:day===today()?daySales():[],sess:day===today()?allSess():[]};
+      if(!o.sales.length&&!o.sess.length)continue;
+      files.push(...dayFiles(day,o));
+    }
+    files.push({path:'menu.json',data:JSON.stringify({restaurant:S.name,remise_equipier:remPct(),fond_laisse:S.fondNext,menu:S.menu.map(p=>Object.assign({nom:p.n,categorie:p.c,prix:p.p},typeof p.py==='number'?{prix_yassir:p.py}:{}))},null,2)});
+    const dir=dkWin()?await dkHome():'',man=[];
+    for(const f of files){const h=hashS(f.data);if(!manual&&ghHash[f.path]===h)continue;let lp='';if(dkWin()){lp=dkJoin(dir,'gh-'+f.path.replace(/[\\/]/g,'_'));await dk.fs.writeFile(lp,f.data,'utf8')}man.push({path:f.path,file:lp,data:f.data,msg:'Sauvegarde '+f.path+' '+new Date().toLocaleString('fr-FR'),h})}
+    if(man.length){
+      let out;if(dkWin()){const mf=dkJoin(dir,'gh-manifest.json');await dk.fs.writeFile(mf,JSON.stringify(man.map(m=>({path:m.path,file:m.file,msg:m.msg}))),'utf8');
+      out=await dkPs('github',PS_GH,['-Mode','push','-Repo',ghCfg.repo,'-Manifest',mf],ghCfg.token)}else out=await ghUnix('push',ghCfg.repo,ghCfg.token,man);
+      man.forEach(m=>{if(out.includes('DONE '+m.path))ghHash[m.path]=m.h});lsS(LSK.ghh,JSON.stringify(ghHash));
+      if(!/\bOK\b/.test(out.replace(/DONE[^\n]*/g,'')))throw new Error(ghMsg(out));
+    }
+    const now=Date.now();days.forEach(d=>ghLast[d]=now);ghLast.at=now;ghLast.err='';lsS(LSK.ghl,JSON.stringify(ghLast));
+    if(manual)toast(man.length?'Sauvegarde GitHub terminée ('+man.length+' fichier'+(man.length>1?'s':'')+')':'Sauvegarde GitHub déjà à jour');
+  }catch(e){ghLast.err=e&&e.message?String(e.message).slice(0,160):'erreur';ghLast.errAt=Date.now();lsS(LSK.ghl,JSON.stringify(ghLast));if(manual)toast('Sauvegarde GitHub : '+ghLast.err);clearTimeout(ghT);ghT=setTimeout(()=>ghBackup(false),10*60000)}
+  ghBusy=false;if(view==='menu'&&ms==='poste')renderMenu();
+}
+function ghMsg(out){const m=(out.match(/ERR (\d+)?[^\r\n]*/)||[''])[0];const c=+((m.match(/ERR (\d+)/)||[])[1]||0);
+  return c===401?'jeton refusé (vérifiez-le ou créez-en un nouveau)':c===403?'accès refusé : le jeton doit avoir « Contents : Read and write » sur ce dépôt':c===404?'dépôt introuvable : vérifiez « utilisateur/dépôt » et l\'accès du jeton':/lecture seule/.test(m)?'le jeton peut lire mais pas écrire':/remote name|resolve|connect|ERR 0\b/i.test(out)?'pas d\'internet':(m||out.trim().split('\n').pop()||'erreur').replace(/^ERR \d* ?/,'').slice(0,140)}
+function b64u(t){const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+async function curlReq(method,url,token,body){
+  if(nat)return nat.http(method,url,token,body==null?null:body);
+  const dir=await dkHome(),id=Math.random().toString(36).slice(2),cf=dkJoin(dir,'c'+id+'.cfg'),bf=dkJoin(dir,'b'+id+'.json'),of=dkJoin(dir,'o'+id+'.json');
+  const L=['url = "'+url+'"','header = "Authorization: Bearer '+String(token).replace(/[^\w.-]/g,'')+'"','header = "User-Agent: caisse-fastfood"','header = "Accept: application/vnd.github+json"','request = "'+method+'"','silent','show-error','max-time = 60','output = "'+of+'"','write-out = "%{http_code}"'];
+  if(body!=null){await dk.fs.writeFile(bf,body,'utf8');L.push('header = "Content-Type: application/json"','data-binary = "@'+bf+'"')}
+  await dk.fs.writeFile(cf,L.join('\n')+'\n','utf8');
+  try{const r=await dk.childProcess.exec('/usr/bin/curl -K '+shq(cf),{timeout:90000});const code=+(String(r.stdout||'').trim().slice(-3))||0;let j=null;try{j=JSON.parse(await dk.fs.readFile(of,'utf8'))}catch(e){}return {code,j,err:String(r.stderr||'')}}
+  finally{for(const f of [cf,bf,of])dk.fs.rm(f,{force:true}).catch(()=>{})}
+}
+async function ghUnix(mode,repo,token,man){
+  const api='https://api.github.com/repos/'+repo;
+  if(mode==='test'){const r=await curlReq('GET',api,token);if(r.code!==200)return 'ERR '+r.code+' '+r.err;if(r.j&&r.j.permissions&&!r.j.permissions.push)return 'ERR lecture seule';return 'OK '+(r.j&&r.j.private?'True':'False')}
+  let out='';
+  for(const m of man){const u=api+'/contents/'+m.path;
+    const g=await curlReq('GET',u,token);if(g.code!==200&&g.code!==404)return out+'ERR '+g.code+' '+g.err;
+    const body={message:m.msg,content:b64u(m.data)};if(g.code===200&&g.j&&g.j.sha)body.sha=g.j.sha;
+    const r=await curlReq('PUT',u,token,JSON.stringify(body));if(r.code!==200&&r.code!==201)return out+'ERR '+r.code+' '+r.err;
+    out+='DONE '+m.path+'\n'}
+  return out+'OK';
+}
+async function ghTest(){
+  const repo=($('#ghrepo').value||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,''),tok=($('#ghtok').value||'').trim()||ghCfg.token||'';
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){$('#ghrepo').focus();return toast('Écrivez le dépôt sous la forme utilisateur/nom-du-depot')}
+  if(!tok){$('#ghtok').focus();return toast('Collez le jeton GitHub')}
+  toast('Vérification de GitHub…');
+  try{const out=dkWin()?await dkPs('github',PS_GH,['-Mode','test','-Repo',repo,'-Manifest','x'],tok):await ghUnix('test',repo,tok);
+    if(!/^OK/m.test(out))throw new Error(ghMsg(out));
+    ghCfg={repo,token:tok};lsS(LSK.gh,JSON.stringify(ghCfg));ghHash={};lsS(LSK.ghh,'{}');
+    toast(/OK False/.test(out)?'Connecté. Attention : ce dépôt est PUBLIC, rendez-le privé sur GitHub':'GitHub connecté. Première sauvegarde en cours…');
+    renderMenu();ghBackup(true);
+  }catch(e){toast('GitHub : '+(e&&e.message||'erreur'))}
+}
+// ---------- Mises à jour du logiciel (depuis GitHub)
+let majInfo=null,majBusy=false;
+async function majCheck(force){
+  if(!nat||!nat.checkUpdate)return null;
+  try{majInfo=await nat.checkUpdate({force:!!force,token:ghCfg.token||''})}catch(e){majInfo={error:String(e&&e.message||e)}}
+  const b=$('#majb');if(b){b.hidden=!(majInfo&&majInfo.available);b.textContent=majInfo&&majInfo.full?'Nouvelle version':'Mise à jour'}
+  if(view==='menu'&&ms==='poste'&&!$('#v-menu').contains(document.activeElement))renderMenu();
+  return majInfo;
+}
+function majApply(){
+  if(!majInfo||!majInfo.available||majBusy)return;
+  if(majInfo.full)return ask('Nouvelle version complète','La version '+majInfo.version+' change le logiciel lui-même : téléchargez et installez le nouveau fichier. Vos ventes et réglages sont gardés.','Ouvrir la page',()=>nat.openUrl(majInfo.url));
+  if(cart.length)return toast('Encaissez ou videz la commande en cours avant la mise à jour');
+  ask('Installer la mise à jour ?','Version '+majInfo.version+(majInfo.notes?' : '+majInfo.notes:'')+'. La caisse redémarre en quelques secondes. Les ventes et les réglages ne sont pas touchés.','Mettre à jour',async()=>{
+    majBusy=true;toast('Téléchargement de la mise à jour…');
+    let r;try{r=await nat.applyUpdate({token:ghCfg.token||''})}catch(e){r={ok:false,error:String(e&&e.message||e)}}
+    majBusy=false;if(!r||!r.ok)toast('Mise à jour impossible : '+(r&&r.error||'erreur'));
+  });
+}
+function majBox(){
+  if(!nat||!natInfo)return '';
+  const m=majInfo,when=m&&m.checkedAt?new Date(m.checkedAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  return `<div class="box mt"><h3 class="h">Mises à jour</h3><p>Version installée : <b>${esc(natInfo.build?'n° '+natInfo.build:natInfo.version||'')}</b>${natInfo.updatedAt?' · mise à jour le '+esc(new Date(natInfo.updatedAt).toLocaleDateString('fr-FR')):''}</p>
+    ${!natInfo.repo?'<p class="small">Recherche des mises à jour indisponible : ce logiciel n\'a pas été fabriqué depuis GitHub.</p>':m&&m.available?`<p><b style="color:#1a7f37">Nouvelle version disponible : n° ${esc(m.version)}</b>${m.notes?' · '+esc(m.notes):''}</p><div class="tools"><button class="go" data-x="majgo">${m.full?'Télécharger la nouvelle version':'Mettre à jour maintenant'}</button></div>`:m&&m.error?`<p class="small"><b style="color:var(--bad,#b42318)">Vérification impossible : ${esc(m.error)}</b></p>`:`<p class="small">${m?'Le logiciel est à jour'+(when?' (vérifié le '+esc(when)+')':''):'Vérification…'}</p>`}
+    <div class="tools"><button class="ghost" data-x="majcheck">Rechercher une mise à jour</button></div>
+    <p class="small">Les mises à jour sont vérifiées au démarrage puis toutes les 30 minutes. Le bouton vert « Mise à jour » apparaît alors en haut de l'écran.</p></div>`;
+}
+function poste(){
+  const ago=t=>t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  if(!dkApp()){
+    const can=dkInst==='available',ins=dkInst==='installed';
+    return `<div class="box mt"><h3 class="h">Application pour l'ordinateur de caisse (Windows ou Mac)</h3>
+    <p>Installée sur l'ordinateur de caisse, elle s'ouvre dans sa propre fenêtre, imprime les tickets directement (sans fenêtre d'impression) et sauvegarde les ventes sur GitHub.</p>
+    ${can?`<button class="go" data-x="dkinst">Installer sur cet ordinateur</button>`:ins?`<button class="go" data-x="dkopen">Ouvrir l'application installée</button>`:`<p class="small">Pour l'installer : sur l'ordinateur de caisse, ouvrez cette caisse dans l'application Claude pour Windows ou Mac, puis revenez ici et appuyez sur « Installer sur cet ordinateur ».</p>`}
+    <p class="small">Sur les tablettes, la caisse continue de fonctionner comme aujourd'hui.</p></div>`;
+  }
+  const pr=lsG(LSK.pr,''),pw=lsG(LSK.pw,'80');
+  const netBox=nat&&natInfo?`<div class="box mt"><h3 class="h">Réseau du restaurant</h3>${natInfo.mode==='server'?`<p><b>Ce poste est la caisse principale (serveur).</b> Il garde toutes les ventes. Laissez-le allumé pendant le service.</p><p>Sur les autres ordinateurs, à la première ouverture, choisissez « Caisse reliée » et entrez l'adresse : <b>${esc((natInfo.ips||[]).join(' ou ')||'—')}</b></p><p class="small">${natInfo.postes!=null?esc(natInfo.postes)+' poste(s) connecté(s) en ce moment · ':''}Les données sont enregistrées dans : ${esc(natInfo.dataDir||'')}</p>`:`<p>Ce poste est relié à la caisse principale : <b>${esc(natInfo.host||'')}</b>.</p><p class="small">Si la caisse principale est éteinte, ce poste continue d'encaisser et envoie les ventes dès qu'elle revient.</p>`}
+    <div class="tools">${natInfo.mode==='server'?'<button class="ghost" data-x="natdata">Ouvrir le dossier des données</button>':''}<button class="ghost" data-x="natsetup">Changer le rôle de ce poste</button></div><p class="small">Version ${esc(natInfo.version||'')}</p></div>`:'';
+  const perm=dkFull==='granted'?'':`<div class="box mt"><h3 class="h">Autorisation</h3><p>Pour imprimer sans fenêtre et sauvegarder sur GitHub, l'application doit pouvoir utiliser l'imprimante et Internet de cet ordinateur.</p>
+    ${dkFull==='denied'?`<button class="go" data-x="dkmanage">Ouvrir les autorisations</button>`:dkFull==='unavailable'?`<p class="small">Autorisation indisponible pour le moment. Fermez et rouvrez l'application.</p>`:`<button class="go" data-x="dkperm">Autoriser</button>`}</div>`;
+  if(dkFull!=='granted')return perm;
+  const opts=(dkPrinters||[]).map(p=>`<option value="${esc(p.n)}" ${pr===p.n?'selected':''}>${esc(p.n)}${p.def?' (par défaut)':''}</option>`).join('');
+  return netBox+majBox()+`<div class="box mt"><h3 class="h">Imprimante de tickets</h3><div class="set">
+    <label class="small">Imprimante<select id="dkpr"><option value="" ${pr===''?'selected':''}>Imprimante par défaut de l'ordinateur</option>${opts}<option value="-" ${pr==='-'?'selected':''}>Ne pas imprimer directement (fichier ticket)</option></select></label>
+    <label class="small">Largeur du papier<select id="dkpw"><option value="80" ${pw!=='58'?'selected':''}>80 mm</option><option value="58" ${pw==='58'?'selected':''}>58 mm</option></select></label></div>
+    <div class="tools"><button class="ghost" data-x="dktest">Imprimer un ticket test</button><button class="ghost" data-x="dkrefresh">Actualiser la liste</button></div>
+    <p class="small">${dkPrinters===null?'Recherche des imprimantes…':dkPrinters.length?'':'Aucune imprimante trouvée : branchez-la et installez son pilote (sur Mac : Réglages Système → Imprimantes et scanners).'}</p></div>
+  <div class="box mt"><h3 class="h">Sauvegarde sur GitHub</h3>
+    <p class="small">Chaque journée est copiée dans votre dépôt GitHub (fichiers JSON et tableur CSV), avec le menu. Les codes des caisses ne sont jamais envoyés. La sauvegarde se fait après chaque fermeture de caisse et toutes les 30 minutes.</p>
+    <div class="set"><label class="small">Dépôt (utilisateur/nom)<input id="ghrepo" value="${esc(ghCfg.repo||'')}" placeholder="moncompte/caisse-sauvegarde" autocomplete="off" spellcheck="false"></label>
+    <label class="small">Jeton GitHub<input id="ghtok" type="password" placeholder="${ghCfg.token?'•••••••• laisser vide pour garder':'github_pat_…'}" autocomplete="off"></label></div>
+    <div class="tools"><button class="go" data-x="ghtest">${ghCfg.repo?'Vérifier et enregistrer':'Connecter GitHub'}</button>${ghCfg.repo?`<button class="ghost" data-x="ghnow">Sauvegarder maintenant</button><button class="ghost" data-x="ghoff">Déconnecter</button>`:''}</div>
+    ${ghCfg.repo?`<p class="small">${ghLast.at?'Dernière sauvegarde réussie : '+esc(ago(ghLast.at)):'Pas encore de sauvegarde.'}${ghLast.err&&(ghLast.errAt||0)>(ghLast.at||0)?' · <b style="color:var(--bad,#b42318)">Échec '+esc(ago(ghLast.errAt))+' : '+esc(ghLast.err)+'</b>':''}${ghCfg.repo?` · <a href="https://github.com/${esc(ghCfg.repo)}/tree/main/ventes" target="_blank" rel="noopener">Voir sur GitHub</a>`:''}</p>`:''}
+    <p class="small">Le jeton reste enregistré sur cet ordinateur seulement.</p></div>`;
+}
+async function dkPermState(){try{dkFull=await dk.permissions.state('full-access')}catch(e){dkFull='unavailable'}
+  if(dkFull==='granted'){if(dkPrinters===null)dkListPrinters();ghSoon(15000)}if(view==='menu'&&ms==='poste')renderMenu()}
+function dkIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#e8590c';g.beginPath();g.roundRect?g.roundRect(8,8,240,240,52):g.rect(8,8,240,240);g.fill();
+  g.fillStyle='#fff';g.fillRect(58,70,140,64);g.fillStyle='#e8590c';g.fillRect(72,84,112,36);
+  g.fillStyle='#fff';g.fillRect(44,150,168,58);g.fillStyle='#e8590c';for(let i=0;i<3;i++)g.fillRect(64+i*46,166,30,26);
+  return c.toDataURL('image/png')}
+async function dkConnect(){
+  if(window.caisseNative){nat=window.caisseNative;dkFull='granted';dkOS='native';
+    try{natInfo=await nat.info()}catch(e){natInfo=null}
+    try{nat.ready&&nat.ready()}catch(e){}
+    setTimeout(()=>majCheck(false),8000);setInterval(()=>majCheck(false),30*60000);
+    dkListPrinters();ghSoon(15000);setInterval(()=>{if(ghReady())ghBackup(false)},30*60000);
+    setInterval(async()=>{if(view==='menu'&&ms==='poste'&&natInfo&&natInfo.mode==='server'){try{natInfo=await nat.info();if(!$('#v-menu').contains(document.activeElement))renderMenu()}catch(e){}}},5000);return}
+  try{dk=await window.claude.use('desktop')}catch(e){dk=null}
+  if(dk&&dk.fs){
+    dk.app.dock.setIcon(dkIcon()).catch(()=>{});
+    try{dkOS=await dk.os.platform()}catch(e){dkOS=''}
+    await dkPermState();
+    setInterval(()=>{if(ghReady())ghBackup(false)},30*60000);
+  }else if(dk&&dk.install){try{dkInst=await dk.install.state()}catch(e){dkInst=''}if(view==='menu'&&ms==='poste')renderMenu()}
+}
+function showReceipt(s){
+  dlg.classList.remove('paydlg');
+  dlg.classList.add('wide');
+  dlg.innerHTML=`<div class="rhead"><div><h2 class="h">${s.void?'Commande annulée':'Paiement validé'}</h2><div class="bigt">${esc(num(s.no))}</div></div>
+  ${!s.void&&s.given>s.total?`<div class="rendu"><span>Rendre au client</span><b class="price">${eur(s.given-s.total)}</b></div>`:''}</div>
+  <div class="tix"><div><h3 class="h">Ticket caisse <span class="small">· pour le client</span></h3><div class="tkbox" id="rcp"></div><div class="tb"><button class="ghost" data-pr="c" data-prs="${esc(s.id)}">Imprimer</button><button class="ghost" data-x="copy">Copier</button></div></div>
+  <div><h3 class="h">Ticket cuisine <span class="small">· sans les prix</span></h3><div class="tkbox" id="kit"></div><div class="tb"><button class="ghost" data-pr="k" data-prs="${esc(s.id)}">Imprimer</button><button class="ghost" data-x="copyk">Copier</button></div></div></div>
+  <div class="acts"><button class="ghost" data-pr="ck" data-prs="${esc(s.id)}">Imprimer les 2 tickets</button><button class="go" data-x="close">Nouvelle commande</button></div>`;
+  $('#rcp').innerHTML=receiptHTML(s);$('#kit').innerHTML=kitchenHTML(s);lastRcTxt=receipt(s);lastKitTxt=kitchen(s);
+  if(!dlg.open)dlg.showModal();
+}
+function askFond(uid,first,sid){
+  const u=uById(uid),f=sid?allSess().find(s=>s.sid===sid):null;fondFor={uid,first,sid};
+  dlg.innerHTML=`<h2 class="h">${first?'Ouverture de la caisse':'Fond de caisse'}</h2><p style="margin:4px 0 0">${esc(cname(u))} · ${esc(f?f.who:u.name)}</p>
+  <label style="display:block;font-weight:600;margin-top:14px">Fond de caisse au départ (DA)<input id="fondv" inputmode="numeric" autocomplete="off" placeholder="Ex. 2000" value="${f?f.fond:(first?lastLeft(uid):'')}"></label>
+  <p class="small">${first?'Comptez les espèces dans le tiroir avant la première vente.':'Montant compté à l\'ouverture de cette caisse.'}</p>
+  <div class="acts">${first?'':'<button class="ghost" data-x="close">Retour</button>'}<button class="go" data-x="fondok">Valider</button></div>`;
+  if(!dlg.open)dlg.showModal();setTimeout(()=>{const i=$('#fondv');if(i)i.focus()},50);
+}
+function saveFond(){
+  const v=toInt($('#fondv').value);if(!(v>=0)){$('#fondv').focus();toast('Entrez le montant du fond de caisse');return}
+  const {uid,sid}=fondFor;
+  if(sid){const s=allSess().find(x=>x.sid===sid);if(s){s.fond=v;putSess(s)}}
+  else{const u=uById(uid),now=Date.now();putSess({sid:'s'+now.toString(36)+uid,uid,day:today(),who:u.name,fond:v,openTs:now,closeTs:0})}
+  fondFor=null;dlg.close();rerender();
+  if(pendPay&&cart.length){pendPay=false;pay={given:'',ref:''};renderRecap()}
+}
+const lastLeft=uid=>{const l=allSess().filter(s=>s.uid===uid&&s.closeTs&&typeof s.fondLeft==='number').pop();return l?l.fondLeft:(typeof S.fondNext==='number'?S.fondNext:2000)};
+const hh=ts=>{const d=new Date(ts);return d.getHours()+'h'+String(d.getMinutes()).padStart(2,'0')};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),hh=Math.floor(m/60),mm=m%60;return hh?hh+' h '+String(mm).padStart(2,'0')+' min':mm+' min'};
+let closeFor=null;
+function sessCa(s){if(typeof s.ca==='number')return {ca:s.ca,n:s.cmd||0};const l=daySales().filter(x=>x.sid===s.sid&&!x.void);return {ca:l.reduce((a,x)=>a+x.total,0),n:l.length}}
+function askClose(s){
+  closeFor=s.sid;const u=uById(s.uid),fn=typeof S.fondNext==='number'?S.fondNext:2000,t=sessCa(s),exp=s.fond+t.ca;
+  dlg.innerHTML=`<h2 class="h">Fermeture de la caisse</h2><p style="margin:4px 0 0">${esc(cname(u))} · ${esc(s.who)} · de ${hh(s.openTs)} à ${hh(Date.now())} (${dur(Date.now()-s.openTs)})</p>
+  <div class="clsum"><div><span>Fond de départ</span><b class="price">${eur(s.fond)}</b></div><div><span>Chiffre du service · ${t.n} cmd</span><b class="price">${eur(t.ca)}</b></div><div class="tot"><span>Doit être dans le tiroir</span><b class="price">${eur(exp)}</b></div></div>
+  <label style="display:block;font-weight:600;margin-top:12px">Argent compté dans le tiroir (DA)<input id="clc" inputmode="numeric" autocomplete="off" placeholder="Comptez tout le tiroir" data-exp="${exp}"></label>
+  <div class="ecart" id="clec" hidden></div>
+  <label id="clml" style="display:none;font-weight:600;margin-top:10px">Motif du manque<input id="clm" maxlength="120" autocomplete="off" placeholder="Ex. erreur de rendu de monnaie"></label>
+  <label style="display:block;font-weight:600;margin-top:12px">Fond laissé pour le manager suivant (DA)<input id="clf" inputmode="numeric" autocomplete="off" value="${fn}"></label>
+  <p class="small" id="clfh">Laissez ce montant dans le tiroir et retirez le reste.</p>
+  <div class="acts"><button class="ghost" data-x="close">Retour</button><button class="go" data-x="closeok">Fermer et sortir le ticket</button></div>`;
+  if(!dlg.open)dlg.showModal();setTimeout(()=>{const i=$('#clc');if(i)i.focus()},50);
+}
+function updEcart(){
+  const i=$('#clc');if(!i)return;const c=toInt(i.value),exp=+i.dataset.exp,box=$('#clec'),ml=$('#clml');
+  if(!(c>=0)){box.hidden=true;ml.style.display='none';return}
+  const fi=$('#clf'),fn=typeof S.fondNext==='number'?S.fondNext:2000,fv=toInt(fi.value);
+  if(fv>c||(fi.dataset.auto&&fv<Math.min(c,fn))){fi.value=Math.min(c,fn);fi.dataset.auto='1'}
+  $('#clfh').textContent=c<fn?'Il n\'y a pas assez dans le tiroir : tout l\'argent compté reste comme fond.':'Laissez ce montant dans le tiroir et retirez le reste.';
+  const e=c-exp;box.hidden=false;box.className='ecart '+(e<0?'neg':'ok');
+  box.textContent=e<0?'Manque : −'+eur(-e):e>0?'Surplus : +'+eur(e):'Le compte est juste';
+  ml.style.display=e<0?'block':'none';
+}
+const wrap=(t,W)=>{const o=[];let l='';for(const w of String(t).split(/\s+/)){if((l+' '+w).trim().length>W){o.push(l);l=w}else l=(l+' '+w).trim()}if(l)o.push(l);return o};
+function closeTicket(s){
+  const W=34,cl=x=>String(x).replace(/[\u202f\u00a0]/g,' '),L=(a,b)=>{a=cl(a);b=cl(b);return a+' '.repeat(Math.max(1,W-a.length-b.length))+b},C=x=>{x=cl(x);return ' '.repeat(Math.max(0,Math.floor((W-x.length)/2)))+x};
+  const d=new Date(s.openTs);
+  return [C(S.name.toUpperCase()),C('TICKET DE CLÔTURE'),C(cname(uById(s.uid))+' · '+s.who),C(d.toLocaleDateString('fr-FR')),'-'.repeat(W),
+    C('Service de '+hh(s.openTs)+' à '+(s.closeTs?hh(s.closeTs):'…')),'',L('Ouverture',hh(s.openTs)),L('Fermeture',s.closeTs?hh(s.closeTs):'en cours'),L('Temps de travail',dur((s.closeTs||Date.now())-s.openTs)),'-'.repeat(W),
+    ...(t=>{const tot=s.fond+t.ca,fl=typeof s.fondLeft==='number'?s.fondLeft:null;return [L('Commandes',t.n),L('Chiffre réalisé',eur(t.ca)),'-'.repeat(W),L('Fond de départ',eur(s.fond)),L('Doit être dans le tiroir',eur(tot)),...(typeof s.counted==='number'?[L('Argent compté',eur(s.counted)),L(s.counted<tot?'MANQUE':s.counted>tot?'Surplus':'Écart',s.counted<tot?'-'+eur(tot-s.counted):s.counted>tot?'+'+eur(s.counted-tot):'0 DA')]:[]),'-'.repeat(W),L('Fond laissé',fl===null?'—':eur(fl)),L('Argent retiré',fl===null?'—':eur((typeof s.counted==='number'?s.counted:tot)-fl))]})(sessCa(s)),'-'.repeat(W),
+    ...(typeof s.counted==='number'&&s.counted<s.fond+sessCa(s).ca?['','Motif :',...(s.motif?wrap(s.motif,W):['','.'.repeat(W),'','.'.repeat(W)])]:[]),'','Signature du manager :','','',''].join('\n');
+}
+function showClose(s,after){
+  dlg.innerHTML=`<h2 class="h">Caisse fermée</h2><p style="margin:4px 0 0">${esc(cname(uById(s.uid)))} · ${esc(s.who)} · de ${hh(s.openTs)} à ${s.closeTs?hh(s.closeTs):'…'} (${dur((s.closeTs||Date.now())-s.openTs)})</p>
+  <pre class="rcp" id="clt"></pre>
+  <div class="acts"><button class="ghost" data-x="clprint" data-sid="${esc(s.sid)}">Imprimer le ticket</button><button class="ghost" data-x="clcopy">Copier</button><button class="go" data-x="${after==='lock'?'cllock':'close'}">Terminer</button></div>`;
+  $('#clt').textContent=closeTicket(s);if(!dlg.open)dlg.showModal();
+}
+function confirmClose(){
+  const c=toInt($('#clc').value),f=toInt($('#clf').value),m=($('#clm').value||'').trim();
+  if(!(c>=0)){$('#clc').focus();return toast('Comptez l\'argent du tiroir et saisissez le montant')}
+  if(!(f>=0)){$('#clf').focus();return toast('Entrez le fond laissé')}
+  if(f>c){$('#clf').focus();return toast('Le fond laissé ne peut pas dépasser l\'argent compté')}
+  const s=allSess().find(x=>x.sid===closeFor);if(!s)return;closeFor=null;
+  const t=sessCa(s);s.closeTs=Date.now();s.ca=t.ca;s.cmd=t.n;s.counted=c;s.ecart=c-(s.fond+t.ca);s.motif=s.ecart<0?m:'';s.fondLeft=f;s.closedBy=me.name;delete s.declared;putSess(s);ghSoon(8000);
+  showClose(s,me.role==='admin'?'':'lock');if(autoPr)printParts([partT(closeTicket(s))],'cloture-'+cname(uById(s.uid)).replace(/\s/g,'')+'-'+hm(s.openTs).replace(':','h'));if(view==='ventes')renderVentes();
+}
+function ask(title,text,yes,fn){onYes=fn;dlg.innerHTML=`<h2 class="h">${esc(title)}</h2><p>${esc(text)}</p><div class="acts"><button class="ghost" data-x="close">Retour</button><button class="go" data-x="yes">${esc(yes)}</button></div>`;if(!dlg.open)dlg.showModal()}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copié dans le presse-papiers')}catch(e){toast('Copie refusée par le navigateur — sélectionnez le texte à la main')}}
+
+// ---------- Ventes
+// ---------- Ventes : jour / semaine / mois
+let vp='jour',voff=0,hist=null,ms='produits';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const dlab=day=>{const [y,m,d]=day.split('-').map(Number);return cap(new Date(y,m-1,d,12).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))};
+function range(){
+  const t=new Date();t.setHours(12,0,0,0);
+  if(vp==='jour'){const d=new Date(t);d.setDate(d.getDate()+voff);const s=ymd(d);return {a:s,b:s,live:voff===0,label:voff===0?'Aujourd\'hui':cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})),when:voff===0?'aujourd\'hui':'ce jour-là'}}
+  if(vp==='semaine'){const d=new Date(t);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*voff);const e=new Date(d);e.setDate(e.getDate()+6);return {a:ymd(d),b:ymd(e),live:false,label:'Semaine du '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' au '+e.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),when:voff===0?'cette semaine':'cette semaine-là'}}
+  const d=new Date(t.getFullYear(),t.getMonth()+voff,1,12),e=new Date(t.getFullYear(),t.getMonth()+voff+1,0,12);
+  return {a:ymd(d),b:ymd(e),live:false,label:cap(d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})),when:voff===0?'ce mois-ci':'ce mois-là'};
+}
+function parseDays(docs){const sales=[],sess=[];docs.forEach(d=>{const b=d.data()||{},v=b.voids||{},w=b.wipedAt||0;
+  for(const k in (b.sales||{})){const s=b.sales[k];if(s&&s.id&&s.ts>w)sales.push(Object.assign({},s,{void:!!(s.void||v[s.id])}))}
+  for(const k in (b.sessions||{})){const s=b.sessions[k];if(s&&s.sid&&typeof s.fond==='number')sess.push(Object.assign({},s))}});return {sales,sess}}
+function loadHist(){
+  const r=range(),key=r.a+'_'+r.b;if(r.live)return;
+  if(hist&&hist.key===key)return;
+  const h0={key,sales:[],sess:[],loading:!!db,err:db?'':'L\'historique s\'affiche seulement quand la caisse est en ligne.'};hist=h0;
+  if(!db)return;
+  db.collection('days').where('day','>=',r.a).where('day','<=',r.b).get().then(snap=>{const o=parseDays(snap.docs);h0.sales=o.sales;h0.sess=o.sess;h0.loading=false;if(hist===h0&&view==='ventes')renderVentes()})
+  .catch(e=>{h0.loading=false;h0.err=e&&e.code==='resource_exhausted'?'Trop de données pour cette période : choisissez une période plus courte.':'Impossible de charger cette période pour le moment.';if(hist===h0&&view==='ventes')renderVentes()});
+}
+function periodData(){
+  const r=range();if(r.live)return {r,sales:daySales(),sess:allSess(),loading:false,err:''};
+  loadHist();const t=today(),inR=d=>d>=r.a&&d<=r.b,sm={},ss={};
+  for(const s of hist.sales)if(inR(s.day))sm[s.id]=s;
+  for(const s of S.sales)if(inR(s.day)&&!sm[s.id])sm[s.id]=s;
+  for(const s of hist.sess)ss[s.sid]=s;
+  if(inR(t)){for(const s of daySales())sm[s.id]=s;for(const s of allSess())ss[s.sid]=s}
+  return {r,sales:Object.values(sm).sort((a,b)=>a.ts-b.ts),sess:Object.values(ss).sort((a,b)=>a.openTs-b.openTs),loading:hist.loading,err:hist.err};
+}
+function stats(){
+  const P=periodData(),scope=isAdmin()?vf:me.id;
+  const list=P.sales.filter(s=>scope==='all'||s.uid===scope),ok=list.filter(s=>!s.void);
+  const ca=ok.reduce((a,s)=>a+s.total,0),tv=ok.reduce((a,s)=>a+s.tva,0);
+  const byMode=['Sur place','À emporter','Yassir','À récupérer'].map(m=>{const l=ok.filter(s=>s.mode===m);return [m,l.length,l.reduce((a,s)=>a+s.total,0)]});
+  const prod={};ok.forEach(s=>s.items.forEach(i=>{prod[i.n]=(prod[i.n]||0)+i.q}));
+  const top=Object.entries(prod).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const byUser=S.users.filter(u=>scope==='all'||u.id===scope).map(u=>{const l=ok.filter(s=>s.uid===u.id);return [u,l.length,l.reduce((a,s)=>a+s.total,0)]}).filter(x=>x[0].role!=='admin'||x[1]);
+  const sess=P.sess.filter(s=>scope==='all'||s.uid===scope).map(s=>{const l=ok.filter(x=>x.sid===s.sid);return Object.assign({},s,{n:l.length,v:l.reduce((a,x)=>a+x.total,0)})});
+  const fond=sess.reduce((a,s)=>a+s.fond,0);
+  const eqs=ok.filter(s=>s.eq),rem=eqs.filter(s=>s.eq==='remise'),rep=eqs.filter(s=>s.eq==='repas');
+  const eqStat={rem:[rem.length,rem.reduce((a,s)=>a+s.base-s.total,0)],rep:[rep.length,rep.reduce((a,s)=>a+s.base,0)],list:eqs};
+  const days={};ok.forEach(s=>{const x=days[s.day]||(days[s.day]=[0,0]);x[0]++;x[1]+=s.total});
+  const byDay=Object.entries(days).sort((a,b)=>a[0]<b[0]?-1:1);
+  return {P,list,ok,ca,tv,byMode,top,byUser,scope,fond,sess,byDay,eqStat};
+}
+const scopeLbl=sc=>sc==='all'?'Toutes les caisses':cname(uById(sc))+' · '+(uById(sc)||{}).name;
+function zReport(){
+  const d=stats(),W=34,cl=x=>String(x).replace(/[  ]/g,' '),L=(a,b)=>{a=cl(a);b=cl(b);return a+' '.repeat(Math.max(1,W-a.length-b.length))+b};
+  const o=[S.name.toUpperCase(),'Rapport — '+d.P.r.label,scopeLbl(d.scope),'-'.repeat(W),L('Commandes',d.ok.length),L('Commandes annulées',d.list.length-d.ok.length),L('Chiffre d\'affaires',eur(d.ca)),L('Panier moyen',eur((x=>x.length?Math.round(d.ca/x.length):0)(d.ok.filter(s=>s.total>0)))),'-'.repeat(W)];
+  if(vp==='jour')o.push(L('Fond de caisse',eur(d.fond)),L('Ventes en espèces',eur(d.ca)),L('Espèces attendues',eur(d.fond+d.ca)),'-'.repeat(W));
+  d.byMode.forEach(([m,v,a])=>o.push(L(m+' ('+v+' cmd)',eur(a))));
+  if(vp!=='jour'){o.push('-'.repeat(W),'Par jour');d.byDay.forEach(([day,[n,a]])=>o.push(L(dlab(day)+' ('+n+' cmd)',eur(a))))}
+  o.push('-'.repeat(W),'Par caisse');d.byUser.forEach(([u,n,a])=>o.push(L(cname(u)+' ('+n+' cmd)',eur(a))));
+  if(vp==='jour'){o.push('-'.repeat(W),'Ouvertures de caisse');d.sess.forEach(s=>o.push(cname(uById(s.uid))+' · '+s.who+' '+hm(s.openTs)+'-'+(s.closeTs?hm(s.closeTs):'en cours'),L('  Fond',eur(s.fond)),L('  Chiffre ('+s.n+' cmd)',eur(s.v)),...(typeof s.ecart==='number'?[L('  Écart',s.ecart<0?'-'+eur(-s.ecart):'+'+eur(s.ecart))].concat(s.ecart<0?['  Motif : '+(s.motif||'—')]:[]):[]),L('  Fond laissé',typeof s.fondLeft==='number'?eur(s.fondLeft):'—'),L('  Argent retiré',typeof s.fondLeft==='number'?eur((typeof s.counted==='number'?s.counted:s.fond+s.v)-s.fondLeft):'—')))}
+  o.push('-'.repeat(W),'Équipiers',L('Remises ('+d.eqStat.rem[0]+')','-'+eur(d.eqStat.rem[1])),L('Repas offerts ('+d.eqStat.rep[0]+')',eur(d.eqStat.rep[1])));
+  o.push('-'.repeat(W),'Meilleures ventes');d.top.forEach(([n,q])=>o.push(L(n,q)));
+  return o.join('\n');
+}
+function renderVentes(){
+  const d=stats(),P=d.P,r=P.r,live=r.live,mx=Math.max(1,...d.byMode.map(x=>x[2])),tmx=Math.max(1,...d.top.map(x=>x[1])),umx=Math.max(1,...d.byUser.map(x=>x[2])),dmx=Math.max(1,...d.byDay.map(x=>x[1][1]));
+  const head=`<div class="per"><div class="cats">${[['jour','Jour'],['semaine','Semaine'],['mois','Mois']].map(([k,l])=>`<button data-vp="${k}" aria-pressed="${vp===k}">${l}</button>`).join('')}</div>
+  <div class="step"><button class="mini" data-step="-1" aria-label="Période précédente">‹</button><b>${esc(r.label)}</b><button class="mini" data-step="1" aria-label="Période suivante" ${voff>=0?'disabled':''}>›</button>${voff<0?'<button class="mini" data-step="0">Revenir à aujourd\'hui</button>':''}</div></div>
+  <div class="cats" style="margin:10px 0 14px"><button data-vf="all" aria-pressed="${vf==='all'}">Toutes les caisses</button>${S.users.filter(u=>u.role!=='admin').map(u=>`<button data-vf="${esc(u.id)}" aria-pressed="${vf===u.id}">${esc(cname(u))} · ${esc(u.name)}</button>`).join('')}</div>
+  <p class="small" style="margin:0 0 4px;font-size:15px">${esc(scopeLbl(d.scope))}${live&&db?' · mis à jour en direct':''}</p>`;
+  if(P.loading||P.err){$('#v-ventes').innerHTML=head+`<div class="box mt"><p>${P.loading?'Chargement des ventes de la période…':esc(P.err)}</p></div>`;return}
+  $('#v-ventes').innerHTML=head+`
+  <h2 class="h" style="font-size:clamp(32px,4vw,44px);margin-bottom:14px">${d.ok.length?eur(d.ca)+' encaissés '+r.when:'Aucune vente '+r.when}</h2>
+  <div class="kpis"><div class="kpi"><span>Chiffre d'affaires</span><b class="price">${eur(d.ca)}</b></div><div class="kpi"><span>Commandes</span><b>${d.ok.length}</b></div><div class="kpi"><span>Panier moyen</span><b class="price">${eur((x=>x.length?Math.round(d.ca/x.length):0)(d.ok.filter(s=>s.total>0)))}</b></div>
+  ${vp==='jour'?`<div class="kpi"><span>Dans les tiroirs ouverts</span><b class="price">${eur(d.sess.filter(s=>!s.closeTs).reduce((a,s)=>a+s.fond+s.v,0))}</b></div>`:`<div class="kpi"><span>Commandes annulées</span><b>${d.list.length-d.ok.length}</b></div>`}</div>
+  <p class="small">${vp==='jour'?'Fond de caisse '+eur(d.fond)+' · '+(d.list.length-d.ok.length)+' commande(s) annulée(s)':(d.byDay.length?d.byDay.length+' jour'+(d.byDay.length>1?'s':'')+' avec des ventes · moyenne '+eur(Math.round(d.ca/d.byDay.length))+' par jour':'')}</p>
+  ${vp!=='jour'?`<div class="box mt"><h3 class="h">Par jour</h3>${d.byDay.length?d.byDay.map(([day,[n,a]])=>`<div class="bar"><span>${esc(dlab(day))}</span><i style="width:${a/dmx*100}%"></i><span class="price">${eur(a)} · ${n} cmd</span></div>`).join(''):'<p class="small">Aucune vente sur cette période.</p>'}</div>`:''}
+  ${d.scope==='all'?`<div class="box mt"><h3 class="h">Par caisse</h3>${d.byUser.map(([u,n,a])=>`<div class="bar"><span>${esc(cname(u))}</span><i style="width:${a/umx*100}%"></i><span class="price">${eur(a)} · ${n} cmd</span></div>`).join('')}</div>`:''}
+  ${vp==='jour'?`<div class="box mt"><h3 class="h">Ouvertures de caisse</h3>${d.sess.length?`<table class="stack"><thead><tr><th>Caisse</th><th>Horaires</th><th class="r">Fond départ</th><th class="r">Chiffre réalisé</th><th class="r">Écart</th><th class="r">Fond laissé</th><th class="r">Argent retiré</th><th></th></tr></thead><tbody>${d.sess.slice().reverse().map(s=>{const fl=typeof s.fondLeft==='number';return `<tr><td><b>${esc(cname(uById(s.uid)))}</b> · ${esc(s.who)}</td><td>de ${hh(s.openTs)} à ${s.closeTs?hh(s.closeTs):'<b>en cours</b>'}<br><span class="small">${dur((s.closeTs||Date.now())-s.openTs)}</span></td><td class="r price">${eur(s.fond)}</td><td class="r price"><b>${eur(s.v)}</b> · ${s.n} cmd</td><td class="r price">${typeof s.ecart==='number'?`<b class="${s.ecart<0?'neg':'ok'}">${s.ecart<0?'−'+eur(-s.ecart):s.ecart>0?'+'+eur(s.ecart):'OK'}</b>${s.ecart<0?`<br><span class="small">${s.motif?esc(s.motif):'sans motif'}</span>`:''}`:'—'}</td><td class="r price">${fl?eur(s.fondLeft):'—'}</td><td class="r price">${fl?eur((typeof s.counted==='number'?s.counted:s.fond+s.v)-s.fondLeft):'—'}</td><td class="r">${s.closeTs?`<button class="mini" data-zt="${esc(s.sid)}">Ticket</button>`:''} ${live?`<button class="mini" data-fond="${esc(s.sid)}">Modifier le fond</button> ${s.closeTs?'':`<button class="mini" data-close="${esc(s.sid)}">Fermer</button>`}`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="small">Aucune caisse ouverte '+r.when+'.</p>'}</div>`:''}
+  <div class="two"><div class="box"><h3 class="h">Type de commande</h3>${d.byMode.map(([m,v,a])=>`<div class="bar"><span>${m}</span><i style="width:${a/mx*100}%"></i><span class="price">${eur(a)}</span></div>`).join('')}
+  <p class="small" style="margin-bottom:0">${d.byMode.map(([m,v])=>m+' : '+v+' commande'+(v>1?'s':'')).join(' · ')} · Paiement en espèces uniquement</p></div>
+  <div class="box"><h3 class="h">Meilleures ventes</h3>${d.top.length?d.top.map(([n,q])=>`<div class="bar y"><span>${esc(n)}</span><i style="width:${q/tmx*100}%"></i><span>${q}</span></div>`).join(''):'<p class="small">Les produits vendus apparaîtront ici.</p>'}</div></div>
+  <div class="box mt"><h3 class="h">Équipiers</h3>${d.eqStat.list.length?`<div class="bar"><span>Remises équipier</span><i style="width:0"></i><span class="price">${d.eqStat.rem[0]} · −${eur(d.eqStat.rem[1])}</span></div><div class="bar"><span>Repas équipier</span><i style="width:0"></i><span class="price">${d.eqStat.rep[0]} · ${eur(d.eqStat.rep[1])} offerts</span></div>
+  <p class="small" style="margin-bottom:0">${d.eqStat.list.slice(-12).reverse().map(s=>esc((s.eqn||'?')+' ('+(s.eq==='repas'?'repas':'remise')+(vp==='jour'?', '+hm(s.ts):', '+dlab(s.day))+')')).join(' · ')}</p>`:'<p class="small">Aucune remise ni repas équipier '+r.when+'.</p>'}</div>
+  <div class="tools"><button class="go" data-x="z">Copier le rapport${vp==='jour'?' du jour':vp==='semaine'?' de la semaine':' du mois'}</button>${live?`<button class="ghost" data-x="wipe" ${daySales().length?'':'disabled'}>Effacer les ventes du jour</button>`:''}</div>
+  ${vp==='jour'?`<div class="box"><h3 class="h">Commandes</h3>${d.list.length?`<table class="stack"><thead><tr><th>N°</th><th>Heure</th><th>Caisse</th><th>Service</th><th class="r">Total</th><th></th></tr></thead><tbody>${d.list.slice().reverse().map(s=>`<tr class="${s.void?'void':''}"><td>${esc(num(s.no))}</td><td>${hm(s.ts)}</td><td>${esc(cname(uById(s.uid)))}</td><td>${esc(s.mode)}${s.eq?`<br><span class="small">${s.eq==='repas'?'Repas':'Remise'} équipier · ${esc(s.eqn||'')}</span>`:''}</td><td class="r price">${eur(s.total)}</td><td class="r"><button class="mini" data-see="${esc(s.id)}">Ticket</button> ${s.void?'<span class="small">Annulée</span>':live?`<button class="mini" data-void="${esc(s.id)}">Annuler</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Les commandes encaissées s\'affichent ici.</p>'}</div>`:''}`;
+}
+
+// ---------- Menu et réglages (partenaire), par sections
+const MS=[['produits','Produits'],['ajouter','Ajouter un produit'],['codes','Caisses et codes'],['restaurant','Restaurant'],['poste','Ordinateur de caisse']];
+function renderMenu(){
+  const sec=ms==='ajouter'?`<div class="box mt"><h3 class="h">Ajouter un produit</h3><form class="form" id="addf"><label class="full">Nom<input id="an" required placeholder="Ex. Wrap poulet"></label><label>Catégorie<select id="ac">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Prix (DA)<input id="ap" inputmode="numeric" required placeholder="550"></label><label>Prix Yassir (DA)<input id="apy" inputmode="numeric" placeholder="Ex. 650"></label><button class="go">Ajouter</button></form></div>`
+  :ms==='codes'?`<div class="box mt"><h3 class="h">Caisses et codes</h3><table class="stack"><thead><tr><th>Caisse</th><th>Nom du manager</th><th>Code (4 chiffres)</th></tr></thead><tbody>${S.users.map(u=>`<tr><td><b>${esc(cname(u))}</b></td><td><input data-uf="name" data-uid="${esc(u.id)}" value="${esc(u.name)}" aria-label="Nom"></td><td><input data-uf="pin" data-uid="${esc(u.id)}" value="${esc(u.pin)}" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code"></td></tr>`).join('')}</tbody></table>
+  <p class="small">Changez les codes d'exemple (1111, 2222, 3333 et 0000 pour le partenaire). Seul le partenaire voit les ventes, annule une commande et modifie le menu.</p></div>`
+  :ms==='poste'?poste()
+  :ms==='restaurant'?`<div class="box mt"><h3 class="h">Restaurant</h3><div class="set"><label class="small">Nom affiché sur les tickets<input id="sname" value="${esc(S.name)}"></label><label class="small">Fond laissé à la fermeture (DA)<input id="sfond" inputmode="numeric" value="${typeof S.fondNext==='number'?S.fondNext:2000}"></label><label class="small">Remise équipier (%)<input id="srem" inputmode="numeric" value="${remPct()}"></label></div>
+  <p class="small">Les prix du menu sont ceux que paie le client.</p>
+  <label class="chk"><input type="checkbox" id="sauto" ${autoPr?'checked':''}> Impression automatique des tickets à l'encaissement <span class="small">(réglage de cet appareil)</span></label></div>`
+  :`${CATS.map(c=>{const ps=S.menu.filter(p=>p.c===c);return `<div class="box mt"><h3 class="h">${esc(c)} (${ps.length})</h3>${ps.length?`<table class="stack ptab"><thead><tr><th>Nom</th><th>Catégorie</th><th>Prix (DA)</th><th>Prix Yassir (DA)</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-f="n" data-id="${esc(p.id)}" value="${esc(p.n)}" aria-label="Nom"></td><td><select data-f="c" data-id="${esc(p.id)}" aria-label="Catégorie">${CATS.map(x=>`<option ${x===p.c?'selected':''}>${x}</option>`).join('')}</select></td><td><input data-f="p" data-id="${esc(p.id)}" inputmode="numeric" value="${esc(p.p)}" aria-label="Prix"></td><td><input data-f="py" data-id="${esc(p.id)}" inputmode="numeric" value="${typeof p.py==='number'?esc(p.py):''}" placeholder="${esc(p.p)}" aria-label="Prix Yassir"></td><td class="r"><button class="mini" data-del="${esc(p.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Aucun produit dans cette catégorie.</p>'}</div>`}).join('')}
+  <div class="tools"><button class="ghost" data-ms="ajouter">Ajouter un produit</button><button class="ghost" data-x="reset">Restaurer le menu d'exemple</button></div>`;
+  $('#v-menu').innerHTML=`<h2 class="h" style="font-size:clamp(32px,4vw,44px)">Menu et réglages</h2>
+  <p class="small" style="font-size:15px">${db?'Les changements s\'appliquent aux 3 caisses.':'Les changements s\'appliquent à cet appareil seulement (pas de connexion en ligne).'}</p>
+  <div class="cats">${MS.map(([k,l])=>`<button data-ms="${k}" aria-pressed="${ms===k}">${l}</button>`).join('')}</div>${sec}`;
+  if(ms==='ajouter')setTimeout(()=>{const i=$('#an');if(i)i.focus()},30);
+}
+
+function show(v){if(!me&&v!=='caisse')return;if((v==='menu'||v==='ventes')&&!isAdmin())v='caisse';view=v;for(const b of document.querySelectorAll('nav button[data-v]'))b.setAttribute('aria-current',b.dataset.v===v);
+  for(const k of ['caisse','ventes','menu'])$('#v-'+k).hidden=k!==v;
+  if(v==='caisse')renderCaisse();if(v==='ventes')renderVentes();if(v==='menu')renderMenu();}
+function rerender(){
+  if($('#lock').hidden===false){drawLock($('#lmsg').textContent);return}
+  if(view==='caisse')renderCaisse();else if(view==='ventes')renderVentes();
+  else if(view==='menu'&&!$('#v-menu').contains(document.activeElement))renderMenu();
+}
+
+// ---------- Partage en ligne entre les 3 appareils
+let pushing=false,pushT=0,cfgP=Promise.resolve();
+async function writeSale(s){
+  const ref=db.doc('days/'+s.day+'_'+s.uid),body=Object.assign({},s);delete body.synced;
+  try{await ref.update({sales:{[s.id]:body}})}
+  catch(e){if(e&&e.code==='invalid_argument')await ref.set({day:s.day,uid:s.uid,sales:{[s.id]:body},voids:{},wipedAt:0});else throw e}
+}
+async function writeVoid(v){
+  const ref=db.doc('days/'+v.day+'_'+v.uid);
+  try{await ref.update({voids:{[v.id]:true}})}
+  catch(e){if(e&&e.code==='invalid_argument')await ref.set({day:v.day,uid:v.uid,sales:{},voids:{[v.id]:true},wipedAt:0});else throw e}
+}
+async function writeSess(s){
+  const ref=db.doc('days/'+s.day+'_'+s.uid),body=Object.assign({},s);delete body.synced;
+  try{await ref.update({sessions:{[s.sid]:body}})}
+  catch(e){if(e&&e.code==='invalid_argument')await ref.set({day:s.day,uid:s.uid,sales:{},voids:{},wipedAt:0,sessions:{[s.sid]:body}});else throw e}
+}
+async function writeStock(q){const ref=db.doc('stock/'+q.day),v={out:q.out,ts:q.ts,by:q.by};
+  try{await ref.update({out:{[q.pid]:v}})}
+  catch(e){if(!(e&&e.code==='invalid_argument'))throw e;
+    let l=await ref.acquire({holder:DEVID,ttlMs:3000});for(let i=0;i<10&&!l.acquired;i++){await new Promise(r=>setTimeout(r,300));l=await ref.acquire({holder:DEVID,ttlMs:3000})}
+    const cur=await ref.get();if(cur.exists)await ref.update({out:{[q.pid]:v}});else await ref.set({day:q.day,out:{[q.pid]:v}})}}
+async function writePk(p){
+  const ref=db.doc('pickups/'+p.id),body=Object.assign({},p);delete body.synced;
+  let l=await ref.acquire({holder:DEVID,ttlMs:3000});for(let i=0;i<12&&!l.acquired;i++){await new Promise(r=>setTimeout(r,300));l=await ref.acquire({holder:DEVID,ttlMs:3000})}if(!l.acquired)throw {code:'unavailable'}
+  const cur=await ref.get(),cd=cur.exists?cur.data():null;
+  if(cd&&cd.status!=='wait'){ // déjà encaissée ou annulée ailleurs : ne jamais la faire revenir
+    if(p.status==='wait')toast('La commande de '+p.name+' a déjà été encaissée ou annulée sur une autre caisse : modification non enregistrée');
+    else if(p.status==='done'&&cd.status==='done'&&cd.saleId!==p.saleId)toast('Attention : la commande de '+p.name+' avait déjà été encaissée sur une autre caisse');
+    return}
+  if(cd&&p.status==='wait'&&lockedOther(cd)&&p.lockBy!==DEVID&&!(S.pk[p.id]&&S.pk[p.id].lockBy===DEVID)&&(cd.upd||0)>(p.upd||0))return;
+  await ref.set(body);
+}
+async function push(){
+  if(!db||pushing)return;pushing=true;setNet();
+  try{
+    while(S.stq.length){const q=S.stq[0];await writeStock(q);const l=S.outL.m[q.pid];if(l&&l.ts===q.ts){l.done=true;l.syncAt=Date.now()}S.stq.shift();save()}
+    for(const s of S.sales.filter(x=>!x.synced)){await writeSale(s);s.synced=true;save()}
+    while(S.vq.length){await writeVoid(S.vq[0]);S.vq.shift();save()}
+    while(S.pkq.length){const id=S.pkq[0],p=S.pk[id];if(p){await writePk(p);if(S.pk[id]!==p)continue;p.synced=true;p.syncAt=Date.now()}S.pkq.shift();save()}
+    while(S.sq.length){const id=S.sq[0],s=S.sess[id];if(s){await writeSess(s);if(S.sess[id]!==s)continue;s.synced=true;s.syncAt=Date.now()}S.sq.shift();save()}
+  }catch(e){if(e&&e.code==='quota_exceeded')toast('Stockage en ligne plein : prévenez le partenaire');clearTimeout(pushT);pushT=setTimeout(push,15000)}
+  pushing=false;S.sales=S.sales.filter(s=>s.day===today()||!s.synced);save();setNet();
+}
+let unsubSt=null;
+function subscribe(){
+  if(!db)return;if(unsub)unsub();if(unsubSt)unsubSt();subDay=today();remote={};wipedAt={};rSess={};rOut={};
+  unsubSt=db.doc('stock/'+subDay).onSnapshot(d=>{const b=d.exists?(d.data()||{}):{};rOut=b.out||{};if(view==='caisse'&&me!==undefined)renderCaisse()},()=>{});
+  clearTimeout(loadT);loadT=setTimeout(()=>{net='off';setNet()},10000);
+  unsub=db.collection('days').where('day','==',subDay).onSnapshot(snap=>{
+    const r={},w={},fo={};
+    snap.docs.forEach(d=>{const b=d.data()||{};w[b.uid]=b.wipedAt||0;for(const k in (b.sessions||{})){const s=b.sessions[k];if(s&&s.sid&&typeof s.fond==='number')fo[s.sid]=s}const v=b.voids||{};for(const k in (b.sales||{})){const s=b.sales[k];if(s&&s.id&&s.ts>(b.wipedAt||0))r[s.id]=Object.assign({},s,{void:!!(s.void||v[s.id])})}});
+    remote=r;wipedAt=w;rSess=fo;
+    if(fondFor&&fondFor.first&&dlg.open&&curSess(fondFor.uid)){fondFor=null;dlg.close()}
+    let ch=false;
+    if(!snap.metadata.fromCache){clearTimeout(loadT);net='on';
+      if(!snap.metadata.hasPendingWrites&&!pushing)S.sales.forEach(s=>{if(s.day===subDay&&s.synced&&!r[s.id]&&s.ts>(w[s.uid]||0)){s.synced=false;ch=true}});}
+    if(ch){save();clearTimeout(pushT);pushT=setTimeout(push,1500)}
+    setNet();rerender();
+  },e=>{clearTimeout(loadT);net='off';setNet()});
+  db.collection('pickups').where('status','==','wait').onSnapshot(snap=>{const r={};snap.docs.forEach(d=>{const b=d.data()||{};if(b.id&&b.status==='wait')r[b.id]=b});rPk=r;
+    let ch=false;for(const k in S.pk){const p=S.pk[k];if(p.synced&&!r[k]){delete S.pk[k];ch=true}}if(ch)save();
+    if(curPk&&!allPk().find(x=>x.id===curPk)&&!(S.pk[curPk]&&S.pk[curPk].status==='wait')&&!dlg.open){curPk=null;cart=[];mode='Sur place';toast('Cette commande en attente a été encaissée ou annulée sur une autre caisse')}
+    updPkBtn();if(dlg.open&&$('#dlg .pkl'))showPkList();rerender()},()=>{});
+  db.doc('config/main').onSnapshot(d=>{
+    if(!d.exists){if(isAdmin())pushCfg();return}
+    const b=d.data()||{};
+    if(Array.isArray(b.menu))S.menu=cp(b.menu);if(Array.isArray(b.users)&&b.users.length)S.users=cp(b.users);
+    if(typeof b.name==='string')S.name=b.name;if(typeof b.tva==='number')S.tva=b.tva;if(typeof b.fondNext==='number')S.fondNext=b.fondNext;if(typeof b.remise==='number')S.remise=b.remise;
+    if(me){const u=uById(me.id);if(u)me=u;else lock()}
+    save();$('#shop').textContent=S.name;rerender();
+  },()=>{});
+}
+function pushCfg(){save();if(!db)return;const body={name:S.name,tva:S.tva,fondNext:typeof S.fondNext==='number'?S.fondNext:2000,remise:remPct(),menu:cp(S.menu),users:cp(S.users)};cfgP=cfgP.then(()=>db.doc('config/main').set(body)).catch(()=>toast('Réglage gardé sur cet appareil : pas de connexion en ligne'))}
+
+// ---------- Événements
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b){if(e.target.id==='shade')sheet(false);return}const d=b.dataset;
+  if(d.pick){sel=d.pick;pin='';return drawLock('')}
+  if(d.k)return key(d.k);
+  if(b.id==='lockb')return lock();
+  if(d.vf){vf=d.vf;return renderVentes()}
+  if(d.vp){vp=d.vp;voff=0;hist=null;return renderVentes()}
+  if(d.step){const n=+d.step;voff=n===0?0:Math.min(0,voff+n);hist=null;return renderVentes()}
+  if(d.ms){ms=d.ms;return renderMenu()}
+  if(d.v){if(!me)return openPick();return show(d.v)}
+  if(b.id==='lclose'){$('#lock').hidden=true;pendPay=false;return}
+  if(d.c){cat=d.c;return renderCaisse()}
+  if(d.add){if(stockMode)return toggleOut(d.add);if(isOut(d.add))return toast('Produit en rupture');return add(d.add)}
+  if(b.id==='stockb'){stockMode=!stockMode;return renderCaisse()}
+  if(b.id==='stkdone'){stockMode=false;return renderCaisse()}
+  if(d.m){setMode(d.m);return renderCaisse()}
+  if(d.rm){const y=$('#yref');if(y)pay.ref=y.value;for(const [k,id] of [['pkn','pkn'],['pkt','pkt'],['pka','pka']]){const e=$('#'+id);if(e)pay[k]=e.value}setMode(d.rm);renderCaisse();return renderRecap()}
+  if(d.inc){cart[+d.inc].q++;return renderCaisse()}
+  if(d.dec){const i=+d.dec,l=cart[i];if(l.q>1)l.q--;else cart.splice(i,1);return renderCaisse()}
+  if(b.id==='clear'){if(curPk)releasePk(curPk);cart=[];eqo={eq:'',eqn:''};curPk=null;pkAdd=false;if(mode==='À récupérer')mode='Sur place';return renderCaisse()}
+  if(b.id==='pkb'){if(dlg.open)return;return showPkList()}
+  if(b.id==='pkx'){if(curPk)releasePk(curPk);pkAdd=false;curPk=null;cart=[];eqo={eq:'',eqn:''};mode='Sur place';return renderCaisse()}
+  if(d.pkpay)return openPk(d.pkpay,false);
+  if(d.pkadd)return openPk(d.pkadd,true);
+  if(d.pkcancel){const p=allPk().find(x=>x.id===d.pkcancel);if(p&&lockedOther(p))return toast('Cette commande est ouverte sur '+(p.lockName||'une autre caisse'));if(p)ask('Annuler la commande de '+p.name+' ?','Elle sera retirée de la liste des commandes en attente. Prévenez la cuisine.','Annuler la commande',()=>{p.status='cancel';putPk(p);if(curPk===p.id){curPk=null;cart=[];renderCaisse()}setTimeout(showPkList,50)});return}
+  if(d.pkpr){const p=allPk().find(x=>x.id===d.pkpr)||S.pk[d.pkpr];if(p)printParts([partK(kPkObj(p))],'recuperer-'+p.name.replace(/[^0-9A-Za-zÀ-ÿ]/g,''));return}
+  if(b.id==='eqhb'){if(dlg.open)return;return askEq()}
+  if(d.eqc!==undefined){const n=$('#eqi');eqd.eqn=n?n.value:'';eqd.eq=d.eqc;return askEq(true)}
+  if(b.id==='eqok'){const n=($('#eqi').value||'').trim();if(!eqd.eq)return toast('Choisissez remise ou repas');if(!n){$('#eqi').focus();return toast('Écrivez le nom de l\'équipier')}eqo={eq:eqd.eq,eqn:n};dlg.close();renderCaisse();return toast(eqo.eq==='repas'?'Repas équipier pour '+n:'Remise équipier pour '+n)}
+  if(b.id==='eqoff'||b.id==='eqx'){eqo={eq:'',eqn:''};if(dlg.open)dlg.close();renderCaisse();return}
+  if(b.id==='msee')return sheet(true);
+  if(b.id==='tclose')return sheet(false);
+  if(b.id==='majb')return majApply();
+  if(b.id==='fs'){try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>toast('Plein écran refusé ici — utilisez la touche F11 du navigateur'))}catch(err){toast('Plein écran refusé ici — utilisez la touche F11 du navigateur')}return}
+  if(b.id==='payb'||b.id==='mpay'){if(!cart.length)return;if(!me){sheet(false);pendPay=true;return openPick()}if(me.role==='mgr'&&!curSess(me.id)){sheet(false);pendPay=true;return askFond(me.id,true)}sheet(false);pay={given:'',ref:''};renderRecap();return}
+  if(b.id==='tundo'){$('#toast').hidden=true;if(undoFn)undoFn();undoFn=null;return}
+  if(d.kp!==undefined){const k=d.kp;let v=String(pay.given||'').replace(/\D/g,'');
+    if(k==='B')v=v.slice(0,-1);else if(k==='C')v='';else if((v+k).length<=7)v=(v+k).replace(/^0+(?=\d)/,'');
+    pay.given=v;const g=$('#given');if(g)g.value=v?fE.format(+v):'';return updRendu()}
+  if(d.g){pay.given=String(d.g);const g=$('#given');if(g)g.value=pay.given;return updRendu()}
+  if(d.see){const s=daySales().find(x=>x.id===d.see);if(s)showReceipt(s);return}
+  if(d.void){if(!isAdmin())return;const s=daySales().find(x=>x.id===d.void);if(s)ask('Annuler la commande '+num(s.no)+' ?','Elle restera visible dans la liste, barrée, et ne comptera plus dans le chiffre d\'affaires.','Annuler la commande',()=>{const l=S.sales.find(x=>x.id===s.id);if(l)l.void=true;S.vq.push({id:s.id,day:s.day,uid:s.uid});save();renderVentes();push()});return}
+  if(d.del){const i=S.menu.findIndex(p=>p.id===d.del);if(i<0)return;const p=S.menu.splice(i,1)[0];pushCfg();renderMenu();return toast(p.n+' supprimé du menu',()=>{S.menu.splice(i,0,p);pushCfg();renderMenu()})}
+  if(d.fond&&isAdmin()){const s=allSess().find(x=>x.sid===d.fond);if(s)askFond(s.uid,false,s.sid);return}
+  if(d.close&&isAdmin()){const s=allSess().find(x=>x.sid===d.close);if(s)askClose(s);return}
+  if(d.zt&&isAdmin()){const s=(periodData().sess||[]).find(x=>x.sid===d.zt)||allSess().find(x=>x.sid===d.zt);if(s)showClose(s,'');return}
+  if(b.id==='closeb'){if(cart.length)return toast('Encaissez ou videz la commande en cours avant de fermer');const s=curSess(me.id);if(!s)return lock();
+    return askClose(s)}
+  if(d.pr){const s=daySales().find(z=>z.id===d.prs)||S.sales.find(z=>z.id===d.prs)||(hist&&hist.sales.find(z=>z.id===d.prs));if(s)printTicket(s,d.pr);return}
+  const x=d.x;if(!x)return;
+  if(x==='dkinst'){if(dk&&dk.install)dk.install.request().then(r=>{dkInst=r==='installed'?'installed':dkInst;if(r==='installed')toast('Installation lancée : l\'application « Caisse fast-food » apparaîtra dans vos applications');renderMenu()}).catch(e=>toast('Installation impossible : '+dkErr(e)));return}
+  if(x==='dkopen'){if(dk&&dk.install&&dk.install.open)dk.install.open().catch(()=>{});return}
+  if(x==='dkperm'){dk.permissions.request(['full-access']).then(()=>dkPermState()).catch(e=>toast('Autorisation : '+dkErr(e)));return}
+  if(x==='dkmanage'){dk.permissions.manage().then(()=>dkPermState()).catch(()=>{});return}
+  if(x==='dkrefresh'){dkPrinters=null;renderMenu();dkListPrinters();return}
+  if(x==='dktest'){dkPrint([[{t:'c',x:S.name,s:12,b:1},{t:'c',x:'TICKET TEST',s:9},{t:'c',x:'N° 01',s:34,b:1},{t:'box',x:'SUR PLACE',s:13,b:1},{t:'sep'},{t:'lr',l:'1×  Burger classique',r:'550 DA',s:11},{t:'sep'},{t:'lr',l:'TOTAL',r:'550 DA',s:17,b:1},{t:'gap'},{t:'c',x:'L\'imprimante fonctionne',s:10}]]).then(()=>toast('Ticket test envoyé à l\'imprimante')).catch(e=>toast('Imprimante : '+dkErr(e)));return}
+  if(x==='ghtest')return ghTest();
+  if(x==='natdata'){nat.openData();return}
+  if(x==='majcheck'){toast('Recherche d\'une mise à jour…');majCheck(true).then(m=>toast(m&&m.available?'Nouvelle version disponible':m&&m.error?'Vérification impossible : '+m.error:'Le logiciel est à jour'));return}
+  if(x==='majgo')return majApply();
+  if(x==='natsetup')return ask('Changer le rôle de ce poste ?','Le logiciel va redémarrer sur l\'écran de choix : caisse principale ou caisse reliée. Les ventes déjà enregistrées ne sont pas effacées.','Changer',()=>nat.setup());
+  if(x==='ghnow')return ghBackup(true);
+  if(x==='ghoff'){ghCfg={};lsS(LSK.gh,'{}');clearTimeout(ghT);renderMenu();return toast('GitHub déconnecté sur cet ordinateur')}
+  if(x==='close'){dlg.close();return}
+  if(x==='confirm')return confirmPay();
+  if(x==='pksave')return savePk();
+  if(x==='later')return askLater();
+  if(x==='latersave')return saveLater();
+  if(x==='pkupd')return savePkEdit();
+  if(x==='closeok')return confirmClose();
+  if(x==='cllock'){dlg.close();return lock()}
+  if(x==='clcopy'){const r=$('#clt');if(r)copy(r.textContent);return}
+  if(x==='clprint'){const s=allSess().find(z=>z.sid===d.sid)||(hist&&hist.sess.find(z=>z.sid===d.sid));if(s)printParts([partT(closeTicket(s))],'cloture-'+cname(uById(s.uid)).replace(/\s/g,'')+'-'+hm(s.openTs).replace(':','h'));return}
+  if(x==='topay'){const y=$('#yref');if(y)pay.ref=y.value.trim();const pp=curPk&&(allPk().find(z=>z.id===curPk)||S.pk[curPk]);if(pp&&pp.no){pay.no=pp.no;pay.noP=Promise.resolve(pp.no)}else getNo();    if(eqo.eq==='repas'){pay.given='0';return confirmPay()}
+    renderPay();setTimeout(()=>{const g=$('#given');if(g)g.focus()},50);return}
+  if(x==='recap')return renderRecap();
+  if(x==='fondok')return saveFond();
+  if(x==='copy'){copy(lastRcTxt);return}
+  if(x==='copyk'){copy(lastKitTxt);return}
+  if(x==='yes'){dlg.close();if(onYes)onYes();onYes=null;return}
+  if(x==='z')return copy(zReport());
+  if(x==='wipe'&&isAdmin())return ask('Effacer les ventes du jour ?','Les commandes d\'aujourd\'hui des 3 caisses seront supprimées'+(db?' sur tous les appareils':'')+'. Copiez d\'abord le rapport si vous en avez besoin.','Effacer',async()=>{
+    const t=today(),at=Date.now();S.sales=S.sales.filter(s=>s.day!==t);S.vq=S.vq.filter(v=>v.day!==t);save();
+    if(db){for(const u of S.users){try{await db.doc('days/'+t+'_'+u.id).set({day:t,uid:u.id,sales:{},voids:{},wipedAt:at,sessions:Object.fromEntries(allSess().filter(s=>s.uid===u.id).map(s=>{const b=Object.assign({},s);delete b.synced;delete b.n;delete b.v;return [s.sid,b]}))})}catch(e){toast('Effacement incomplet : pas de connexion')}}}
+    remote={};renderVentes()});
+  if(x==='reset')return ask('Restaurer le menu d\'exemple ?','Vos produits actuels seront remplacés par le menu d\'exemple.','Restaurer',()=>{S.menu=sample();pushCfg();renderMenu()});
+});
+dlg.addEventListener('close',()=>{openTok++});
+dlg.addEventListener('cancel',e=>{if(fondFor&&fondFor.first)e.preventDefault();if($('#clt')&&me&&me.role!=='admin'){e.preventDefault()}});
+document.addEventListener('input',e=>{if(e.target.id==='given'){pay.given=e.target.value;updRendu()}if(e.target.id==='clc')updEcart();if(e.target.id==='clf')delete e.target.dataset.auto});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='given'){e.preventDefault();confirmPay()}
+  if(e.key==='Enter'&&e.target.id==='pln'){e.preventDefault();saveLater()}
+  if(e.key==='Enter'&&e.target.id==='fondv'){e.preventDefault();saveFond()}
+  if(!$('#lock').hidden){if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('B');else if(e.key==='Escape')key('C')}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!isAdmin())return;
+  if(t.id==='sname'){S.name=t.value.trim()||'Mon Fast-Food';$('#shop').textContent=S.name;return pushCfg()}
+  if(t.id==='dkpr'){lsS(LSK.pr,t.value);return toast(t.value==='-'?'Tickets en fichier sur cet ordinateur':'Imprimante enregistrée')}
+  if(t.id==='dkpw'){lsS(LSK.pw,t.value);return toast('Papier '+t.value+' mm')}
+  if(t.id==='sauto'){autoPr=t.checked;try{localStorage.setItem('caisse-auto-print',autoPr?'1':'0')}catch(e){}return toast(autoPr?'Impression automatique activée sur cet appareil':'Impression automatique désactivée sur cet appareil')}
+  if(t.id==='srem'){const v=toInt(t.value);if(v>=0&&v<=100){S.remise=v;pushCfg()}else t.value=remPct();return}
+  if(t.id==='sfond'){const v=toInt(t.value);if(v>=0){S.fondNext=v;pushCfg()}else t.value=S.fondNext;return}
+  if(t.id==='stva'){const v=parseFloat(t.value.replace(',','.'));if(isFinite(v)&&v>=0&&v<100){S.tva=v;pushCfg()}else t.value=String(S.tva).replace('.',',');return}
+  if(t.dataset.uid){const u=uById(t.dataset.uid);if(!u)return;
+    if(t.dataset.uf==='name'){u.name=t.value.trim()||u.name;t.value=u.name}
+    else{const v=t.value.trim();if(!/^\d{4}$/.test(v)){toast('Le code doit faire 4 chiffres');t.value=u.pin;return}
+      if(S.users.some(x=>x!==u&&x.pin===v)){toast('Ce code est déjà utilisé par une autre caisse');t.value=u.pin;return}u.pin=v;toast('Code de '+cname(u)+' modifié')}
+    if(me&&me.id===u.id)$('#who').textContent=cname(u)+(u.role==='admin'?'':' · '+u.name);return pushCfg()}
+  const id=t.dataset.id,f=t.dataset.f;if(!id)return;const p=S.menu.find(x=>x.id===id);if(!p)return;
+  if(f==='n'){p.n=t.value.trim()||p.n;t.value=p.n}
+  if(f==='c')p.c=t.value;
+  if(f==='p'){const c=toInt(t.value);if(c>=0)p.p=c;t.value=p.p}
+  if(f==='py'){const c=toInt(t.value);if(t.value.trim()==='')delete p.py;else if(c>=0)p.py=c;t.value=typeof p.py==='number'?p.py:''}
+  pushCfg();
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='addf'||!isAdmin())return;e.preventDefault();
+  const n=$('#an').value.trim(),c=$('#ac').value,p=toInt($('#ap').value);
+  if(!n||!(p>=0)){$('#ap').focus();return}
+  const py=toInt($('#apy').value);S.menu.push(Object.assign({id:'u'+Date.now().toString(36),n,c,p},py>=0?{py}:{}));pushCfg();renderMenu();toast(n+' ajouté dans '+c);
+});
+dlg.addEventListener('close',()=>{dlg.classList.remove('wide');dlg.classList.remove('paydlg');if(view==='caisse'&&me)renderCaisse()});
+const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(db&&subDay&&subDay!==today())subscribe();else if(!db&&me)rerender();};
+tick();setInterval(tick,30000);
+window.addEventListener('online',()=>push());
+const hdr=document.querySelector('header');const hro=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px'));hro.observe(hdr);
+lock();setNet();
+function connect(n){
+  if(window.claude&&typeof window.claude.use==='function'){window.claude.use('db').then(x=>{db=x;if(!db){net='local';setNet();return}net='wait';setNet();subscribe();push()}).catch(()=>{net='local';setNet()});return}
+  if(n<10)setTimeout(()=>connect(n+1),300);else{net='local';setNet()}
+}
+connect(0);
+function dlConnect(n){if(window.claude&&typeof window.claude.use==='function'){window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});return}if(n<10)setTimeout(()=>dlConnect(n+1),300)}
+dlConnect(0);
+function dkStart(n){if(window.claude&&typeof window.claude.use==='function')return dkConnect();if(n<10)setTimeout(()=>dkStart(n+1),300)}
+dkStart(0);
+}
+</script>
+</body></html>
