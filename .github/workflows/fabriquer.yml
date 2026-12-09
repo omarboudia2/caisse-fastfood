@@ -9,6 +9,10 @@ name: Fabriquer le logiciel
 on:
   push:
     branches: [main]
+    # pas de nouvelle version pour les tests ou les textes d'aide
+    paths-ignore:
+      - "tests/**"
+      - "**.md"
   workflow_dispatch:
 
 permissions:
