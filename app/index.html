@@ -878,15 +878,21 @@ async function dkListPrinters(){
 }
 // --- Sauvegarde GitHub
 const csvq=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-function dayFiles(day,o){
+function dayFiles(day,o,raw){
   const sales=o.sales.slice().sort((a,b)=>a.ts-b.ts),sess=o.sess.slice().sort((a,b)=>a.openTs-b.openTs);
   const ok=sales.filter(s=>!s.void),ca=ok.reduce((a,s)=>a+s.total,0);
   const json={jour:day,restaurant:S.name,chiffre:ca,commandes:ok.length,annulees:sales.length-ok.length,
     ventes:sales.map(s=>({no:s.no,heure:hm(s.ts),caisse:cname(uById(s.uid)),manager:s.who||'',mode:s.mode,yassir:s.ref||'',client:s.pkn||'',equipier:s.eq?(s.eq==='repas'?'repas':'remise '+s.eqp+'%')+' '+(s.eqn||''):'',articles:s.items.map(i=>({nom:i.n,qte:i.q,prix:i.p})),total:s.total,especes:s.given,annulee:!!s.void})),
-    caisses:sess.map(s=>({caisse:cname(uById(s.uid)),manager:s.who,ouverture:hm(s.openTs),fermeture:s.closeTs?hm(s.closeTs):'',fond:s.fond,chiffre:sessCa(s).ca,compte:typeof s.counted==='number'?s.counted:null,ecart:typeof s.ecart==='number'?s.ecart:null,motif:s.motif||'',fond_laisse:typeof s.fondLeft==='number'?s.fondLeft:null}))};
+    caisses:sess.map(s=>({caisse:cname(uById(s.uid)),manager:s.who,ouverture:hm(s.openTs),fermeture:s.closeTs?hm(s.closeTs):'',fond:s.fond,chiffre:sessCa(s).ca,compte:typeof s.counted==='number'?s.counted:null,ecart:typeof s.ecart==='number'?s.ecart:null,motif:s.motif||'',fond_laisse:typeof s.fondLeft==='number'?s.fondLeft:null,acomptes:acTot(s)})),
+    acomptes:[].concat(...sess.map(s=>Object.values(s.ac||{}).map(a=>({equipier:a.n,montant:a.amt,heure:hm(a.ts),caisse:cname(uById(s.uid)),manager:a.by||s.who,note:a.note||'',annule:!!a.void})))),
+    total_acomptes:sess.reduce((x,s)=>x+acTot(s),0)};
   const csv=['N°;Heure;Caisse;Manager;Mode;Articles;Total (DA);Espèces (DA);Annulée'].concat(json.ventes.map(v=>[v.no,v.heure,v.caisse,v.manager,v.mode+(v.yassir?' '+v.yassir:''),v.articles.map(a=>a.qte+'x '+a.nom).join(', '),v.total,v.especes,v.annulee?'oui':''].map(csvq).join(';'))).join('\r\n');
   const m=day.slice(0,7);
-  return [{path:'ventes/'+m+'/'+day+'.json',data:JSON.stringify(json,null,2)},{path:'ventes/'+m+'/'+day+'.csv',data:'\ufeff'+csv}];
+  const out=[{path:'ventes/'+m+'/'+day+'.json',data:JSON.stringify(json,null,2)},{path:'ventes/'+m+'/'+day+'.csv',data:'\ufeff'+csv}];
+  if(json.acomptes.length)out.push({path:'acomptes/'+m+'/'+day+'.csv',data:'\ufeff'+['Équipier;Montant (DA);Heure;Caisse;Manager;Note;Annulé'].concat(json.acomptes.map(a=>[a.equipier,a.montant,a.heure,a.caisse,a.manager,a.note,a.annule?'oui':''].map(csvq).join(';'))).join('\r\n')});
+  // copie exacte des données du jour : permet de tout restaurer
+  if(raw&&raw.length)out.push({path:'brut/'+m+'/'+day+'.json',data:JSON.stringify({jour:day,sauvegarde:new Date().toISOString(),documents:raw},null,1)});
+  return out;
 }
 const hashS=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+t.length};
 const ghReady=()=>dkApp()&&dkFull==='granted'&&ghCfg.repo&&ghCfg.token;
@@ -895,16 +901,18 @@ async function ghBackup(manual){
   if(!ghReady()){if(manual)toast('Configurez d\'abord GitHub sur cet ordinateur');return}
   if(ghBusy)return;ghBusy=true;if(manual)toast('Sauvegarde GitHub en cours…');
   try{
-    const days=[today()];const y=new Date();y.setDate(y.getDate()-1);const yd=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
-    if(!ghLast[yd]||ghLast[yd]<new Date(today()+'T00:00:00').getTime())days.unshift(yd);
+    // aujourd'hui + les 10 jours précédents qui n'ont pas été sauvegardés après leur fin (ordinateur éteint, pas d'internet…)
+    const days=[today()];
+    for(let i=1;i<=10;i++){const y=new Date();y.setDate(y.getDate()-i);const yd=ymd(y),end=new Date(yd+'T00:00:00').getTime()+864e5;if(!ghLast[yd]||ghLast[yd]<end)days.unshift(yd)}
     const files=[];
     for(const day of days){
       let o;
-      if(db){const snap=await db.collection('days').where('day','==',day).get();o=parseDays(snap.docs);
+      let raw=null;
+      if(db){const snap=await db.collection('days').where('day','==',day).get();o=parseDays(snap.docs);raw=snap.docs.map(d=>({id:d.id,data:d.data()}));
         if(day===today()){const ids=new Set(o.sales.map(s=>s.id));daySales().forEach(s=>{if(!ids.has(s.id))o.sales.push(s)})}}
       else o={sales:day===today()?daySales():[],sess:day===today()?allSess():[]};
       if(!o.sales.length&&!o.sess.length)continue;
-      files.push(...dayFiles(day,o));
+      files.push(...dayFiles(day,o,raw));
     }
     files.push({path:'menu.json',data:JSON.stringify({restaurant:S.name,remise_equipier:remPct(),fond_laisse:S.fondNext,menu:S.menu.map(p=>Object.assign({nom:p.n,categorie:p.c,prix:p.p},typeof p.py==='number'?{prix_yassir:p.py}:{}))},null,2)});
     const dir=dkWin()?await dkHome():'',man=[];
