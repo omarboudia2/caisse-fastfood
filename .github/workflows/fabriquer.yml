@@ -1,7 +1,9 @@
 # À chaque envoi sur la branche main :
-#  1. fabrique les fichiers d'installation (Windows .exe, Mac .dmg) ;
-#  2. publie une nouvelle version dans « Releases », avec la page de la caisse (app.html)
-#     que les caisses installées téléchargent quand on appuie sur « Mise à jour ».
+#  1. fabrique l'installateur Windows (.exe) et publie une nouvelle version dans « Releases »,
+#     avec la page de la caisse (app.html) que les caisses installées téléchargent
+#     quand on appuie sur « Mise à jour » ;
+#  2. fabrique aussi les installateurs Mac (.dmg) et les ajoute à la même version
+#     dès qu'une machine Mac de GitHub est disponible.
 name: Fabriquer le logiciel
 
 on:
@@ -13,12 +15,8 @@ permissions:
   contents: write
 
 jobs:
-  fabriquer:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,24 +27,16 @@ jobs:
         run: |
           echo "{\"build\": ${{ github.run_number }}, \"repo\": \"${{ github.repository }}\"}" > build/version.json
           npm pkg set version=1.0.${{ github.run_number }}
-      - name: Installer les outils
-        run: npm install --no-audit --no-fund
-      - name: Fabriquer l'installateur
-        run: npx electron-builder --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: installateur-${{ matrix.os }}
-          path: |
-            dist/*.exe
-            dist/*.dmg
+          name: installateur-windows
+          path: dist/*.exe
           if-no-files-found: error
 
   publier:
-    needs: fabriquer
-    # publie même si un des deux systèmes n'a pas pu être fabriqué (ex. pas de machine Mac disponible chez GitHub)
-    if: ${{ !cancelled() }}
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -78,3 +68,26 @@ jobs:
             - Mac (puces Apple M1, M2, M3…) : le fichier « mac-arm64 » .dmg
             - Mac (ancien, processeur Intel) : le fichier « mac-x64 » .dmg
           files: sortie/*
+
+  mac:
+    needs: publier
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Numéro de version
+        shell: bash
+        run: |
+          echo "{\"build\": ${{ github.run_number }}, \"repo\": \"${{ github.repository }}\"}" > build/version.json
+          npm pkg set version=1.0.${{ github.run_number }}
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: dist/*.dmg
