@@ -895,7 +895,8 @@ function dayFiles(day,o,raw){
   return out;
 }
 const hashS=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+t.length};
-const ghReady=()=>dkApp()&&dkFull==='granted'&&ghCfg.repo&&ghCfg.token;
+const ghClient=()=>!!(nat&&natInfo&&natInfo.mode==='client');
+const ghReady=()=>dkApp()&&dkFull==='granted'&&ghCfg.repo&&ghCfg.token&&!ghClient();
 function ghSoon(ms){if(!ghReady())return;clearTimeout(ghT);ghT=setTimeout(()=>ghBackup(false),ms||60000)}
 async function ghBackup(manual){
   if(!ghReady()){if(manual)toast('Configurez d\'abord GitHub sur cet ordinateur');return}
@@ -960,7 +961,7 @@ async function ghTest(){
     if(!/^OK/m.test(out))throw new Error(ghMsg(out));
     ghCfg={repo,token:tok};lsS(LSK.gh,JSON.stringify(ghCfg));ghHash={};lsS(LSK.ghh,'{}');
     toast(/OK False/.test(out)?'Connecté. Attention : ce dépôt est PUBLIC, rendez-le privé sur GitHub':'GitHub connecté. Première sauvegarde en cours…');
-    renderMenu();ghBackup(true);
+    renderMenu();if(ghClient()){majCheck(true);toast('Jeton enregistré : les mises à jour fonctionnent sur cette caisse')}else ghBackup(true);
   }catch(e){toast('GitHub : '+(e&&e.message||'erreur'))}
 }
 // ---------- Nouveautés : expliquées en images aux managers, une seule fois par personne
@@ -1041,7 +1042,7 @@ function poste(){
     <label class="small">Jeton GitHub<input id="ghtok" type="password" placeholder="${ghCfg.token?'•••••••• laisser vide pour garder':'github_pat_…'}" autocomplete="off"></label></div>
     <div class="tools"><button class="go" data-x="ghtest">${ghCfg.repo?'Vérifier et enregistrer':'Connecter GitHub'}</button>${ghCfg.repo?`<button class="ghost" data-x="ghnow">Sauvegarder maintenant</button><button class="ghost" data-x="ghoff">Déconnecter</button>`:''}</div>
     ${ghCfg.repo?`<p class="small">${ghLast.at?'Dernière sauvegarde réussie : '+esc(ago(ghLast.at)):'Pas encore de sauvegarde.'}${ghLast.err&&(ghLast.errAt||0)>(ghLast.at||0)?' · <b style="color:var(--bad,#b42318)">Échec '+esc(ago(ghLast.errAt))+' : '+esc(ghLast.err)+'</b>':''}${ghCfg.repo?` · <a href="https://github.com/${esc(ghCfg.repo)}/tree/main/ventes" target="_blank" rel="noopener">Voir sur GitHub</a>`:''}</p>`:''}
-    <p class="small">Le jeton reste enregistré sur cet ordinateur seulement.</p></div>`;
+    <p class="small">Le jeton reste enregistré sur cet ordinateur seulement.${ghClient()?' Sur une caisse reliée, il sert aux mises à jour : la sauvegarde des ventes est faite par la caisse principale.':''}</p></div>`;
 }
 async function dkPermState(){try{dkFull=await dk.permissions.state('full-access')}catch(e){dkFull='unavailable'}
   if(dkFull==='granted'){if(dkPrinters===null)dkListPrinters();ghSoon(15000)}if(view==='menu'&&ms==='poste')renderMenu()}
