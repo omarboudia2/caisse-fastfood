@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-12-09-acomptes",
+    "date": "2026-12-09",
+    "titre": "Acomptes équipiers",
+    "pages": [
+      {
+        "titre": "Le bouton « Acompte »",
+        "texte": "Quand un équipier demande une avance sur son salaire, appuyez sur « Acompte » en haut. Écrivez son nom, tapez le montant sur le pavé, puis « Donner l'acompte ». La caisse refuse si le tiroir n'a pas assez d'argent.",
+        "image": "acompte-bouton.jpg"
+      },
+      {
+        "titre": "Le bon à faire signer",
+        "texte": "Un bon d'acompte sort à l'imprimante. Faites-le signer par l'équipier et gardez-le avec la caisse. En cas d'erreur, rouvrez « Acompte » et appuyez sur « Annuler » à côté de la ligne, seulement si l'argent est revenu dans le tiroir.",
+        "image": "acompte-bon.jpg"
+      },
+      {
+        "titre": "À la fermeture de la caisse",
+        "texte": "Les acomptes sont déjà retirés de « Doit être dans le tiroir ». Comptez le tiroir normalement : l'argent donné aux équipiers ne compte pas comme un manque. Ils sont aussi écrits sur le ticket de clôture.",
+        "image": "acompte-cloture.jpg"
+      }
+    ]
+  },
+  {
     "id": "2026-12-09-mises-a-jour",
     "date": "2026-12-09",
     "titre": "Nouveautés du 9 décembre",
