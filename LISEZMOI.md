@@ -22,7 +22,7 @@ Ouvre un projet sur claude.ai, envoie-lui ce dossier en .zip, puis demande-lui p
 - « Ajoute mon équipe et mes livreurs ». Tu peux aussi le faire toi-même dans Réglages › Personnel.
 - « Mets mes zones de livraison ». Les zones actuelles sont celles des 57 communes d'Alger.
 
-Le menu fourni (burgers, frites, boissons) n'est qu'un **exemple**.
+Les groupes sont : Sandwichs, Burgers, Pizzas, Frites, Boissons. Les produits fournis ne sont qu'un **exemple** : remplace-les dans Réglages › Produits et prix.
 
 ## 3. En faire un vrai logiciel installé sur le PC de caisse
 Le dossier `logiciel/` contient le programme Windows (Electron) : plein écran, impression directe sur les imprimantes thermiques « TICKET » et « CUISINE », tiroir-caisse, sauvegardes, WhatsApp intégré.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='4';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='5';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -97,8 +97,8 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:#fff;border:
 .mid{display:grid;grid-template-columns:clamp(160px,19vw,230px) 1fr;gap:12px;padding:10px;min-height:0}
 .lab{font-size:18px;font-weight:900;font-stretch:125%;text-transform:uppercase;margin:0 0 8px}
 .col{display:flex;flex-direction:column;min-height:0}
-.groups{display:grid;grid-template-columns:1fr;gap:7px;align-content:start;overflow:auto;padding:0 4px 4px 0}
-.groups button{height:46px;font-weight:900;font-size:13px;font-stretch:110%;background:var(--or);color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 6px;text-align:center;box-shadow:3px 3px 0 var(--ink);line-height:1.05}
+.groups{display:grid;grid-template-columns:1fr;gap:6px;align-content:start;overflow:auto;padding:0 4px 4px 0}
+.groups button{height:40px;font-weight:900;font-size:13px;font-stretch:110%;background:var(--or);color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 6px;text-align:center;box-shadow:3px 3px 0 var(--ink);line-height:1.05}
 .groups button img{height:48px;max-width:90%;object-fit:contain;flex:none}
 .groups button.on{background:var(--ink);color:var(--or);box-shadow:3px 3px 0 var(--or)}
 .arts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;align-content:start;overflow:auto;padding:0 4px 6px 0}
@@ -592,16 +592,16 @@ body.view #undo{display:none!important}.vwbk{background:var(--or);color:#000;bor
 {
 /* ---------- Catalogue (carte MON RESTO + captures de la caisse actuelle) ---------- */
 const GROUPS=[
- {id:'bur',name:'BURGERS',img:'burger'},{id:'fri',name:'LOADED FRIES',img:'sac'},{id:'sid',name:'SIDES',img:'poulet'},
- {id:'dri',name:'DRINKS',img:'tete'},{id:'del',name:'DELIVERY',img:'scooter'}];
+ {id:'san',name:'SANDWICHS',img:'poulet'},{id:'bur',name:'BURGERS',img:'burger'},{id:'piz',name:'PIZZAS',img:'burger'},{id:'fri',name:'FRITES',img:'sac'},
+ {id:'dri',name:'BOISSONS',img:'tete'},{id:'del',name:'LIVRAISON',img:'scooter'}];
 const P=(id,g,name,price,kitchen=true)=>({id,g,name,price,kitchen});
 const PRODUCTS=[
  P('crm','bur','CRUNCHER M',550),P('crl','bur','CRUNCHER L',750),P('grs','bur','GRILLZ S',500),P('grm','bur','GRILLZ M',700),P('grl','bur','GRILLZ L',850),
  P('cab','bur','CHEESY AF (BŒUF)',750),P('cap','bur','CHEESY AF (POULET)',750),P('sea','bur','SEAQUEL',750),P('bgm','bur','BAD GUY M',800),P('bgl','bur','BAD GUY L',1000),
  P('bgi','bur','BAD GIRL',800),P('int','bur','INTIK',950),
  P('low','fri','LOWKEY',450),P('brx','fri','BRUX',800),P('chk','fri','CHUNK',800),P('spi','fri','SPICE',800),P('rag','fri','RAGE',950),P('bad','fri','BADASS',950),
- P('crz','sid','CRISPZ',150),P('crg','sid','CRISPZ GRATINÉES',300),P('fry','sid','FRYZZA',250),P('dip','sid','CHEESY DIP',300),P('box','sid','CRUNCHBOX',500),
- P('bal','sid','CRISPY BALLS',600),P('bun','sup','BUN',50),P('oig','sup','OIGNONS CARAMÉLISÉS',100),P('chs','sup','EXTRA CHEESE',150),
+ P('crz','fri','CRISPZ',150),P('crg','fri','CRISPZ GRATINÉES',300),P('fry','fri','FRYZZA',250),P('dip','fri','CHEESY DIP',300),P('box','fri','CRUNCHBOX',500),
+ P('bal','fri','CRISPY BALLS',600),P('bun','sup','BUN',50),P('oig','sup','OIGNONS CARAMÉLISÉS',100),P('chs','sup','EXTRA CHEESE',150),
  P('coc','dri','COCA',100,false),P('coz','dri','COCA ZÉRO',100,false),
  P('swq','dri','SCHWEPPES ANANAS COCO',100,false),P('swg','dri','SCHWEPPES GRENADINE',100,false),P('swm','dri','SCHWEPPES MENTHE',100,false),P('swa','dri','SCHWEPPES AGRUMES',100,false),P('swn','dri','SCHWEPPES ANANAS',100,false),
  P('sel','dri','SELECTO',100,false),P('ham','dri','HAMOUD BLANCHE',100,false),P('slo','dri','SLIM ORANGE',100,false),P('slc','dri','SLIM CITRON',100,false),P('slp','dri','SLIM POMME',100,false),P('sez','dri','SELECTO ZÉRO',150,false),P('hbz','dri','HAMOUD BLANCHE ZÉRO',100,false),
@@ -1011,7 +1011,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='4',WEBT='10/12 à 18h10'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='5',WEBT='10/12 à 18h15'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1150,6 +1150,7 @@ function render(){
     if(f){if(seen.has(f.id))return '';seen.add(f.id);const all=f.v.filter(x=>!(prod(x[0])||{}).hidden).every(x=>S.out[x[0]]);return `<button data-f="${f.id}" class="${all?'out':''}">${f.name}${all?'<span>ÉPUISÉ</span>':`<small>${f.v.length>3||f.v.map(x=>x[1]).join(' · ').length>18?f.v.length+' goûts':f.v.map(x=>x[1]).join(' · ')}</small>`}</button>`}
     return `<button data-p="${p.id}" class="${S.out[p.id]?'out':''}">${p.name}${S.out[p.id]?'<span>ÉPUISÉ</span>':''}</button>`}).join('')}
   {const pi=supParent(sel);if(pi!=null&&G!=='del'){const pl=cur.lines[pi];arts=`<div class="supb"><b>Suppl. ${esc(pl.name)}</b>${PRODUCTS.filter(p=>(p.g==='sup'||p.id==='dip')&&!p.hidden).map(p=>`<button data-sup="${p.id}" class="${S.out[p.id]?'out':''}">+ ${p.name}${S.out[p.id]?'<span>ÉPUISÉ</span>':''}</button>`).join('')}</div>`+arts}}
+  if(!String(arts).trim()&&G!=='del')arts=`<p class="hint" style="grid-column:1/-1;font-size:17px;padding:20px">Aucun produit dans ${esc((GROUPS.find(g=>g.id===G)||{}).name||'ce groupe')} pour le moment.${isOwner()?' Ajoute-les dans Réglages › Produits et prix.':' Le partenaire les ajoute dans Réglages › Produits et prix.'}</p>`;
   $('arts').innerHTML=arts;
   $('chs').innerHTML=Object.entries(CH).map(([k,n])=>`<button data-ch="${k}" class="${cur.ch===k?'on':''}">${n}</button>`).join('')+(cur.ch==='RECUP'?`<button class="tel" data-nom>${cur.note.client?'Client : '+esc(cur.note.client):'Nom du client'}${cur.note.tel?' · '+esc(fmtTel(cur.note.tel)):''}</button>`:`<button class="tel ${cur.note.tel?'hw':''} ${blkOf(cur.note.tel)?'isblk':''}" data-tel>${cur.note.tel?(blkOf(cur.note.tel)?'LISTE NOIRE · ':'')+esc(fmtTel(cur.note.tel)):'Tél. client'}</button>${cur.note.tel?'<button class="wa" data-wa>WhatsApp</button>':''}`);
   const o=cur,t=totals(o);
@@ -1416,7 +1417,7 @@ function editPay(){const o=cur,t=totals(o),diff=t.total-o.edit.from,liv=o.deliv&
      modal(`<h3>Ticket N° ${o.no} modifié</h3><div class="tickets">${ct}</div><div class="foot"><button data-pr>Imprimer le ticket</button><button class="btn-ok" data-x>OK</button></div>`,{pr:()=>{sendToPrinters([ct]);toast('Ticket imprimé')}},'wide')}})}
 
 function hasSup(i){const n=cur.lines[i+1];return !!(n&&n.sup)}
-function supParent(i){if(typeof i!=='number'||!cur.lines[i])return null;let k=i;while(k>0&&cur.lines[k].sup)k--;const l=cur.lines[k];const p=prod(l.pid);return l&&!l.sup&&p&&p.g==='bur'?k:null}
+function supParent(i){if(typeof i!=='number'||!cur.lines[i])return null;let k=i;while(k>0&&cur.lines[k].sup)k--;const l=cur.lines[k];const p=prod(l.pid);return l&&!l.sup&&p&&['san','bur','piz'].includes(p.g)?k:null}
 function addSup(id){const pi=supParent(sel);if(pi==null)return toast('Touche d\'abord un burger dans le ticket');const p=prod(id),pl=cur.lines[pi];
   if(!p.price&&!priceFor(cur,p))return;let k=pi+1;while(cur.lines[k]&&cur.lines[k].sup){if(cur.lines[k].pid===id&&cur.lines[k].sent===0){cur.lines[k].qty++;sel=k;persist(cur);return render()}k++}
   cur.lines.splice(k,0,{pid:id,name:'+ '+p.name,price:priceFor(cur,p),qty:1,sent:0,comment:'',kitchen:true,sup:1,for:pl.name});sel=k;persist(cur);render()}
@@ -2105,11 +2106,11 @@ let etaNext=null;
 const etaHtml=e=>`<div class="eta"><span>${e.ch==='LIVRAISON'?'Livrée':'Prête'} dans <b>environ ${e.m} min</b></span><small>À dire au client : « c'est une estimation, ça peut varier un peu ».</small></div>`;
 /* Boissons (le patron 9 déc) : analyses pour le caissier */
 const isG=(l,gs)=>{const p=prod(l.pid);return p&&gs.includes(p.g)};
-const hasFood=o=>o.lines.some(l=>isG(l,['bur','fri'])),hasDrink=o=>o.lines.some(l=>isG(l,['dri'])),hasSide=o=>o.lines.some(l=>isG(l,['sid'])&&!l.sup);
+const hasFood=o=>o.lines.some(l=>isG(l,['san','bur','piz','fri'])),hasDrink=o=>o.lines.some(l=>isG(l,['dri'])),hasSide=o=>o.lines.some(l=>isG(l,['fri'])&&!l.sup);
 function dayStats(d){const os=S.orders.filter(o=>o.status==='paid'&&o.paidAt&&dayOf(o.paidAt)===d&&o.ch!=='YASSIR');if(!os.length)return null;
   const food=os.filter(hasFood),nd=food.filter(o=>!hasDrink(o)),ns=food.filter(o=>!hasSide(o)),tot=os.reduce((a,o)=>a+totals(o).total-((o.deliv&&o.deliv.kept)||0),0);
   const H={};os.forEach(o=>{const h=new Date(o.paidAt).getHours();H[h]=(H[h]||0)+1});const hk=Object.keys(H).sort((a,b)=>H[b]-H[a])[0];
-  const P={};os.forEach(o=>o.lines.forEach(l=>{if(isG(l,['bur']))P[l.name]=(P[l.name]||0)+l.qty}));const star=Object.keys(P).sort((a,b)=>P[b]-P[a])[0];
+  const P={};os.forEach(o=>o.lines.forEach(l=>{if(isG(l,['san','bur','piz']))P[l.name]=(P[l.name]||0)+l.qty}));const star=Object.keys(P).sort((a,b)=>P[b]-P[a])[0];
   return{n:os.length,food:food.length,nd:nd.length,pnd:food.length?Math.round(nd.length*100/food.length):0,ns:ns.length,pns:food.length?Math.round(ns.length*100/food.length):0,avg:Math.round(tot/os.length/10)*10,hk:+hk,hn:H[hk],star,starN:P[star]||0}}
 function lastStats(){for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const st=dayStats(dayOf(d.getTime()));if(st&&st.n>=5)return{st,lab:i===1?'Hier':'Le '+dt(d.getTime()).slice(0,5)}}return null}
 let _ls=null,_lsK='';const lastStatsC=()=>{const k=today();if(_lsK!==k){_ls=lastStats();_lsK=k}return _ls};
