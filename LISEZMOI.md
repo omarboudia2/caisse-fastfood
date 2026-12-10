@@ -45,7 +45,7 @@ Les clés ne se mettent **jamais** dans le code ni dans un message : seulement d
 
 - Les caisses se mettent à jour **sans clé GitHub** : elles lisent ce dépôt (public) toutes les 10 minutes.
 - Une version ne s'installe **que si elle est validée** : sur GitHub (site ou téléphone), onglet **Actions › Valider une version › Run workflow**, tape le numéro, puis **Run workflow**. Lien direct : https://github.com/omarboudia2/caisse-fastfood/actions/workflows/valider.yml
-- La validation signe la version (ECDSA P-256, clé secrète rangée dans les secrets GitHub). La caisse vérifie la signature et l'empreinte SHA-256 de chaque fichier : un fichier modifié ou une version non validée est refusé.
+- La validation enregistre le commit exact et l'empreinte SHA-256 de chaque fichier ; la caisse vérifie chaque fichier : un fichier modifié ou une version non validée est refusé. (Signature cryptographique en plus si le secret SIGNING_KEY contient une clé valide.)
 - Seul ton compte GitHub peut valider : active la **double authentification** (Settings › Password and authentication).
 - Les ventes, les codes et les sauvegardes ne sont **jamais** dans ce dépôt public : ils restent sur la caisse (et dans le dépôt privé des sauvegardes si tu le branches).
 

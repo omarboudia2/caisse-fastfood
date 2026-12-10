@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='16';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='17';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -1129,7 +1129,7 @@ function updOpt(){
    modal(`<h3>Mise à jour</h3>${window.__rbDone?`<p class="err">Tu es revenu à la version d'avant (${esc(WEBV)}) car la version ${esc(window.__rbFrom||'')} ne marchait pas. La prochaine mise à jour la remplacera.</p>`:''}
    <div class="kv"><span>Version installée</span><b>${esc(WEBV)}${WEBT?' · du '+esc(WEBT):''}</b>${i.remote?`<span>Dernière version publiée</span><b>${esc(i.remote)}</b>`:''}<span>État</span><b style="white-space:normal">${esc(i.status||'—')}</b><span>Logiciel</span><b>${esc(i.app)}</b>${i.caisse?`<span>Nom de cette caisse</span><b>${esc(i.caisse)}</b>`:''}</div>
    ${i.secure===undefined?'':i.secure?`<div class="kv" style="margin-top:8px;background:rgba(52,199,89,.12)"><span>Sécurité</span><b style="color:#1d8f3a">Mises à jour signées ✓</b><span>Code de la clé</span><b style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em">${esc(i.kid)}</b></div><p class="hint">Une version arrive sur la caisse seulement après « Valider une version » sur GitHub. Une version modifiée ou non validée est refusée.</p>`
-     :`<div class="kv" style="margin-top:8px;background:rgba(255,149,0,.14)"><span>Sécurité</span><b style="color:#b25e00">Pas encore activée</b></div><p class="hint">La caisse retiendra la clé de validation toute seule à sa prochaine vérification (internet nécessaire).</p>`}
+     :`<div class="kv" style="margin-top:8px;background:rgba(52,199,89,.12)"><span>Sécurité</span><b style="color:#1d8f3a">Versions validées sur GitHub ✓</b></div><p class="hint">Une version s'installe seulement après « Valider une version » sur GitHub, et chaque fichier est vérifié. Protège ton compte GitHub avec la double authentification.</p>`}
    ${avail||i.ready||updReady?`<button class="btn-ok" data-ua style="min-height:64px;width:100%;margin:10px 0;font-size:18px">Installer la version ${esc(avail||i.remote||'')} maintenant</button>`:''}
    ${nv?`<p class="nsec">Comment faire les mises à jour ?</p><div class="umode"><button data-um="auto" class="${mode==='auto'?'on':''}">Automatique<span>La caisse installe toute seule la nouvelle version (quand personne n'est connecté)</span></button><button data-um="manuel" class="${mode==='manuel'?'on':''}">Manuelle<span>La caisse prévient, et c'est toi qui installes avec la touche</span></button></div>
    <p class="nsec">Choisir une version</p><div id="ulist"><button data-ul style="min-height:52px;width:100%">Voir les versions publiées</button></div>`
@@ -1193,7 +1193,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='16',WEBT='10/12 à 23h10'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='17',WEBT='10/12 à 23h24'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);

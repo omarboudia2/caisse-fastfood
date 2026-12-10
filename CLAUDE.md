@@ -6,8 +6,8 @@ Logiciel de caisse tactile (Electron, Windows) pour un restaurant en Algérie. P
 - `caisse/` : la caisse (une seule page `index.html` + images `img/`). C'est presque toujours ici qu'on modifie. Le menu est dans `index.html` (`P(id, catégorie, NOM, prix, cuisine)` et les familles `FAM`).
 - `web/` : la version publiée de la caisse, **générée** à partir de `caisse/`. Les caisses installées se mettent à jour depuis ce dossier, sans clé (dépôt public), et seulement si la version est signée.
 - `logiciel/` : le programme Windows (fenêtre, impression ESC/POS, tiroir, sauvegardes, WhatsApp, vérification des signatures). S'il change, il faut réinstaller le logiciel sur les caisses.
-- `.github/workflows/valider.yml` + `.github/signer.js` : le bouton « Valider une version » (GitHub › Actions). Il signe la version avec le secret `SIGNING_KEY` et écrit `signatures/<N>.json`.
-- `securite/cle.json` (clé publique) et `signatures/` : ne jamais les créer ni les modifier à la main. **Ne jamais lancer « Valider une version » soi-même** : c'est le partenaire qui valide.
+- `.github/workflows/valider.yml` + `.github/signer.js` : le bouton « Valider une version » (GitHub › Actions). Il écrit `signatures/<N>.json` (commit exact + empreinte de chaque fichier). Signature cryptographique seulement si le secret `SIGNING_KEY` est une clé valide (pour l'instant : validation **sans signature**, choisie par le partenaire le 10 déc).
+- `securite/cle.json` (clé publique) et `signatures/` : ne jamais les créer ni les modifier à la main. Lancer « Valider une version » seulement quand le partenaire le demande (il peut le demander dans le chat : `gh api -X POST repos/omarboudia2/caisse-fastfood/actions/workflows/valider.yml/dispatches -f ref=main -f 'inputs[version]=N'`).
 - Le dépôt est **public** (les caisses se mettent à jour sans clé) : ne jamais y mettre de clé, de mot de passe, de numéro de téléphone ni de données de vente.
 
 ## Publier une mise à jour

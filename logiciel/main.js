@@ -44,8 +44,12 @@ async function pinKey(){const c=readCfg();if(c.pubKey)return c;
   if(!k||!k.spki)return c;crypto.createPublicKey({key:Buffer.from(k.spki,'base64'),format:'der',type:'spki'});
   c.pubKey=k.spki;c.kid=kidOf(k.spki);c.pinnedAt=Date.now();writeCfg(c);return c}
 async function getSig(v){try{return JSON.parse((await fetchRaw(BRANCH,'signatures/'+(+v)+'.json')).toString('utf8'))}catch(_){return null}}
-function checkSig(sig,v){const c=readCfg();if(!c.pubKey)return null;
-  if(!sig||!sig.payload||!sig.sig)throw new Error('version '+v+' pas encore validée (signature) depuis ton PC');
+// Chaque version doit être validée (bouton « Valider une version » sur GitHub) : la validation donne le commit exact et l'empreinte de chaque fichier.
+// Si une clé de signature est connue, la validation doit en plus être signée par elle.
+function checkSig(sig,v){const c=readCfg();
+  if(!sig||!sig.payload)throw new Error('version '+v+' pas encore validée (bouton « Valider une version » sur GitHub)');
+  if(!c.pubKey){const p=JSON.parse(sig.payload);if(+p.v!==+v)throw new Error('validation d\'une autre version : refusée');return p}
+  if(!sig.sig)throw new Error('version '+v+' validée sans signature : refusée');
   const ok=crypto.verify('sha256',Buffer.from(sig.payload,'utf8'),{key:crypto.createPublicKey({key:Buffer.from(c.pubKey,'base64'),format:'der',type:'spki'}),dsaEncoding:'ieee-p1363'},Buffer.from(sig.sig,'base64'));
   if(!ok)throw new Error('signature fausse : version '+v+' refusée');
   const p=JSON.parse(sig.payload);if(+p.v!==+v)throw new Error('signature d\'une autre version : refusée');return p}
@@ -53,14 +57,12 @@ const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
 function listFiles(dir,base=''){let out=[];for(const n of fs.readdirSync(dir)){const p=path.join(dir,n),r=base?base+'/'+n:n;if(fs.statSync(p).isDirectory())out=out.concat(listFiles(p,r));else out.push(r)}return out}
 // Télécharge le dossier web/ tel qu'il était à ce commit (ou main), vérifie la signature, puis le met à la place de la version en cours
 async function download(ref,want){const c=await pinKey();const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
-  if(c.pubKey){// Version signée : on prend exactement les fichiers signés, au commit signé, et on vérifie chacun
+  {// Version validée : on prend exactement les fichiers validés, au commit validé, et on vérifie chacun
     const P=checkSig(await getSig(want),want);if(!/^[0-9a-f]{40}$/.test(String(P.commit)))throw new Error('signature sans commit : refusée');
     for(const f of Object.keys(P.files||{})){if(f.includes('..')||f.startsWith('/'))throw new Error('nom de fichier refusé');
       const buf=await fetchRaw(P.commit,'web/'+f);if(sha256(buf)!==P.files[f]){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichier modifié ('+f+') : version refusée')}
       const out=path.join(stage,f);fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,buf)}}
-  else{const tree=await gh('git/trees/'+ref+'?recursive=1');
-    for(const f of tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'))){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
-      fs.writeFileSync(out,await fetchRaw(ref,f.path))}}
+
   if(!fs.existsSync(path.join(stage,'index.html'))||(want&&webVer(stage)!==want)){fs.rmSync(stage,{recursive:true,force:true});throw new Error('téléchargement incomplet')}
   fs.rmSync(UPD(),{recursive:true,force:true});fs.renameSync(stage,UPD());return webVer(UPD())}
 // ---------- État de la caisse et commandes à distance (dépôt des sauvegardes) ----------
@@ -92,7 +94,7 @@ function checkUpdate(){if(checking)return checking;updState={...updState,status:
     const remote=+JSON.parse((await fetchRaw(BRANCH,'web/version.json')).toString('utf8')).web||0;
     const cur=webVer(SRC),have=updState.ready?Math.max(cur,webVer(UPD())):cur;
     if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote,avail:0}}
-    else if(c.pubKey&&!(await getSig(remote))){updState={status:'Version '+remote+' en attente de ta validation (signature depuis le PC)',ready:updState.ready,remote,avail:0,unsigned:remote}}
+    else if(!(await getSig(remote))){updState={status:'Version '+remote+' en attente de ta validation (bouton « Valider une version » sur GitHub)',ready:updState.ready,remote,avail:0,unsigned:remote}}
     else if(updMode()==='manuel'){updState={status:'Version '+remote+' disponible : à installer à la main',ready:false,remote,avail:remote};
       if(win)win.webContents.send('intik-update-avail',remote)}
     else{await download(BRANCH,remote);const c2=readCfg();if(c2.pin){c2.pin=false;writeCfg(c2)}
@@ -104,10 +106,10 @@ function checkUpdate(){if(checking)return checking;updState={...updState,status:
 ipcMain.handle('intik-upd-mode',(e,m)=>{const c=readCfg();c.updMode=m==='manuel'?'manuel':'auto';if(c.updMode==='auto')c.pin=false;writeCfg(c);return checkUpdate()});
 // Liste des versions publiées (les 20 dernières), avec la date, la phrase du commit et si elle est signée
 ipcMain.handle('intik-upd-list',async()=>{try{const c=readCfg();
-    if(c.pubKey){const l=await gh('contents/signatures?ref='+BRANCH);const out=[];
+    {const l=await gh('contents/signatures?ref='+BRANCH).catch(()=>[]);const out=[];
       for(const f of l.filter(f=>/^\d+\.json$/.test(f.name)).sort((a,b)=>parseInt(b.name)-parseInt(a.name)).slice(0,20)){
         try{const P=checkSig(JSON.parse((await fetchRaw(BRANCH,'signatures/'+f.name)).toString('utf8')),parseInt(f.name));out.push({v:+P.v,sha:P.commit,signed:true,t:Date.parse(P.t)||0,msg:P.msg||''})}catch(_){}}
-      return{ok:true,list:out,secure:true}}
+      return{ok:true,list:out,secure:!!c.pubKey}}
     const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
     for(const x of cs){let v=0;try{v=+JSON.parse((await fetchRaw(x.sha,'web/version.json')).toString('utf8')).web||0}catch(_){}
       if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:x.sha,signed:null,t:Date.parse(x.commit&&x.commit.committer&&x.commit.committer.date||'')||0,msg:String(x.commit&&x.commit.message||'').split('\n')[0]})}
