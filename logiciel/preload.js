@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('intikApp',{
   updMode:(m)=>ipcRenderer.invoke('intik-upd-mode',m),
   updList:()=>ipcRenderer.invoke('intik-upd-list'),
   updInstall:(j)=>ipcRenderer.invoke('intik-upd-install',j),
+  updForgetKey:()=>ipcRenderer.invoke('intik-upd-forgetkey'),
   isFull:()=>ipcRenderer.invoke('intik-isfull'),
   toggleFull:()=>ipcRenderer.invoke('intik-togglefull'),
   quit:()=>ipcRenderer.invoke('intik-quit'),

@@ -27,40 +27,90 @@ async function gh(p,raw){const c=readCfg();if(!c.token)throw new Error('pas de c
   return raw?r.body:JSON.parse(r.body.toString('utf8'))}
 let checking=null;
 const updMode=()=>readCfg().updMode==='manuel'?'manuel':'auto';
-// Télécharge le dossier web/ tel qu'il était à ce commit (ou main) et le met à la place de la version en cours
-async function download(ref,want){const tree=await gh('git/trees/'+ref+'?recursive=1');
+const crypto=require('crypto'),os=require('os');
+// ---------- Sécurité : chaque version doit être signée par la clé du partenaire (créée sur son PC) ----------
+// La clé publique est retenue à la première lecture (securite/cle.json), puis plus jamais changée à distance.
+const CAISSE_ID=(()=>{try{return String(os.hostname()||'caisse').replace(/[^A-Za-z0-9_-]/g,'-').slice(0,40)||'caisse'}catch(_){return'caisse'}})();
+const kidOf=spkiB64=>{const h=crypto.createHash('sha256').update(Buffer.from(spkiB64,'base64')).digest('hex').toUpperCase().slice(0,16);return h.match(/.{4}/g).join('-')};
+async function pinKey(){const c=readCfg();if(c.pubKey)return c;
+  let k;try{k=JSON.parse((await gh('contents/securite/cle.json?ref='+BRANCH,true)).toString('utf8'))}catch(_){return c}
+  if(!k||!k.spki)return c;crypto.createPublicKey({key:Buffer.from(k.spki,'base64'),format:'der',type:'spki'});
+  c.pubKey=k.spki;c.kid=kidOf(k.spki);c.pinnedAt=Date.now();writeCfg(c);return c}
+async function getSig(v){try{return JSON.parse((await gh('contents/signatures/'+(+v)+'.json?ref='+BRANCH,true)).toString('utf8'))}catch(_){return null}}
+function checkSig(sig,v){const c=readCfg();if(!c.pubKey)return null;
+  if(!sig||!sig.payload||!sig.sig)throw new Error('version '+v+' pas encore validée (signature) depuis ton PC');
+  const ok=crypto.verify('sha256',Buffer.from(sig.payload,'utf8'),{key:crypto.createPublicKey({key:Buffer.from(c.pubKey,'base64'),format:'der',type:'spki'}),dsaEncoding:'ieee-p1363'},Buffer.from(sig.sig,'base64'));
+  if(!ok)throw new Error('signature fausse : version '+v+' refusée');
+  const p=JSON.parse(sig.payload);if(+p.v!==+v)throw new Error('signature d\'une autre version : refusée');return p}
+const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
+function listFiles(dir,base=''){let out=[];for(const n of fs.readdirSync(dir)){const p=path.join(dir,n),r=base?base+'/'+n:n;if(fs.statSync(p).isDirectory())out=out.concat(listFiles(p,r));else out.push(r)}return out}
+// Télécharge le dossier web/ tel qu'il était à ce commit (ou main), vérifie la signature, puis le met à la place de la version en cours
+async function download(ref,want){const c=await pinKey();const sig=c.pubKey?await getSig(want):null;const P=c.pubKey?checkSig(sig,want):null;
+  const tree=await gh('git/trees/'+ref+'?recursive=1');
   const files=tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'));
   const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
   for(const f of files){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
     fs.writeFileSync(out,await gh('contents/'+f.path.split('/').map(encodeURIComponent).join('/')+'?ref='+ref,true))}
   if(!fs.existsSync(path.join(stage,'index.html'))||(want&&webVer(stage)!==want))throw new Error('téléchargement incomplet');
+  if(P){const got=listFiles(stage).sort(),exp=Object.keys(P.files||{}).sort();
+    if(got.join('|')!==exp.join('|')){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichiers différents de la version signée : refusée')}
+    for(const f of got)if(sha256(fs.readFileSync(path.join(stage,f)))!==P.files[f]){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichier modifié ('+f+') : version refusée')}}
   fs.rmSync(UPD(),{recursive:true,force:true});fs.renameSync(stage,UPD());return webVer(UPD())}
-function checkUpdate(){if(checking)return checking;updState={...updState,status:'Vérification…'};const guard=setTimeout(()=>{checking=null},90000);checking=(async()=>{
+// ---------- État de la caisse et commandes à distance (dépôt des sauvegardes) ----------
+let lastReport=0;
+async function bkPutJson(p,obj){const c=readCfg();if(!c.bkToken)return;let sha;try{sha=(await bkApi('GET','contents/'+p)).sha}catch(_){}
+  await bkApi('PUT','contents/'+p,{message:'État '+CAISSE_ID,content:Buffer.from(JSON.stringify(obj,null,1),'utf8').toString('base64'),...(sha?{sha}:{})})}
+let lastRep='';
+// Envoie l'état seulement s'il a changé, ou une fois par heure (pour dire « je suis en ligne »)
+async function report(extra){try{const c=readCfg();if(!c.bkToken)return;
+    const o={caisse:CAISSE_ID,version:webVer(SRC),logiciel:app.getVersion(),mode:updMode(),cle:c.kid||'',etat:updState.status==='Vérification…'?'':(updState.status||''),pret:!!updState.ready,derniere:c.lastCmd||'',resultat:c.lastRes||'',...(extra||{})};
+    const k=JSON.stringify(o);if(!extra&&k===lastRep&&Date.now()-lastReport<55*60000)return;
+    await bkPutJson('etat/'+CAISSE_ID+'.json',{...o,t:new Date().toISOString()});lastRep=k;lastReport=Date.now()}catch(_){}}
+async function remoteCmd(){const c=readCfg();if(!c.bkToken)return;let k;
+  if(!c.pubKey)return; // pas de commande à distance sans clé de sécurité
+  let raw;try{const r=await bkApi('GET','contents/commandes/'+CAISSE_ID+'.json');raw=JSON.parse(Buffer.from(r.content||'','base64').toString('utf8'))}catch(_){return}
+  // La commande doit être signée par la clé du partenaire, pour cette caisse, et récente (7 jours)
+  try{const ok=raw&&raw.payload&&raw.sig&&crypto.verify('sha256',Buffer.from(raw.payload,'utf8'),{key:crypto.createPublicKey({key:Buffer.from(c.pubKey,'base64'),format:'der',type:'spki'}),dsaEncoding:'ieee-p1363'},Buffer.from(raw.sig,'base64'));
+    if(!ok)return;k=JSON.parse(raw.payload)}catch(_){return}
+  if(!k||!k.id||k.id===c.lastCmd||k.caisse!==CAISSE_ID||!(Date.now()-Date.parse(k.t)<7*864e5))return;
+  const done=m=>{const c2=readCfg();c2.lastCmd=k.id;c2.lastRes=m;writeCfg(c2);return report({commande:k.id})};
+  if(k.action==='installer'&&/^[0-9a-f]{40}$/.test(String(k.sha))&&+k.v>0){
+    try{const got=await download(k.sha,+k.v);const c2=readCfg();c2.pin=got<+(updState.remote||got);if(c2.pin)c2.updMode='manuel';writeCfg(c2);
+      updState={...updState,status:'Version '+got+' prête (demandée depuis le PC)',ready:true};if(win)win.webContents.send('intik-update-ready',got);await done('version '+got+' téléchargée, installée dès que personne n\'est connecté')}
+    catch(e){updState={...updState,status:'Erreur : '+e.message};await done('refusé : '+e.message)}}
+  else if(k.action==='mode'){const c2=readCfg();c2.updMode=k.mode==='manuel'?'manuel':'auto';if(c2.updMode==='auto')c2.pin=false;writeCfg(c2);await done('mode '+c2.updMode)}
+  else await done('commande inconnue')}
+function checkUpdate(){if(checking)return checking;updState={...updState,status:'Vérification…'};const guard=setTimeout(()=>{checking=null},120000);checking=(async()=>{
   try{if(!readCfg().token){updState={status:'Pas de clé GitHub',ready:false};return updState}
+    const c=await pinKey();
     const remote=+JSON.parse((await gh('contents/web/version.json?ref='+BRANCH,true)).toString('utf8')).web||0;
     const cur=webVer(SRC),have=updState.ready?Math.max(cur,webVer(UPD())):cur;
-    if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote,avail:0};return updState}
-    if(updMode()==='manuel'){updState={status:'Version '+remote+' disponible : à installer à la main',ready:false,remote,avail:remote};
-      if(win)win.webContents.send('intik-update-avail',remote);return updState}
-    await download(BRANCH,remote);const c=readCfg();if(c.pin){c.pin=false;writeCfg(c)}
-    updState={status:'Version '+remote+' téléchargée',ready:true,remote,avail:0};
-    if(win)win.webContents.send('intik-update-ready',remote);
+    if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote,avail:0}}
+    else if(c.pubKey&&!(await getSig(remote))){updState={status:'Version '+remote+' en attente de ta validation (signature depuis le PC)',ready:updState.ready,remote,avail:0,unsigned:remote}}
+    else if(updMode()==='manuel'){updState={status:'Version '+remote+' disponible : à installer à la main',ready:false,remote,avail:remote};
+      if(win)win.webContents.send('intik-update-avail',remote)}
+    else{await download(BRANCH,remote);const c2=readCfg();if(c2.pin){c2.pin=false;writeCfg(c2)}
+      updState={status:'Version '+remote+' téléchargée'+(c.pubKey?' (signature vérifiée)':''),ready:true,remote,avail:0};
+      if(win)win.webContents.send('intik-update-ready',remote)}
     return updState}
   catch(e){updState={status:'Erreur : '+e.message,ready:false};return updState}
-  finally{clearTimeout(guard);checking=null}})();return checking}
+  finally{clearTimeout(guard);checking=null;try{await remoteCmd()}catch(_){}report()}})();return checking}
 ipcMain.handle('intik-upd-mode',(e,m)=>{const c=readCfg();c.updMode=m==='manuel'?'manuel':'auto';if(c.updMode==='auto')c.pin=false;writeCfg(c);return checkUpdate()});
-// Liste des versions publiées (les 20 dernières), avec la date et la phrase du commit
-ipcMain.handle('intik-upd-list',async()=>{try{const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
-    for(const c of cs){let v=0;try{v=+JSON.parse((await gh('contents/web/version.json?ref='+c.sha,true)).toString('utf8')).web||0}catch(_){}
-      if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:c.sha,t:Date.parse(c.commit&&c.commit.committer&&c.commit.committer.date||'')||0,msg:String(c.commit&&c.commit.message||'').split('\n')[0]})}
-    return{ok:true,list:out}}catch(err){return{ok:false,error:String(err&&err.message||err)}}});
+// Liste des versions publiées (les 20 dernières), avec la date, la phrase du commit et si elle est signée
+ipcMain.handle('intik-upd-list',async()=>{try{const c=readCfg();const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
+    let signed=new Set();if(c.pubKey){try{(await gh('contents/signatures?ref='+BRANCH)).forEach(f=>{const m=/^(\d+)\.json$/.exec(f.name);if(m)signed.add(+m[1])})}catch(_){}}
+    for(const x of cs){let v=0;try{v=+JSON.parse((await gh('contents/web/version.json?ref='+x.sha,true)).toString('utf8')).web||0}catch(_){}
+      if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:x.sha,signed:c.pubKey?signed.has(v):null,t:Date.parse(x.commit&&x.commit.committer&&x.commit.committer.date||'')||0,msg:String(x.commit&&x.commit.message||'').split('\n')[0]})}
+    return{ok:true,list:out,secure:!!c.pubKey}}catch(err){return{ok:false,error:String(err&&err.message||err)}}});
 // Installer une version choisie : une ancienne version passe la caisse en mode manuel (sinon elle serait remplacée tout de suite)
 ipcMain.handle('intik-upd-install',async(e,{sha,v,latest})=>{try{if(!/^[0-9a-f]{7,40}$/.test(String(sha)))throw new Error('version inconnue');
     const got=await download(sha,+v);const c=readCfg();c.pin=got<+latest;if(c.pin)c.updMode='manuel';writeCfg(c);
     updState={status:'Version '+got+' installée',ready:false,remote:+latest,avail:got<+latest?+latest:0};
-    pickSrc();win.loadFile(path.join(SRC,'index.html'));return{ok:true}}
+    pickSrc();win.loadFile(path.join(SRC,'index.html'));report();return{ok:true}}
   catch(err){return{ok:false,error:String(err&&err.message||err)}}});
-ipcMain.handle('intik-upd-info',()=>({app:app.getVersion(),web:webVer(SRC),hasToken:!!readCfg().token,mode:updMode(),pin:!!readCfg().pin,...updState}));
+ipcMain.handle('intik-upd-info',()=>{const c=readCfg();return{app:app.getVersion(),web:webVer(SRC),hasToken:!!c.token,mode:updMode(),pin:!!c.pin,secure:!!c.pubKey,kid:c.kid||'',caisse:CAISSE_ID,...updState}});
+// Oublier la clé de sécurité (sur place seulement, avec le code partenaire) : la prochaine clé publiée sera retenue
+ipcMain.handle('intik-upd-forgetkey',()=>{const c=readCfg();delete c.pubKey;delete c.kid;writeCfg(c);return checkUpdate()});
 ipcMain.handle('intik-upd-token',(e,t)=>{const c=readCfg();c.token=String(t||'').trim();writeCfg(c);return checkUpdate()});
 ipcMain.handle('intik-upd-check',()=>checkUpdate());
 ipcMain.handle('intik-upd-apply',()=>{const before=SRC;pickSrc();updState.ready=false;win.loadFile(path.join(SRC,'index.html'));return SRC!==before});
@@ -72,7 +122,7 @@ app.whenReady().then(()=>{
   win=new BrowserWindow({fullscreen:true,backgroundColor:'#ffffff',title:'Caisse Resto',
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,spellcheck:false}});
   pickSrc();win.loadFile(path.join(SRC,'index.html'));
-  setTimeout(checkUpdate,20000);setInterval(checkUpdate,30*60000);
+  setTimeout(checkUpdate,20000);setInterval(checkUpdate,10*60000);
   win.webContents.on('before-input-event',(e,i)=>{
     if(i.type!=='keyDown')return;
     if(i.key==='F11'){win.setFullScreen(!win.isFullScreen());e.preventDefault()}

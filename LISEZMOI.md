@@ -41,6 +41,20 @@ Demande à Claude : « Fabrique l'installateur Windows avec le dossier logiciel 
 
 Les clés ne se mettent **jamais** dans le code ni dans un message : seulement dans les Réglages du logiciel installé.
 
+## 5. Mises à jour à distance et sécurité (depuis la France)
+
+- Ouvre `pc/Centre-mises-a-jour.html` dans Chrome ou Edge sur ton PC.
+- Première fois : choisis un mot de passe (12 caractères minimum) et colle une clé GitHub **fine-grained** (dépôts caisse-fastfood et caisse-sauvegarde, droit Contents en lecture et écriture, date de fin 1 an). La page crée ta **clé de sécurité** et télécharge sa sauvegarde chiffrée (`cle-caisse-resto.json`) : garde-la sur une clé USB.
+- La caisse retient ta clé à sa prochaine vérification. Ensuite **aucune version ne s'installe sans ta validation** : chaque fichier est vérifié (empreinte SHA-256) et la signature (ECDSA P-256) est contrôlée avant l'installation. Un fichier modifié ou une fausse signature = version refusée.
+- Dans la page : « Valider » une version, voir l'état de chaque caisse (version, dernière connexion), « Installer… » une version précise ou passer en mode automatique/manuel. Ces commandes sont signées elles aussi.
+- La caisse vérifie toutes les 10 minutes et envoie son état dans le dépôt des sauvegardes.
+
+**Pour un maximum de sécurité :**
+1. Active la **double authentification** sur ton compte GitHub.
+2. Clés GitHub : une par usage, limitée aux bons dépôts, avec une date de fin. Sur la caisse : clé des mises à jour en **lecture seule** (caisse-fastfood) et clé des sauvegardes (caisse-sauvegarde).
+3. Ne donne jamais ton mot de passe ni ta sauvegarde de clé. Ils ne servent qu'à toi.
+4. Sur le PC de caisse : session Windows sans droits administrateur pour les caissiers, Windows à jour.
+
 ## Ce que fait la caisse (résumé)
 - **Vente** : sur place, à emporter, à récupérer, livraison, Yassir ; suppléments, notes cuisine, ticket cuisine, séparation de l'addition, remises, promos et happy hours, client fidèle, liste noire.
 - **Caisse** : fond de caisse, dépenses, relève entre caissiers, point en cours, clôture avec comptage des billets, écart expliqué, PDF de clôture.
