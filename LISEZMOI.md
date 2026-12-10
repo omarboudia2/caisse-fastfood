@@ -4,13 +4,13 @@ Ce dossier contient un logiciel de caisse tactile complet. Il est livré **vide*
 
 ## 1. Essayer tout de suite (5 minutes)
 1. Ouvre `caisse/index.html` dans Google Chrome.
-2. Touche **PATRON**, puis tape le code **1234**.
+2. Touche **PARTENAIRE**, puis tape le code **1234**.
 3. Choisis « Vendre », tape un fond de caisse, puis encaisse une commande.
 
 Pour s'entraîner sans rien compter, utilise **Mode test** (en bas de l'écran de connexion).
 
 Codes de départ, **à changer tout de suite** dans Réglages › Accès caisse :
-- PATRON : 1234
+- PARTENAIRE : 1234
 - CAISSIER : 0000
 - DÉPANNAGE : 9999
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='1';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='2';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -62,7 +62,8 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:#fff;border:
 .cnb{background:#fff!important;color:var(--ink)!important;border:2px solid var(--ink)!important;font-weight:900}#bCan2+#bSig2{margin-left:8px}
 .oask{display:grid;gap:6px;max-height:58vh;overflow:auto}.oask>b{font-size:13px;letter-spacing:.12em;margin-top:6px}.oask>div{display:flex;flex-wrap:wrap;gap:6px}.oask button{min-height:46px;padding:0 12px;font-weight:800;border:2px solid var(--ink);border-radius:10px;background:#fff}.oask button.out{background:var(--red);color:#fff;border-color:var(--red);text-decoration:line-through}
 .vgrid .nm{font-size:27px;font-weight:900;font-stretch:125%;line-height:1;align-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vgrid button.dep{background:#fff7ec;border-style:dashed}.vgrid button.dep .nm{font-size:21px;font-stretch:110%}.vgrid button.dep .rl{background:var(--yl,#ffd900);border-color:var(--ink)}
+.vgrid button.dep{background:#fff7ec;border-style:dashed}.vgrid button.dep .nm{font-size:21px;font-stretch:110%}
+.vgrid .nm.long{font-size:22px;font-stretch:100%}.vgrid button.dep .rl{background:var(--yl,#ffd900);border-color:var(--ink)}
 .vgrid .st{font-size:13px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:6px}
 .vgrid .st i{width:9px;height:9px;border-radius:50%;background:#c4c4c4;display:inline-block}
 .vgrid button.on .st{color:var(--ink)}.vgrid button.on .st i{background:var(--ok)}
@@ -672,7 +673,7 @@ const cmts=()=>S.cmts||COMMENTS0;
 /* ---------- Données enregistrées ---------- */
 const KEY='intik_caisse_v1';let TEST=false;try{localStorage.removeItem(KEY+'_test')}catch(e){}
 const PINS1={};
-const TEAM0=()=>[{n:'PATRON',role:'owner',pin:'1234'},{n:'CAISSIER',role:'caissier',pin:'0000'}];
+const TEAM0=()=>[{n:'PARTENAIRE',role:'owner',pin:'1234'},{n:'CAISSIER',role:'caissier',pin:'0000'}];
 const TK0=()=>({logo:true,nom:'MON RESTAURANT',accroche:'',adresse:'Adresse du restaurant',tel:'',haut:'',slogan:'',style:'s2',
   insta:'',instaTxt:'',google:'',avis:'Tu as aimé ? Laisse-nous un avis',bas:'Merci et à bientôt !',telClient:true,mascotte:false});
 const blank=()=>({day:'',n:0,orders:[],shifts:[],events:[],yassir:{},me:null,tk:TK0(),promos:[{id:'ex1',nom:'Happy hour Loaded Fries',on:false,type:'pct',cible:'g:fri',val:20,cadeau:'crz',seuil:2000,jours:[1,2,3,4],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]}]});
@@ -682,6 +683,8 @@ try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r)
 if(!S.cmtMig1){if(S.cmts)['Sans sauce','Sans pickles','Sans fromage'].forEach(c=>{if(!S.cmts.includes(c))S.cmts.unshift(c)});S.cmtMig1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.pinMig1){(S.team||[]).forEach(m=>{if(PINS1[m.n]&&m.pin==='0000')m.pin=PINS1[m.n]});S.pinMig1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* (réglage propre à l'autre restaurant retiré) */
+/* « PATRON » s'appelle maintenant « PARTENAIRE » (10 déc) */
+if(!S.partV){(S.team||[]).forEach(m=>{if(m&&m.n==='PATRON')m.n='PARTENAIRE'});S.partV=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche→samedi : planning, primes, paiements recalés sur la nouvelle semaine
   const ow=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getTime()};
   const nw=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()};
@@ -937,22 +940,22 @@ function renderLogin(){try{depSync()}catch(e){}try{lateBanner()}catch(e){}try{pd
   $('login').classList.remove('hide');$('pos').classList.add('hide');
   $('vgrid').innerHTML=S.team.map(x=>{const v=x.n,open=S.shifts.find(s=>s.status==='ouverte'&&(s.v===v||(s.team||[]).includes(v)));
     if(x.role==='depan')return `<button data-v="${esc(v)}" class="dep"><span class="rl m">Vente seulement</span><span class="nm">Dépannage</span><span class="st">Pour remplacer un caissier</span></button>`;
-    return `<button data-v="${esc(v)}" class="${open?'on':''}"><span class="rl ${x.role!=='caissier'?'m':''}">${ROLE[x.role]}</span><span class="nm">${esc(v)}</span><span class="st"><i></i>${open?'Caisse ouverte · '+hm(open.open):'Caisse fermée'}</span></button>`}).join('');
+    return `<button data-v="${esc(v)}" class="${open?'on':''}"><span class="rl ${x.role!=='caissier'?'m':''}">${ROLE[x.role]}</span><span class="nm${String(v).length>8?' long':''}">${esc(v)}</span><span class="st"><i></i>${open?'Caisse ouverte · '+hm(open.open):'Caisse fermée'}</span></button>`}).join('');
 }
 document.addEventListener('click',e=>{if(!viewMode())return;const t=e.target.closest('#pos .mid button,#pos .bot .acts button,#pos .bot .pay button,#chs button,#bNew,#tabs button,#bClo,#bExp,#lines .qst button');if(!t)return;e.stopImmediatePropagation();e.preventDefault();toast('Mode consultation : tu peux tout regarder, mais pas vendre ni clôturer')},true);
 $('vgrid').onclick=e=>{const b=e.target.closest('button');if(b)askPin(b.dataset.v)};
 function askPin(v){
   let code='';
-  const draw=()=>{modal(`<div class="pin"><div class="who">${ROLE[roleOf(v)]}</div><div class="nm">${esc(v)}</div><div class="dots">${[...Array(Math.max(4,String(member(v).pin||'').length))].map((_,i)=>`<i class="${i<code.length?'f':''}"></i>`).join('')}</div></div>
+  const draw=()=>{modal(`<div class="pin"><div class="who">${ROLE[roleOf(v)]}</div><div class="nm${String(v).length>8?' long':''}">${esc(v)}</div><div class="dots">${[...Array(Math.max(4,String(member(v).pin||'').length))].map((_,i)=>`<i class="${i<code.length?'f':''}"></i>`).join('')}</div></div>
    <div class="pad" style="grid-template-rows:repeat(4,60px)">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="0">0</button><button data-k="B" class="bks" aria-label="Effacer un chiffre">⌫</button><button data-k="C">C</button></div>
    <div class="foot"><button data-x>Annuler</button></div>`,{
     k:b=>{const k=b.dataset.k;if(k==='C')code='';else if(k==='B')code=code.slice(0,-1);else code+=k;
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='1',WEBT='10/12 à 17h52'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='2',WEBT='10/12 à 18h02'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
-const REMOTE=['PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
+const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
 /* le patron 9 déc : compte caisse de dépannage ; seulement vendre (pas de clôture, réglages, dépenses, pointage, liste noire, remboursement) */
 const isDep=()=>roleOf(me())==='depan';
@@ -2383,7 +2386,7 @@ const VK=(()=>{let el=null,up=false,num=0,lp=null,acc=null;const box=$('vkb');
 if(!S.salV1){S.sal=S.sal||{};S.salV1=1;S.salV2=1;S.blkV1=1;S.pinV3=1;S.cloFix1=1;S.acFix1=1;S.acFix2=1;S.bonusV1=1;S.ptFix2=1}
 if(!S.ntfy)S.ntfy={topic:'',on:0}; // nom du canal ntfy : à choisir (long et secret), voir LISEZMOI
 // le patron (8 déc) : une caisse ouverte par le patron (à distance, juste pour la mise à jour) et VIDE ne compte pas → effacée, le caissier ouvre normalement
-{let ch=0;(S.shifts||[]).filter(sh=>sh.status==='ouverte'&&sh.v==='PATRON'&&!sh.sell).forEach(sh=>{
+{let ch=0;(S.shifts||[]).filter(sh=>sh.status==='ouverte'&&(sh.v==='PARTENAIRE'||sh.v==='PATRON')&&!sh.sell).forEach(sh=>{
   const used=(S.orders||[]).some(o=>o.shift===sh.id&&(o.lines||[]).length)||(S.exp||[]).some(e=>e.shift===sh.id);if(used)return;
   S.shifts=S.shifts.filter(x=>x!==sh);S.orders=(S.orders||[]).filter(o=>o.shift!==sh.id);S.events=(S.events||[]).filter(e=>e.shift!==sh.id||e.type!=='ouverture caisse');
   if(S.me&&S.me.shift===sh.id)S.me=null;S.events.push({t:Date.now(),type:'caisse vide retirée',detail:'Caisse ouverte par '+sh.v+' à distance, sans vente : ne compte pas',v:'—'});ch=1});
@@ -2842,13 +2845,13 @@ setInterval(kitchenCheck,20000);
 let msgQ=[];
 function msgPoll(){if(TEST||!(APP&&APP.msgList))return;APP.msgList().then(r=>{if(!r||!r.ok)return;
   r.msgs.forEach(m=>{if(!m||!m.id||msgQ.some(x=>x.id===m.id)||(S.msgSeen||[]).includes(m.id))return;
-    const km=/^\s*cuisine\s*[:\-–]?\s*/i;if(km.test(m.text||'')){const t=m.text.replace(km,'').trim();S.msgSeen=(S.msgSeen||[]).concat(m.id).slice(-300);if(t)kmsgSend(t,(m.from||'PATRON')+' (téléphone)');save();APP.msgRead({n:m.n,by:'la cuisine (imprimé)',when:hm(Date.now())}).catch(()=>{});return}
+    const km=/^\s*cuisine\s*[:\-–]?\s*/i;if(km.test(m.text||'')){const t=m.text.replace(km,'').trim();S.msgSeen=(S.msgSeen||[]).concat(m.id).slice(-300);if(t)kmsgSend(t,(m.from||'PARTENAIRE')+' (téléphone)');save();APP.msgRead({n:m.n,by:'la cuisine (imprimé)',when:hm(Date.now())}).catch(()=>{});return}
     msgQ.push(m)});msgQ.sort((a,b)=>a.t-b.t);msgShow()}).catch(()=>{})}
 function msgShow(){if(!msgQ.length||!$('ov').classList.contains('hide'))return;if(waIn()){APP.waShow(false);waBar(false)}const m=msgQ[0];beep();setTimeout(beep,900);
-  modal(`<h3 style="color:var(--orange,#ff6e00)">Message de ${esc(m.from||'PATRON')}</h3><p class="hint">${m.t?dt(m.t):''}</p>
+  modal(`<h3 style="color:var(--orange,#ff6e00)">Message de ${esc(m.from||'PARTENAIRE')}</h3><p class="hint">${m.t?dt(m.t):''}</p>
    <p style="font-size:26px;font-weight:800;line-height:1.3;white-space:pre-wrap;margin:14px 0">${esc(m.text||'')}</p>
    <div class="foot"><button class="btn-ok" data-ml style="min-height:64px;min-width:200px">Lu</button></div>`,{
-    ml:()=>{const by=me()||'caisse';S.msgSeen=(S.msgSeen||[]).concat(m.id).slice(-300);audit('message reçu',`${m.from||'PATRON'} : ${m.text} · lu par ${by}`);save();
+    ml:()=>{const by=me()||'caisse';S.msgSeen=(S.msgSeen||[]).concat(m.id).slice(-300);audit('message reçu',`${m.from||'PARTENAIRE'} : ${m.text} · lu par ${by}`);save();
       msgQ.shift();APP.msgRead({n:m.n,by,when:hm(Date.now())}).catch(()=>{});close();setTimeout(msgShow,300)}})}
 setInterval(msgPoll,60000);setTimeout(msgPoll,15000);setInterval(msgShow,5000);
 if(canBk())setTimeout(()=>{if(!S.bkLast||Date.now()-S.bkLast>20*3600000)doBackup('quotidienne')},60000);
