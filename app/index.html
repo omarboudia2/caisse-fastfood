@@ -123,6 +123,9 @@ body.testmode #testb{display:none}
 .line .nm .mods{display:block;font-style:normal;font-weight:700;color:#b54708;font-size:14px;margin-top:2px}
 .line .nm .pers{display:inline-block;margin-top:4px;min-height:32px;padding:0 10px;border-radius:8px;border:1.5px dashed var(--line);background:transparent;font-size:13px;font-weight:700;color:var(--ink,#1b1410)}
 .pchips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.emcats{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.emcat{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:#fff}.emcat b{font-size:17px;min-width:90px;text-align:center}
+.emgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.emgrid .prod{cursor:pointer}.emgrid .prod.emsel{border-color:#f5b800;box-shadow:0 0 0 4px #f5b800;transform:scale(1.03)}
+.empos{position:absolute;top:6px;right:8px;font-weight:800;font-size:13px;color:var(--mut)}.emhelp{font-size:17px;margin:4px 0 10px}
 .pchips button{min-height:54px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:17px}
 .pchips button.off{border-color:#b42318;background:#fdecea;color:#b42318;text-decoration:line-through}
 .pchips button.on{border-color:#1a7f37;background:#eaf6ee;color:#1a7f37}
@@ -335,6 +338,7 @@ pre.rcp{background:var(--paper);border:1px solid var(--line);border-radius:6px;p
 <script>
 {
 const CATS=['Burgers','Accompagnements','Boissons'];
+const catsOrd=()=>{const o=Array.isArray(S.catOrder)?S.catOrder.filter(c=>CATS.includes(c)):[];return o.concat(CATS.filter(c=>!o.includes(c)))};
 const SAMPLE=[['Burgers','Classic Burger',450],['Burgers','Cheeseburger',500],['Burgers','Double Cheese',700],['Burgers','Chicken Burger',550],['Burgers','Burger Spécial',750],['Burgers','Tacos poulet',600],
 
 ['Accompagnements','Frites moyenne',150],['Accompagnements','Frites grande',200],['Accompagnements','Potatoes',250],['Accompagnements','Nuggets x6',400],['Accompagnements','Onion rings',300],['Accompagnements','Sauce en plus',50],
@@ -577,7 +581,7 @@ function toggleOut(id){const p=S.menu.find(x=>x.id===id);if(!p)return;const v=!i
   S.outL.m[id]={out:v,ts:q.ts,by:q.by};S.stq.push(q);save();push();renderCaisse();toast(p.n+(v?' en rupture pour aujourd\'hui':' de nouveau disponible'))}
 function renderCaisse(){
   $('#shop').textContent=S.name;
-  const cs=CATS.filter(c=>S.menu.some(p=>p.c===c));
+  const cs=catsOrd().filter(c=>S.menu.some(p=>p.c===c));
   if(!cs.includes(cat))cat=cs[0]||CATS[0];
   if(!me)stockMode=false;const om=outMap(),nOut=S.menu.filter(p=>om[p.id]&&om[p.id].out).length;
   $('#cats').innerHTML=cs.map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}${S.menu.some(p=>p.c===c&&om[p.id]&&om[p.id].out)?' <span class="odot" aria-label="rupture"></span>':''}</button>`).join('')+(me?`<button id="stockb" class="stk" aria-pressed="${stockMode}">Ruptures${nOut?' ('+nOut+')':''}</button>`:'');
@@ -1306,6 +1310,26 @@ function ptOk(){
   toast(p.n+(o?' : départ pointé à '+hmh(now)+' · '+dur(now-o.in)+' travaillées':' : arrivée pointée à '+hmh(now)));
   ptOpen();
 }
+// ---------- Emplacement des touches : ordre des catégories et des produits sur la caisse
+let emCat=null,emSel=null;
+function emplacement(){
+  const cs=catsOrd();if(!cs.includes(emCat))emCat=cs.find(c=>S.menu.some(p=>p.c===c))||cs[0];
+  const ps=S.menu.filter(p=>p.c===emCat),sp=ps.find(p=>p.id===emSel);if(!sp)emSel=null;
+  return `<div class="box mt"><h3 class="h">Ordre des catégories</h3><p class="small">Les catégories s'affichent dans cet ordre en haut de la caisse.</p>
+  <div class="emcats">${cs.map((c,i)=>`<div class="emcat"><button class="mini" data-emcm="${i}" data-dir="-1" ${i?'':'disabled'} aria-label="Avant">◀</button><b>${esc(c)}</b><button class="mini" data-emcm="${i}" data-dir="1" ${i<cs.length-1?'':'disabled'} aria-label="Après">▶</button></div>`).join('')}</div></div>
+  <div class="box mt"><h3 class="h">Place des produits</h3>
+  <div class="cats" style="margin:6px 0 10px">${cs.filter(c=>S.menu.some(p=>p.c===c)).map(c=>`<button data-emc="${esc(c)}" aria-pressed="${c===emCat}">${esc(c)}</button>`).join('')}</div>
+  <p class="emhelp">${emSel?`<b>${esc(sp.n)}</b> est sélectionné : touchez la place où le mettre, ou utilisez les flèches.`:'Touchez un produit pour le sélectionner, puis touchez la place où le mettre.'}</p>
+  ${emSel?`<div class="tools" style="margin:0 0 10px"><button class="ghost" data-x="emleft">◀ Avant</button><button class="ghost" data-x="emright">Après ▶</button><button class="ghost" data-x="emfirst">En premier</button><button class="ghost" data-x="emlast">En dernier</button><button class="go" data-x="emdone">Terminé</button></div>`:''}
+  <div class="grid emgrid">${ps.map((p,i)=>`<button class="prod${p.id===emSel?' emsel':''}" data-emp="${esc(p.id)}"><span class="empos">${i+1}</span><b>${esc(p.n)}</b><span class="price">${eur(p.p)}</span></button>`).join('')}</div>
+  <p class="small">Les changements s'appliquent tout de suite aux 3 caisses.</p></div>`;
+}
+function emMove(id,toIdx){
+  const ps=S.menu.filter(p=>p.c===emCat),from=ps.findIndex(p=>p.id===id);if(from<0)return;
+  toIdx=Math.max(0,Math.min(ps.length-1,toIdx));if(toIdx===from)return;
+  const order=ps.slice();const [x]=order.splice(from,1);order.splice(toIdx,0,x);
+  let k=0;S.menu=S.menu.map(p=>p.c===emCat?order[k++]:p);pushCfg();renderMenu();
+}
 function supSec(){
   const l=supList();
   return `<div class="box mt"><h3 class="h">Suppléments</h3><p class="small">Proposés quand on personnalise un sandwich. Les ingrédients qu'on peut retirer se règlent pour chaque produit dans <b>Produits</b>, colonne « Personnaliser ».</p>
@@ -1504,19 +1528,20 @@ function renderVentes(){
 }
 
 // ---------- Menu et réglages (partenaire), par sections
-const MS=[['produits','Produits'],['ajouter','Ajouter un produit'],['codes','Caisses et codes'],['equipe','Équipe (pointeuse)'],['supp','Suppléments'],['restaurant','Restaurant'],['poste','Ordinateur de caisse']];
+const MS=[['produits','Produits'],['ajouter','Ajouter un produit'],['codes','Caisses et codes'],['equipe','Équipe (pointeuse)'],['supp','Suppléments'],['emplacement','Emplacement des touches'],['restaurant','Restaurant'],['poste','Ordinateur de caisse']];
 function renderMenu(){
   const sec=ms==='ajouter'?`<div class="box mt"><h3 class="h">Ajouter un produit</h3><form class="form" id="addf"><label class="full">Nom<input id="an" required placeholder="Ex. Wrap poulet"></label><label>Catégorie<select id="ac">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Prix (DA)<input id="ap" inputmode="numeric" required placeholder="550"></label><label>Prix Yassir (DA)<input id="apy" inputmode="numeric" placeholder="Ex. 650"></label><button class="go">Ajouter</button></form></div>`
   :ms==='codes'?`<div class="box mt"><h3 class="h">Caisses et codes</h3><table class="stack"><thead><tr><th>Caisse</th><th>Nom du manager</th><th>Code (4 chiffres)</th></tr></thead><tbody>${S.users.map(u=>`<tr><td><b>${esc(cname(u))}</b></td><td><input data-uf="name" data-uid="${esc(u.id)}" value="${esc(u.name)}" aria-label="Nom"></td><td><input data-uf="pin" data-uid="${esc(u.id)}" value="${esc(u.pin)}" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code"></td></tr>`).join('')}</tbody></table>
   <p class="small">Changez les codes d'exemple (1111, 2222, 3333 et 0000 pour le partenaire). Seul le partenaire voit les ventes, annule une commande et modifie le menu.</p></div>`
   :ms==='equipe'?equipe()
   :ms==='supp'?supSec()
+  :ms==='emplacement'?emplacement()
   :ms==='formation'?formation()
   :ms==='poste'?poste()
   :ms==='restaurant'?`<div class="box mt"><h3 class="h">Restaurant</h3><div class="set"><label class="small">Nom affiché sur les tickets<input id="sname" value="${esc(S.name)}"></label><label class="small">Fond laissé à la fermeture (DA)<input id="sfond" inputmode="numeric" value="${typeof S.fondNext==='number'?S.fondNext:2000}"></label><label class="small">Remise équipier (%)<input id="srem" inputmode="numeric" value="${remPct()}"></label></div>
   <p class="small">Les prix du menu sont ceux que paie le client.</p>
   <label class="chk"><input type="checkbox" id="sauto" ${autoPr?'checked':''}> Impression automatique des tickets à l'encaissement <span class="small">(réglage de cet appareil)</span></label></div>`
-  :`${CATS.map(c=>{const ps=S.menu.filter(p=>p.c===c);return `<div class="box mt"><h3 class="h">${esc(c)} (${ps.length})</h3>${ps.length?`<table class="stack ptab"><thead><tr><th>Nom</th><th>Catégorie</th><th>Prix (DA)</th><th>Prix Yassir (DA)</th><th>Personnaliser</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-f="n" data-id="${esc(p.id)}" value="${esc(p.n)}" aria-label="Nom"></td><td><select data-f="c" data-id="${esc(p.id)}" aria-label="Catégorie">${CATS.map(x=>`<option ${x===p.c?'selected':''}>${x}</option>`).join('')}</select></td><td><input data-f="p" data-id="${esc(p.id)}" inputmode="numeric" value="${esc(p.p)}" aria-label="Prix"></td><td><input data-f="py" data-id="${esc(p.id)}" inputmode="numeric" value="${typeof p.py==='number'?esc(p.py):''}" placeholder="${esc(p.p)}" aria-label="Prix Yassir"></td><td><label class="chk" style="margin:0"><input type="checkbox" data-f="perso" data-id="${esc(p.id)}" ${isPerso(p)?'checked':''}> Oui</label>${isPerso(p)?`<input data-f="ing" data-id="${esc(p.id)}" value="${esc(ingOf(p).join(', '))}" placeholder="Ingrédients à retirer : salade, tomate…" aria-label="Ingrédients retirables" style="margin-top:4px">`:''}</td><td class="r"><button class="mini" data-del="${esc(p.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Aucun produit dans cette catégorie.</p>'}</div>`}).join('')}
+  :`${catsOrd().map(c=>{const ps=S.menu.filter(p=>p.c===c);return `<div class="box mt"><h3 class="h">${esc(c)} (${ps.length})</h3>${ps.length?`<table class="stack ptab"><thead><tr><th>Nom</th><th>Catégorie</th><th>Prix (DA)</th><th>Prix Yassir (DA)</th><th>Personnaliser</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-f="n" data-id="${esc(p.id)}" value="${esc(p.n)}" aria-label="Nom"></td><td><select data-f="c" data-id="${esc(p.id)}" aria-label="Catégorie">${CATS.map(x=>`<option ${x===p.c?'selected':''}>${x}</option>`).join('')}</select></td><td><input data-f="p" data-id="${esc(p.id)}" inputmode="numeric" value="${esc(p.p)}" aria-label="Prix"></td><td><input data-f="py" data-id="${esc(p.id)}" inputmode="numeric" value="${typeof p.py==='number'?esc(p.py):''}" placeholder="${esc(p.p)}" aria-label="Prix Yassir"></td><td><label class="chk" style="margin:0"><input type="checkbox" data-f="perso" data-id="${esc(p.id)}" ${isPerso(p)?'checked':''}> Oui</label>${isPerso(p)?`<input data-f="ing" data-id="${esc(p.id)}" value="${esc(ingOf(p).join(', '))}" placeholder="Ingrédients à retirer : salade, tomate…" aria-label="Ingrédients retirables" style="margin-top:4px">`:''}</td><td class="r"><button class="mini" data-del="${esc(p.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Aucun produit dans cette catégorie.</p>'}</div>`}).join('')}
   <div class="tools"><button class="ghost" data-ms="ajouter">Ajouter un produit</button><button class="ghost" data-x="reset">Restaurer le menu d'exemple</button></div>`;
   $('#v-menu').innerHTML=`<h2 class="h" style="font-size:clamp(32px,4vw,44px)">Paramètres</h2>
   <p class="small" style="font-size:15px">${db?'Les changements s\'appliquent aux 3 caisses.':'Les changements s\'appliquent à cet appareil seulement (pas de connexion en ligne).'}</p>
@@ -1607,13 +1632,13 @@ function subscribe(){
   db.doc('config/main').onSnapshot(d=>{
     if(!d.exists){if(isAdmin())pushCfg();return}
     const b=d.data()||{};
-    if(Array.isArray(b.menu))S.menu=cp(b.menu);if(Array.isArray(b.staff))S.staff=cp(b.staff);if(Array.isArray(b.sup))S.sup=cp(b.sup);if(Array.isArray(b.users)&&b.users.length)S.users=cp(b.users);
+    if(Array.isArray(b.menu))S.menu=cp(b.menu);if(Array.isArray(b.staff))S.staff=cp(b.staff);if(Array.isArray(b.sup))S.sup=cp(b.sup);if(Array.isArray(b.catOrder))S.catOrder=cp(b.catOrder);if(Array.isArray(b.users)&&b.users.length)S.users=cp(b.users);
     if(typeof b.name==='string')S.name=b.name;if(typeof b.tva==='number')S.tva=b.tva;if(typeof b.fondNext==='number')S.fondNext=b.fondNext;if(typeof b.remise==='number')S.remise=b.remise;
     if(me){const u=uById(me.id);if(u)me=u;else lock()}
     save();$('#shop').textContent=S.name;rerender();
   },()=>{});
 }
-function pushCfg(){save();if(!db)return;const body={name:S.name,tva:S.tva,fondNext:typeof S.fondNext==='number'?S.fondNext:2000,remise:remPct(),menu:cp(S.menu),users:cp(S.users),staff:cp(S.staff||[]),sup:cp(supList())};cfgP=cfgP.then(()=>db.doc('config/main').set(body)).catch(()=>toast('Réglage gardé sur cet appareil : pas de connexion en ligne'))}
+function pushCfg(){save();if(!db)return;const body={name:S.name,tva:S.tva,fondNext:typeof S.fondNext==='number'?S.fondNext:2000,remise:remPct(),menu:cp(S.menu),users:cp(S.users),staff:cp(S.staff||[]),sup:cp(supList()),catOrder:catsOrd()};cfgP=cfgP.then(()=>db.doc('config/main').set(body)).catch(()=>toast('Réglage gardé sur cet appareil : pas de connexion en ligne'))}
 
 // ---------- Événements
 document.addEventListener('click',e=>{
@@ -1635,6 +1660,9 @@ document.addEventListener('click',e=>{
   if(d.pt)return ptAsk(d.pt);
   if(d.qa!==undefined)return qzAnswer(+d.qa);
   if(d.ptfix)return ptFix(d.ptfix);
+  if(d.emc){emCat=d.emc;emSel=null;return renderMenu()}
+  if(d.emcm!==undefined){const cs=catsOrd(),i=+d.emcm,j=i+(+d.dir);if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];S.catOrder=cs;pushCfg();return renderMenu()}
+  if(d.emp){if(!emSel||emSel===d.emp){emSel=emSel===d.emp?null:d.emp;return renderMenu()}const ps=S.menu.filter(p=>p.c===emCat);emMove(emSel,ps.findIndex(p=>p.id===d.emp));return}
   if(d.supdel){const x=supList().find(z=>z.id===d.supdel);if(!x)return;S.sup=supList().filter(z=>z.id!==x.id);pushCfg();renderMenu();return toast(x.n+' retiré des suppléments')}
   if(d.stdel){const p=S.staff.find(z=>z.id===d.stdel);if(!p)return;return ask('Retirer '+p.n+' ?','Ses pointages passés sont gardés dans les heures de travail.','Retirer',()=>{S.staff=S.staff.filter(z=>z.id!==p.id);pushCfg();renderMenu()})}
   if(b.id==='lclose'){$('#lock').hidden=true;pendPay=false;return}
@@ -1702,6 +1730,8 @@ document.addEventListener('click',e=>{
   if(x==='ptadd')return ptFix(null);
   if(x==='ptsave')return ptSave();
   if(x==='ptdel'){const r=ptFixRec;if(!r)return;return ask('Supprimer ce pointage ?',r.n+' · '+dlab(r.day)+' '+hmh(r.in),'Supprimer',()=>{const z=Object.assign({},r,{del:true,upd:Date.now(),synced:false});S.pt[z.id]=z;S.ptq.push(z.id);save();push();ptHist.recs=ptHist.recs.filter(q=>q.id!==z.id);renderVentes()})}
+  if(x==='emleft'||x==='emright'||x==='emfirst'||x==='emlast'){const ps=S.menu.filter(p=>p.c===emCat),i=ps.findIndex(p=>p.id===emSel);if(i<0)return;return emMove(emSel,x==='emleft'?i-1:x==='emright'?i+1:x==='emfirst'?0:ps.length-1)}
+  if(x==='emdone'){emSel=null;return renderMenu()}
   if(x==='supadd'){const n=($('#spn').value||'').trim(),pr=toInt($('#spp').value);if(!n)return toast('Écrivez le nom du supplément');if(!(pr>=0)||$('#spp').value.trim()==='')return toast('Indiquez le prix');S.sup=supList().concat([{id:'s'+Date.now().toString(36),n,p:pr}]);pushCfg();renderMenu();return toast(n+' ajouté')}
   if(x==='stadd'){const n=($('#stn').value||'').trim();if(!n){$('#stn').focus();return toast('Écrivez le nom')}if(S.staff.some(z=>z.n.toLowerCase()===n.toLowerCase()))return toast('Ce nom est déjà dans l\'équipe');S.staff.push({id:'e'+Date.now().toString(36),n,role:$('#str').value});pushCfg();renderMenu();toast(n+' ajouté à la pointeuse');return}
   if(x==='acprint'){const s=allSess().find(z=>z.ac&&z.ac[b.dataset.aid]);if(s)printParts([partT(acTicket(s,s.ac[b.dataset.aid]))],'acompte');return}
