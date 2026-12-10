@@ -45,7 +45,7 @@ def pydb(op,path,data):
             if ok: out.append(d)
         return json.dumps(out)
 MOCK="""
-try{const ids=['2026-12-09-mises-a-jour','2026-12-09-acomptes','2026-12-10-pointeuse','2026-12-10-personnaliser'];localStorage.setItem('caisse-nouveautes-vues',JSON.stringify({c1:ids,c2:ids,c3:ids,admin:ids}))}catch(e){}
+try{const ids=['2026-12-09-mises-a-jour','2026-12-09-acomptes','2026-12-10-pointeuse','2026-12-10-personnaliser','2026-12-10-test'];localStorage.setItem('caisse-nouveautes-vues',JSON.stringify({c1:ids,c2:ids,c3:ids,admin:ids}))}catch(e){}
 
 (()=>{const off=(Math.random()-0.5)*60000;const _n=Date.now;Date.now=()=>_n()+off;})();
 const lat=()=>new Promise(r=>setTimeout(r,20+Math.random()*120));
@@ -106,7 +106,8 @@ async def one_order(pg,uid,dev,k):
         n=await pg.locator('#grid .prod:not([disabled])').count()
         i=random.randrange(n); name=(await pg.locator('#grid .prod:not([disabled]) b').nth(i).inner_text()).strip()
         clicks=random.choice([1,1,1,2,3])
-        for _ in range(clicks): await pg.click(f'#grid .prod:not([disabled]) >> nth={i}')
+        # par le nom : une rupture changée en direct par le Partenaire peut décaler les boutons
+        for _ in range(clicks): await pg.click(f'#grid .prod:not([disabled]):has(b:text-is("{name}"))')
         cart[name]=cart.get(name,0)+clicks
         if DEBUG:
             ui={}

@@ -16,6 +16,10 @@ const out = list.slice(0, 6).map(n => ({
       o.img = 'data:' + mime[ext] + ';base64,' + fs.readFileSync(f).toString('base64');
     }
     return o;
+  }),
+  quiz: (n.quiz || []).map(q => {
+    if (!q.q || !Array.isArray(q.choix) || q.choix.length < 2 || !(q.bonne >= 0 && q.bonne < q.choix.length)) throw new Error('Question mal écrite dans ' + n.id + ' : ' + JSON.stringify(q));
+    return { q: q.q, choix: q.choix, bonne: q.bonne, pourquoi: q.pourquoi || '' };
   })
 }));
 const file = path.join(root, 'app', 'index.html');
