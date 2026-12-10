@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-12-10-pointeuse",
+    "date": "2026-12-10",
+    "titre": "La pointeuse",
+    "pages": [
+      {
+        "titre": "Le bouton « Pointeuse »",
+        "texte": "Chaque membre de l'équipe pointe son arrivée et son départ sur la caisse. Le bouton est en haut de la caisse, et aussi en bas à droite de l'écran de connexion : on peut pointer même quand personne n'est connecté.",
+        "image": "pointeuse-bouton.jpg"
+      },
+      {
+        "titre": "Touchez votre nom",
+        "texte": "La liste de l'équipe s'affiche. Un nom en vert veut dire que la personne est présente, avec son heure d'arrivée.",
+        "image": "pointeuse-noms.jpg"
+      },
+      {
+        "titre": "Pointer l'arrivée ou le départ",
+        "texte": "La caisse affiche l'heure et un grand bouton : « Pointer mon ARRIVÉE » ou « Pointer mon DÉPART ». Chacun pointe seulement pour lui-même. En cas d'oubli, prévenez le Partenaire : il peut corriger.",
+        "image": "pointeuse-pointer.jpg"
+      }
+    ]
+  },
+  {
     "id": "2026-12-09-acomptes",
     "date": "2026-12-09",
     "titre": "Acomptes équipiers",

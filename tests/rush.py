@@ -45,7 +45,7 @@ def pydb(op,path,data):
             if ok: out.append(d)
         return json.dumps(out)
 MOCK="""
-try{const ids=['2026-12-09-mises-a-jour','2026-12-09-acomptes'];localStorage.setItem('caisse-nouveautes-vues',JSON.stringify({c1:ids,c2:ids,c3:ids,admin:ids}))}catch(e){}
+try{const ids=['2026-12-09-mises-a-jour','2026-12-09-acomptes','2026-12-10-pointeuse'];localStorage.setItem('caisse-nouveautes-vues',JSON.stringify({c1:ids,c2:ids,c3:ids,admin:ids}))}catch(e){}
 
 (()=>{const off=(Math.random()-0.5)*60000;const _n=Date.now;Date.now=()=>_n()+off;})();
 const lat=()=>new Promise(r=>setTimeout(r,20+Math.random()*120));
