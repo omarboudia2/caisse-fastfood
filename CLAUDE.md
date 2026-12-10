@@ -14,9 +14,8 @@ Logiciel de caisse (Electron) pour un fast-food en Algérie. Prix en dinars alg�
    - les annoter : cadre jaune autour de l'élément, bulle verte avec la consigne en quelques mots ;
    - enregistrer en `.jpg` (~60 Ko, qualité 75-80) dans `nouveautes/` ;
    - ajouter l'entrée EN PREMIER dans `nouveautes/nouveautes.json` (`id` unique, `date` AAAA-MM-JJ, une page par nouveauté : titre court, texte de 2-3 phrases simples, image) ;
-   - ajouter un petit test (`quiz`) : 2 ou 3 questions concrètes, situations du service (« Un client demande… que faites-vous ? »), 3 réponses dont une bonne (`bonne` = son numéro à partir de 0, pas toujours la première), et `pourquoi` en une phrase ;
-   - lancer `node outils/nouveautes.js` pour intégrer les images et le test dans `app/index.html`.
+   - lancer `node outils/nouveautes.js` pour intégrer les images dans `app/index.html`.
 3. Message de commit = une phrase en français : elle s'affiche comme « Nouveautés » de la version.
 4. Envoyer sur `main` : GitHub fabrique la version Windows et publie `app.html` ; les caisses affichent alors le bouton vert « Mise à jour ».
 
-Chaque manager voit les nouveautés une seule fois, à sa prochaine connexion, puis passe le petit test. Les résultats sont visibles par le Partenaire dans Menu → Formation. Les nouveautés restent visibles 45 jours (bouton « Nouveautés » sur l'écran de connexion).
+Chaque manager voit les nouveautés une seule fois, à sa prochaine connexion. Elles restent visibles 45 jours (bouton « Nouveautés » sur l'écran de connexion). Pour s'entraîner sur une nouveauté, les managers ont le bouton « Test » (mode test : rien n'est enregistré).

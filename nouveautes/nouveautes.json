@@ -1,30 +1,23 @@
 [
   {
-    "id": "2026-12-10-test",
+    "id": "2026-12-10-mode-test",
     "date": "2026-12-10",
-    "titre": "Le petit test",
+    "titre": "Le bouton « Test »",
     "pages": [
       {
-        "titre": "Un petit test après chaque nouveauté",
-        "texte": "Après les explications, la caisse vous pose quelques questions. Touchez la bonne réponse : la caisse vous dit tout de suite si c'est juste, et pourquoi.",
-        "image": "test-question.jpg"
+        "titre": "S'entraîner sans risque",
+        "texte": "Appuyez sur « Test » en haut pour vous entraîner : prendre une commande, personnaliser un sandwich, encaisser avec le pavé… Rien n'est compté dans les ventes et les vrais numéros de commande ne bougent pas.",
+        "image": "test-bouton.jpg"
       },
       {
-        "titre": "Votre résultat",
-        "texte": "À la fin, vous voyez votre score et ce qu'il faut retenir. Si vous vous êtes trompé, « Revoir et refaire le test » relance les explications. Le Partenaire voit les résultats de chaque caisse.",
-        "image": "test-resultat.jpg"
-      }
-    ],
-    "quiz": [
+        "titre": "Vous êtes en mode test",
+        "texte": "Une bande orange s'affiche en haut. Fermer la caisse, Acompte, Pointeuse et les commandes en attente sont bloqués pendant le test. Quand vous avez fini, appuyez sur « Quitter le test ».",
+        "image": "test-mode.jpg"
+      },
       {
-        "q": "Vous vous êtes trompé à une question du test. Que faites-vous ?",
-        "choix": [
-          "Rien, ce n'est pas grave",
-          "« Revoir et refaire le test »",
-          "J'appelle le Partenaire"
-        ],
-        "bonne": 1,
-        "pourquoi": "Le test sert à vérifier que tout est clair : relisez les nouveautés et refaites-le."
+        "titre": "Les tickets de test",
+        "texte": "Les commandes de test ont un numéro T01, T02… et le ticket porte « TEST · NE PAS DONNER ». Elles ne s'impriment pas toutes seules et sont effacées en quittant le test.",
+        "image": "test-ticket.jpg"
       }
     ]
   },
@@ -48,38 +41,6 @@
         "texte": "Le ticket cuisine affiche « SANS Oignon », « + Fromage »… sous le sandwich. Le ticket du client montre le prix avec les suppléments.",
         "image": "perso-cuisine.jpg"
       }
-    ],
-    "quiz": [
-      {
-        "q": "Un client prend 2 Classic Burger, dont un sans oignon. Que faites-vous ?",
-        "choix": [
-          "J'écris « sans oignon » à la main sur le ticket",
-          "J'ajoute 2 burgers, « Personnaliser », je retire Oignon sans cocher « Pour les 2 »",
-          "Je coche « Pour les 2 » et je retire Oignon"
-        ],
-        "bonne": 1,
-        "pourquoi": "Sans la case « Pour les 2 », un seul burger est modifié et l'autre reste normal."
-      },
-      {
-        "q": "Dans « Personnaliser », un ingrédient rouge et barré veut dire…",
-        "choix": [
-          "Il est en rupture",
-          "Il est ajouté en plus",
-          "Il est retiré du sandwich"
-        ],
-        "bonne": 2,
-        "pourquoi": "Rouge et barré = retiré. Vert = supplément ajouté."
-      },
-      {
-        "q": "Le client veut du fromage en supplément (100 DA). Que faites-vous pour le prix ?",
-        "choix": [
-          "Rien : le prix s'ajoute tout seul quand je touche « Fromage »",
-          "J'ajoute 100 DA de tête au total",
-          "Je le lui offre"
-        ],
-        "bonne": 0,
-        "pourquoi": "La caisse ajoute le prix du supplément automatiquement."
-      }
     ]
   },
   {
@@ -101,38 +62,6 @@
         "titre": "Pointer l'arrivée ou le départ",
         "texte": "La caisse affiche l'heure et un grand bouton : « Pointer mon ARRIVÉE » ou « Pointer mon DÉPART ». Chacun pointe seulement pour lui-même. En cas d'oubli, prévenez le Partenaire : il peut corriger.",
         "image": "pointeuse-pointer.jpg"
-      }
-    ],
-    "quiz": [
-      {
-        "q": "Personne n'est connecté sur la caisse. Où un équipier pointe-t-il son arrivée ?",
-        "choix": [
-          "Il doit attendre un manager",
-          "Bouton « Pointeuse » en bas à droite de l'écran de connexion",
-          "Dans Menu"
-        ],
-        "bonne": 1,
-        "pourquoi": "La pointeuse est aussi sur l'écran de connexion : pas besoin d'être connecté."
-      },
-      {
-        "q": "Dans la pointeuse, un nom en vert veut dire…",
-        "choix": [
-          "La personne est présente",
-          "La personne est en retard",
-          "La personne a fini sa journée"
-        ],
-        "bonne": 0,
-        "pourquoi": "Vert = présent, avec l'heure d'arrivée affichée."
-      },
-      {
-        "q": "Un équipier a oublié de pointer son départ hier soir. Que faire ?",
-        "choix": [
-          "Pointer son départ maintenant à sa place",
-          "Rien, ce n'est pas grave",
-          "Prévenir le Partenaire, qui corrige le pointage"
-        ],
-        "bonne": 2,
-        "pourquoi": "Seul le Partenaire peut corriger les heures. Chacun pointe uniquement pour lui-même."
       }
     ]
   },
@@ -156,38 +85,6 @@
         "texte": "Les acomptes sont déjà retirés de « Doit être dans le tiroir ». Comptez le tiroir normalement : l'argent donné aux équipiers ne compte pas comme un manque. Ils sont aussi écrits sur le ticket de clôture.",
         "image": "acompte-cloture.jpg"
       }
-    ],
-    "quiz": [
-      {
-        "q": "Un équipier demande 1 000 DA d'avance sur son salaire. Que faites-vous ?",
-        "choix": [
-          "Je prends l'argent dans le tiroir sans rien noter",
-          "« Acompte » : son nom, 1 000 DA, puis « Donner l'acompte »",
-          "Je fais une vente à 0 DA"
-        ],
-        "bonne": 1,
-        "pourquoi": "L'acompte est noté pour la paie et retiré du compte de la caisse."
-      },
-      {
-        "q": "Après l'acompte, que faites-vous du bon imprimé ?",
-        "choix": [
-          "Je le fais signer par l'équipier et je le garde avec la caisse",
-          "Je le donne au client",
-          "Je le jette"
-        ],
-        "bonne": 0,
-        "pourquoi": "Le bon signé prouve que l'équipier a reçu l'argent."
-      },
-      {
-        "q": "À la fermeture, l'argent donné en acompte…",
-        "choix": [
-          "compte comme un manque",
-          "est déjà retiré de « Doit être dans le tiroir »",
-          "doit être remis dans le tiroir"
-        ],
-        "bonne": 1,
-        "pourquoi": "Comptez le tiroir normalement : les acomptes sont déjà déduits."
-      }
     ]
   },
   {
@@ -209,38 +106,6 @@
         "titre": "Des tickets plus simples",
         "texte": "Le numéro de la commande est écrit en très grand (N° 01, N° 02…). Il repart à 01 chaque jour, et c'est la même suite pour les 3 caisses. Annoncez ce numéro au client.",
         "image": "ticket.jpg"
-      }
-    ],
-    "quiz": [
-      {
-        "q": "Le bouton vert « Mise à jour » apparaît pendant le rush. Que faites-vous ?",
-        "choix": [
-          "J'appuie tout de suite, même en pleine commande",
-          "Je n'appuie jamais",
-          "J'appuie entre deux commandes, quand la commande est vide"
-        ],
-        "bonne": 2,
-        "pourquoi": "La caisse redémarre en quelques secondes. Les ventes ne sont pas touchées."
-      },
-      {
-        "q": "Commande à 1 450 DA, le client donne 2 000 DA. Sur le pavé, je tape…",
-        "choix": [
-          "2 puis 000 : la caisse affiche 550 DA à rendre",
-          "1 450",
-          "Rien, je calcule de tête"
-        ],
-        "bonne": 0,
-        "pourquoi": "On tape le montant donné par le client, la monnaie à rendre s'affiche."
-      },
-      {
-        "q": "Quel numéro faut-il annoncer au client ?",
-        "choix": [
-          "L'heure du ticket",
-          "Le grand « N° » de la commande",
-          "Le total"
-        ],
-        "bonne": 1,
-        "pourquoi": "Le N° (01, 02…) est le même pour les 3 caisses et repart à 01 chaque jour."
       }
     ]
   }
