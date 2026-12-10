@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='11';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='12';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -639,6 +639,8 @@ body :not(.paper,.paper *)[style*="dashed var(--ink)"],body :not(.paper,.paper *
 body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 .mod .vgr button{box-shadow:none;background:var(--fill)}
 .mod .vgr button[style*="background:var(--or)"]{background:var(--or)!important}
+/* Boutons Commande et Espèces désactivés : gris clair, texte gris bien lisible */
+.acts .send:disabled,.pay button:disabled{background:#e5e5ea!important;color:#6e6e73!important;opacity:1!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -1181,7 +1183,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='11',WEBT='10/12 à 22h12'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='12',WEBT='10/12 à 22h15'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
