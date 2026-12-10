@@ -111,7 +111,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:#fff;border:
 .ln.lsup{padding-left:22px;font-size:.92em}.ln.lsup .q{opacity:.7}.kl.ksup{padding-left:18px}
 body.test::after{content:'Mode test · rien n\'est compté';position:fixed;right:10px;bottom:4px;z-index:9999;background:transparent;color:#ff6e00;font-weight:800;font-size:12px;letter-spacing:.03em;pointer-events:none}
 body.test #bTest{color:#ff6e00;font-weight:800}
-#login footer{display:flex;justify-content:space-between;align-items:center;gap:12px}#bTest{background:none!important;border:none!important;box-shadow:none!important;min-height:auto!important;padding:4px 0!important;font-size:13px;font-weight:600;color:var(--mut);text-decoration:underline}
+#login footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.lgb{display:flex;gap:10px;align-items:center}#bUpd{min-height:40px!important;padding:0 16px!important;font-size:14px;font-weight:800;position:relative}#bUpd i{position:absolute;top:-9px;right:-9px;background:#e1251b;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;padding:2px 7px}#bUpd i.hide{display:none}.vrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft)}.vrow .vt{flex:1;min-width:0}.vrow .vt b{display:block}.vrow .vt span{font-size:12.5px;color:var(--mut)}.vrow button{min-height:46px;padding:0 14px;flex:none}.umode{display:grid;grid-template-columns:1fr 1fr;gap:8px}.umode button{min-height:64px;text-align:left;padding:8px 14px}.umode button span{display:block;font-size:12px;font-weight:500;opacity:.8}.umode button.on{background:var(--acc,#ff6e00);color:#111}#bTest{background:none!important;border:none!important;box-shadow:none!important;min-height:auto!important;padding:4px 0!important;font-size:13px;font-weight:600;color:var(--mut);text-decoration:underline}
 .kuq{display:flex;gap:6px;align-items:center;overflow-x:auto;max-width:48%;flex:none}.kuq.hide{display:none}
 .kuq b.rush{background:var(--red);color:#fff;padding:6px 10px;border-radius:8px;font-weight:900;letter-spacing:.06em;animation:rp 1.2s infinite}
 @keyframes rp{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.kuq b.rush{animation:none}}
@@ -537,7 +537,7 @@ body.view #undo{display:none!important}.vwbk{background:var(--or);color:#000;bor
 <section id="login">
   <header><img class="lg" src="img/logo-ticket.png" alt="MON RESTO"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · Adresse du restaurant</small></div></div></header>
   <div class="vend"><h2>Qui est en caisse ?</h2><p class="sub">Touche ton nom, puis tape ton code.</p><div id="lgLate"></div><div id="lgPdf"></div><div class="vgrid" id="vgrid"></div></div>
-  <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Caisses et codes).<br><b id="lgv"></b></span><button id="bTest">Mode test</button></footer>
+  <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Caisses et codes).<br><b id="lgv"></b></span><span class="lgb"><button id="bUpd">Mise à jour<i id="updBadge" class="hide"></i></button><button id="bTest">Mode test</button></span></footer>
 </section>
 
 <section id="pos" class="hide">
@@ -962,18 +962,47 @@ function staffModal(){
 }
 
 /* ---------- Écran vendeurs ---------- */
-let updReady=false;
+let updReady=false,updAvail=0;
+function updDone(){if(WEBV==='dev')return;const last=localStorage.getItem('intik_lastv');localStorage.setItem('intik_lastv',String(WEBV));if(last&&last!==String(WEBV)){audit('mises à jour',`caisse passée de la version ${last} à la version ${WEBV}`);toast(`Caisse mise à jour : version ${WEBV}`+(+last>+WEBV?' (version d\'avant)':''))}}
 if(window.intikApp&&window.intikApp.onUpdate)window.intikApp.onUpdate(()=>{updReady=true;if($('pos').classList.contains('hide'))window.intikApp.updApply()});
-function updOpt(){if(!APP||!APP.updInfo)return toast('Seulement dans le logiciel installé');
-  Promise.all([APP.updInfo(),codeGet()]).then(([i,cg])=>{const pv=[cg.cur,cg.prev].find(x=>x&&x.v!==WEBV);modal(`<h3>Mises à jour</h3>${window.__rbDone?`<p class="err">Tu es revenu à la version d'avant (${esc(WEBV)}) car la version ${esc(window.__rbFrom||'')} ne marchait pas. La prochaine mise à jour la remplacera.</p>`:''}<div class="kv"><span>Logiciel</span><b>${esc(i.app)}</b><span>Version de la caisse</span><b>${esc(WEBV)}${String(i.web)!==String(WEBV)?' (téléchargée : '+i.web+')':''}</b><span>État</span><b style="white-space:normal">${esc(i.status||'—')}</b></div>
-   <p class="hint">La caisse se met à jour toute seule (vérification toutes les 30 min). La nouvelle version s'installe quand personne n'est connecté.</p>
+if(window.intikApp&&window.intikApp.onAvail)window.intikApp.onAvail(v=>{updAvail=+v||0;updBadge()});
+function updBadge(){const i=$('updBadge');if(!i)return;const n=updAvail&&String(updAvail)!==String(WEBV)?updAvail:0;i.textContent=n?'v'+n:'';i.classList.toggle('hide',!n)}
+function updRefresh(){if(APP&&APP.updInfo)APP.updInfo().then(i=>{updAvail=+(i&&i.avail)||0;updBadge()}).catch(()=>{})}
+/* Touche « Mise à jour » : réservée aux propriétaires (code demandé si personne n'est connecté en propriétaire) */
+function updBtn(){if(isOwner())return updOpt();
+  const owners=(S.team||[]).filter(t=>t.role==='owner');
+  padCode('Mise à jour','Code d\'un partenaire',4,(v,draw,err)=>{const m=owners.find(t=>String(t.pin)===v);if(!m)return err('Code incorrect');audit('mises à jour',`${m.n} ouvre les mises à jour`);updOpt()})}
+function updOpt(){
+  if(!APP||!APP.updInfo)return modal(`<h3>Mise à jour</h3><div class="kv"><span>Version de la caisse</span><b>${esc(WEBV==='dev'?'essai':WEBV)}</b></div><p class="hint">Les mises à jour se font dans le logiciel installé sur le PC de la caisse : touche « Mise à jour » en bas de l'écran de connexion.</p><div class="foot"><button data-x>Fermer</button></div>`);
+  const nv=!!APP.updList;
+  Promise.all([APP.updInfo(),codeGet()]).then(([i,cg])=>{const pv=[cg.cur,cg.prev].find(x=>x&&x.v!==WEBV);const mode=i.mode||'auto';updAvail=+i.avail||0;updBadge();
+   const avail=updAvail&&String(updAvail)!==String(WEBV)?updAvail:0;
+   modal(`<h3>Mise à jour</h3>${window.__rbDone?`<p class="err">Tu es revenu à la version d'avant (${esc(WEBV)}) car la version ${esc(window.__rbFrom||'')} ne marchait pas. La prochaine mise à jour la remplacera.</p>`:''}
+   <div class="kv"><span>Version installée</span><b>${esc(WEBV)}${WEBT?' · du '+esc(WEBT):''}</b>${i.remote?`<span>Dernière version publiée</span><b>${esc(i.remote)}</b>`:''}<span>État</span><b style="white-space:normal">${esc(i.status||'—')}</b><span>Logiciel</span><b>${esc(i.app)}</b></div>
+   ${avail||i.ready||updReady?`<button class="btn-ok" data-ua style="min-height:64px;width:100%;margin:10px 0;font-size:18px">Installer la version ${esc(avail||i.remote||'')} maintenant</button>`:''}
+   ${nv?`<p class="nsec">Comment faire les mises à jour ?</p><div class="umode"><button data-um="auto" class="${mode==='auto'?'on':''}">Automatique<span>La caisse installe toute seule la nouvelle version (quand personne n'est connecté)</span></button><button data-um="manuel" class="${mode==='manuel'?'on':''}">Manuelle<span>La caisse prévient, et c'est toi qui installes avec la touche</span></button></div>
+   <p class="nsec">Choisir une version</p><div id="ulist"><button data-ul style="min-height:52px;width:100%">Voir les versions publiées</button></div>`
+   :`<p class="hint">La caisse se met à jour toute seule (vérification toutes les 30 min). Pour choisir le mode manuel ou une version précise, il faut installer le nouveau logiciel (Installer-Caisse-Resto.exe).</p>`}
    <p class="nsec">Clé GitHub ${i.hasToken?'(enregistrée)':'(à coller ici)'}</p><input id="utok" placeholder="${i.hasToken?'Coller une nouvelle clé pour la remplacer':'Colle la clé ici'}" autocomplete="off">
    ${pv&&!window.__rbDone?`<p class="nsec">Mise à jour ratée ?</p><button data-rbk style="min-height:56px;padding:0 18px;width:100%">Revenir à la version d'avant (${esc(pv.v)} du ${dt(pv.t)})</button>`:''}
-   <div class="foot"><button data-x>Fermer</button><button data-us>Enregistrer la clé</button><button data-uc>Vérifier maintenant</button>${i.ready||updReady?'<button class="btn-ok" data-ua>Installer maintenant</button>':''}</div>`,{
+   <div class="foot"><button data-x>Fermer</button><button data-us>Enregistrer la clé</button><button data-uc>Vérifier maintenant</button></div>`,{
     rbk:()=>modal(`<h3>Revenir à la version d'avant ?</h3><p>La caisse repart en version ${esc(pv.v)}. Les ventes et réglages ne changent pas. La prochaine mise à jour remplacera cette version.</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Revenir à la version d'avant</button></div>`,{ok:()=>{audit('mises à jour',`retour manuel à la version ${pv.v} (depuis ${WEBV})`);save();localStorage.setItem('intik_rb',String(WEBV));location.replace(location.pathname+'?rb=1')}}),
     us:()=>{const t=$('utok').value.trim();if(!t)return toast('Colle la clé d\'abord');toast('Vérification…');APP.updToken(t).then(()=>{audit('mises à jour','Clé GitHub enregistrée');updOpt()})},
     uc:()=>{toast('Vérification…');APP.updCheck().then(()=>updOpt())},
-    ua:()=>APP.updApply()},'wide')})}
+    um:b=>{const m=b.dataset.um;if(m===mode)return;audit('mises à jour',`mode ${m==='auto'?'automatique':'manuel'}`);save();toast(m==='auto'?'Mises à jour automatiques':'Mises à jour manuelles');APP.updMode(m).then(()=>updOpt())},
+    ul:()=>{$('ulist').innerHTML='<p class="hint">Chargement des versions…</p>';APP.updList().then(r=>{if(!$('ulist'))return;
+      if(!r.ok)return $('ulist').innerHTML=`<p class="err">Impossible de lire les versions : ${esc(r.error)}</p>`;
+      const top=r.list.length?r.list[0].v:0;
+      $('ulist').innerHTML=r.list.map(x=>`<div class="vrow"><div class="vt"><b>Version ${x.v}${x.v===top?' · la plus récente':''}</b><span>${x.t?esc(dt(x.t))+' · ':''}${esc(x.msg)}</span></div>${String(x.v)===String(WEBV)?'<b>Installée</b>':`<button data-uv="${esc(x.sha)}" data-v="${x.v}" data-top="${top}" class="${x.v===top?'btn-ok':''}">Installer</button>`}</div>`).join('')||'<p class="hint">Aucune version trouvée.</p>'})},
+    uv:b=>{const v=+b.dataset.v,top=+b.dataset.top,old=v<top;
+      modal(`<h3>Installer la version ${v} ?</h3><p>La caisse redémarre en version ${v}. Les ventes, les codes et les réglages ne changent pas.</p>${old?`<p class="err">C'est une ancienne version : la caisse passe en mise à jour <b>manuelle</b> pour la garder. Repasse en automatique quand tu veux revenir à la dernière.</p>`:''}<div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Installer la version ${v}</button></div>`,{ok:()=>{
+        if($('pos')&&!$('pos').classList.contains('hide')&&cur&&cur.lines&&cur.lines.length)return toast('Termine la commande en cours d\'abord');
+        audit('mises à jour',`installe la version ${v} (depuis ${WEBV})`);save();toast('Téléchargement de la version '+v+'…');
+        APP.updInstall({sha:b.dataset.uv,v,latest:top}).then(r=>{if(r&&!r.ok)modal(`<h3>Installation impossible</h3><p class="err">${esc(r.error)}</p><div class="foot"><button data-x>Fermer</button></div>`)})}})},
+    ua:()=>{audit('mises à jour',`installe la version ${avail||i.remote||''} (depuis ${WEBV})`);save();
+      if(i.ready||updReady)return APP.updApply();
+      toast('Téléchargement…');APP.updList().then(r=>{const x=r.ok&&r.list[0];if(!x)return toast('Impossible : '+(r.error||'aucune version'));
+        APP.updInstall({sha:x.sha,v:x.v,latest:x.v}).then(q=>{if(q&&!q.ok)toast('Impossible : '+q.error)})})}},'wide')})}
 /* ---------- Sauvegardes ---------- */
 const canBk=()=>!!(APP&&APP.backup);
 function doBackup(why){if(TEST||!canBk())return Promise.resolve(null);const d=new Date(),z=n=>String(n).padStart(2,'0');
@@ -994,7 +1023,7 @@ function bkOpt(){if(!canBk())return toast(APP?'Installe la nouvelle version du l
     bn:()=>{toast('Sauvegarde…');doBackup('manuelle').then(r=>{toast(r&&r.ok?'Sauvegarde faite':'Échec de la sauvegarde');bkOpt()})},
     rs:b=>{const n=b.dataset.rs;modal(`<h3>Restaurer cette sauvegarde ?</h3><p>${esc(n)}</p><p>La caisse revient exactement à ce moment-là. Ce qui a été fait après sera remplacé (une copie de l'état actuel est faite avant).</p><div class="foot"><button data-x>Non</button><button class="btn-ok" data-ok>Oui, restaurer</button></div>`,{
       ok:()=>doBackup('avant restauration').then(()=>APP.backupRead(n)).then(txt=>{const d=JSON.parse(txt);if(!d||!d.orders||!d.team)throw new Error('fichier invalide');const who=me();S=d;S.me=null;audit('restauration',`${n} par ${who}`);save();location.reload()}).catch(e=>toast('Restauration impossible : '+e.message))})}},'wide'))}
-function renderLogin(){try{depSync()}catch(e){}try{lateBanner()}catch(e){}try{pdfBanner()}catch(e){}login._dn=null;if(updReady&&window.intikApp){updReady=false;window.intikApp.updApply();return}if($('lgv'))$('lgv').textContent=verTxt();
+function renderLogin(){try{depSync()}catch(e){}try{lateBanner()}catch(e){}try{pdfBanner()}catch(e){}login._dn=null;if(updReady&&window.intikApp){updReady=false;window.intikApp.updApply();return}if($('lgv'))$('lgv').textContent=verTxt();updRefresh();updDone();
   $('login').classList.remove('hide');$('pos').classList.add('hide');
   $('vgrid').innerHTML=S.team.map(x=>{const v=x.n,open=S.shifts.find(s=>s.status==='ouverte'&&(s.v===v||(s.team||[]).includes(v)));
     if(x.role==='depan')return `<button data-v="${esc(v)}" class="dep"><span class="rl m">Vente seulement</span><span class="nm">Dépannage</span><span class="st">Pour remplacer un caissier</span></button>`;
@@ -1090,7 +1119,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1131,7 +1160,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -1980,7 +2009,7 @@ $('bOpt').onclick=()=>{
    ${admin?`<button data-go="yas"><b>Yassir</b><span>Prix Yassir article par article</span><span></span></button>`:''}
    ${admin?`<button data-go="valid"><b>Clôtures</b><span>Écarts de caisse à valider (${pend})</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="bk"><b>Sauvegardes</b><span>Copies sur le PC et GitHub, restaurer</span><span></span></button>`:''}
-   ${owner&&APP?`<button data-go="upd"><b>Mises à jour</b><span>Version de la caisse, clé GitHub</span><span></span></button>`:''}
+   ${owner?`<button data-go="upd"><b>Mise à jour</b><span>Version installée, automatique ou manuelle, choisir une version</span><span></span></button>`:''}
    ${!owner&&salAcc()?`<button data-go="sal"><b>Pointage & salaires</b><span>Heures, salaires, acomptes, reste à payer</span><span></span></button>`:''}${owner?`<button data-go="sum"><b>Résumé du jour</b><span>Chiffre, tickets, top produits, à envoyer sur WhatsApp</span><span></span></button><button data-go="sal"><b>Pointage & salaires</b><span>Heures, codes, salaires, acomptes, reste à payer</span><span></span></button><button data-go="ntf"><b>Notifications téléphone</b><span>Problèmes envoyés sur ton téléphone</span><span></span></button><button data-go="rem"><b>Remarques équipe</b><span>Claquettes, t-shirt… et retenues (${(S.rem||[]).length})</span><span></span></button><button data-go="his"><b>Historique</b><span>Qui a fait quoi, et quand</span><span></span></button><button data-go="team"><b>Caisses et codes</b><span>Voir les codes, ajouter ou supprimer une caisse</span><span></span></button><button data-go="prods"><b>Produits et prix</b><span>Ajouter, supprimer un produit, changer un prix</span><span></span></button><button data-go="reset"><b>Remise à zéro</b><span>Effacer ventes, clôtures, historique… ou un ticket</span><span></span></button>`:''}
    </div><div class="foot"><button data-x>Fermer</button></div>`,{go:b=>({px:pointX,bk:bkOpt,upd:updOpt,scr:screenOpt,prn:printersOpt,nts:notesOpt,zon:zonesOpt,close:closing,hist,yas,valid,reset,tk:tkEditor,pr:promos,his:history,team,prods:()=>produits(),crew:()=>crewModal(shift(),null),staff:staffModal,evt:evtModal,sum:()=>summary(today()),rem:remList,sal:salaires,plan:()=>{plW=null;planning()},dep:departs,rec:()=>ownRecap(null,true),ntf:ntfyOpt,news:newsList,blk:blkList})[b.dataset.go]()});
 };
@@ -2904,6 +2933,7 @@ function trnModal(){const D=missDone();modal(`<h3>Formation · ${D.length}/${MIS
 setInterval(trnPaint,1500);
 function enterTest(){const c=JSON.parse(JSON.stringify(S));Object.assign(c,{day:'',n:0,orders:[],shifts:[],events:[],exp:[],me:null,msgSeen:[]});save();S=c;TEST=true;msgQ=[];
   document.body.classList.add('test');save();$('bTest').textContent='Quitter le mode test';renderLogin();toast('Mode test : rien n\'est compté ni imprimé');trnPaint();setTimeout(trnModal,400)}
+$('bUpd').onclick=updBtn;
 $('bTest').onclick=()=>{if(!TEST)return modal(`<h3>Passer en mode test ?</h3><p>Pour s'entraîner : les ventes de test ne comptent nulle part (ni clôture, ni historique, ni sauvegarde), rien n'est imprimé et le tiroir ne s'ouvre pas.</p><p>Quand tu quittes le mode test, tout ce qui a été fait dedans est effacé.</p><div class="foot"><button data-x>Non</button><button class="btn-ok" data-ok>Oui, mode test</button></div>`,{ok:()=>{close();enterTest()}});
   modal(`<h3>Quitter le mode test ?</h3><p>Tout ce qui a été fait en test est effacé. La vraie caisse revient telle quelle.</p><div class="foot"><button data-x>Rester</button><button class="btn-ok" data-ok>Quitter le test</button></div>`,{ok:()=>{TEST=false;try{localStorage.removeItem(KEY+'_test')}catch(e){}location.reload()}})};
 $('bNight').onclick=()=>{localStorage.setItem('intik_nuit',localStorage.getItem('intik_nuit')==='1'?'0':'1');applyNight()};applyNight();

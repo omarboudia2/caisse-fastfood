@@ -10,7 +10,7 @@ const writeCfg=c=>fs.writeFileSync(CFG(),JSON.stringify(c,null,1));
 const webVer=dir=>{try{return +JSON.parse(fs.readFileSync(path.join(dir,'version.json'),'utf8')).web||0}catch(_){return 0}};
 const UPD=()=>path.join(UD(),'web-current');
 let SRC=BUNDLED;
-function pickSrc(){SRC=(fs.existsSync(path.join(UPD(),'index.html'))&&webVer(UPD())>webVer(BUNDLED))?UPD():BUNDLED;return SRC}
+function pickSrc(){SRC=(fs.existsSync(path.join(UPD(),'index.html'))&&(readCfg().pin||webVer(UPD())>webVer(BUNDLED)))?UPD():BUNDLED;return SRC}
 let updState={status:'',ready:false};
 // Appel GitHub : module https de Node (délai max 25 s), sinon réseau de Chromium.
 function httpsGet(url,headers){return new Promise((res,rej)=>{const https=require('https');
@@ -26,24 +26,41 @@ async function gh(p,raw){const c=readCfg();if(!c.token)throw new Error('pas de c
   if(r.status<200||r.status>=300)throw new Error(r.status===401?'clé refusée':r.status===404?'dépôt introuvable ou clé sans accès':'GitHub '+r.status);
   return raw?r.body:JSON.parse(r.body.toString('utf8'))}
 let checking=null;
+const updMode=()=>readCfg().updMode==='manuel'?'manuel':'auto';
+// Télécharge le dossier web/ tel qu'il était à ce commit (ou main) et le met à la place de la version en cours
+async function download(ref,want){const tree=await gh('git/trees/'+ref+'?recursive=1');
+  const files=tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'));
+  const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
+  for(const f of files){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
+    fs.writeFileSync(out,await gh('contents/'+f.path.split('/').map(encodeURIComponent).join('/')+'?ref='+ref,true))}
+  if(!fs.existsSync(path.join(stage,'index.html'))||(want&&webVer(stage)!==want))throw new Error('téléchargement incomplet');
+  fs.rmSync(UPD(),{recursive:true,force:true});fs.renameSync(stage,UPD());return webVer(UPD())}
 function checkUpdate(){if(checking)return checking;updState={...updState,status:'Vérification…'};const guard=setTimeout(()=>{checking=null},90000);checking=(async()=>{
   try{if(!readCfg().token){updState={status:'Pas de clé GitHub',ready:false};return updState}
     const remote=+JSON.parse((await gh('contents/web/version.json?ref='+BRANCH,true)).toString('utf8')).web||0;
-    const cur=webVer(SRC),have=Math.max(cur,webVer(UPD()));
-    if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote};return updState}
-    const tree=await gh('git/trees/'+BRANCH+'?recursive=1');
-    const files=tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'));
-    const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
-    for(const f of files){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
-      fs.writeFileSync(out,await gh('contents/'+f.path.split('/').map(encodeURIComponent).join('/')+'?ref='+BRANCH,true))}
-    if(!fs.existsSync(path.join(stage,'index.html'))||webVer(stage)!==remote)throw new Error('téléchargement incomplet');
-    fs.rmSync(UPD(),{recursive:true,force:true});fs.renameSync(stage,UPD());
-    updState={status:'Version '+remote+' téléchargée',ready:true,remote};
+    const cur=webVer(SRC),have=updState.ready?Math.max(cur,webVer(UPD())):cur;
+    if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote,avail:0};return updState}
+    if(updMode()==='manuel'){updState={status:'Version '+remote+' disponible : à installer à la main',ready:false,remote,avail:remote};
+      if(win)win.webContents.send('intik-update-avail',remote);return updState}
+    await download(BRANCH,remote);const c=readCfg();if(c.pin){c.pin=false;writeCfg(c)}
+    updState={status:'Version '+remote+' téléchargée',ready:true,remote,avail:0};
     if(win)win.webContents.send('intik-update-ready',remote);
     return updState}
   catch(e){updState={status:'Erreur : '+e.message,ready:false};return updState}
   finally{clearTimeout(guard);checking=null}})();return checking}
-ipcMain.handle('intik-upd-info',()=>({app:app.getVersion(),web:webVer(SRC),hasToken:!!readCfg().token,...updState}));
+ipcMain.handle('intik-upd-mode',(e,m)=>{const c=readCfg();c.updMode=m==='manuel'?'manuel':'auto';if(c.updMode==='auto')c.pin=false;writeCfg(c);return checkUpdate()});
+// Liste des versions publiées (les 20 dernières), avec la date et la phrase du commit
+ipcMain.handle('intik-upd-list',async()=>{try{const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
+    for(const c of cs){let v=0;try{v=+JSON.parse((await gh('contents/web/version.json?ref='+c.sha,true)).toString('utf8')).web||0}catch(_){}
+      if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:c.sha,t:Date.parse(c.commit&&c.commit.committer&&c.commit.committer.date||'')||0,msg:String(c.commit&&c.commit.message||'').split('\n')[0]})}
+    return{ok:true,list:out}}catch(err){return{ok:false,error:String(err&&err.message||err)}}});
+// Installer une version choisie : une ancienne version passe la caisse en mode manuel (sinon elle serait remplacée tout de suite)
+ipcMain.handle('intik-upd-install',async(e,{sha,v,latest})=>{try{if(!/^[0-9a-f]{7,40}$/.test(String(sha)))throw new Error('version inconnue');
+    const got=await download(sha,+v);const c=readCfg();c.pin=got<+latest;if(c.pin)c.updMode='manuel';writeCfg(c);
+    updState={status:'Version '+got+' installée',ready:false,remote:+latest,avail:got<+latest?+latest:0};
+    pickSrc();win.loadFile(path.join(SRC,'index.html'));return{ok:true}}
+  catch(err){return{ok:false,error:String(err&&err.message||err)}}});
+ipcMain.handle('intik-upd-info',()=>({app:app.getVersion(),web:webVer(SRC),hasToken:!!readCfg().token,mode:updMode(),pin:!!readCfg().pin,...updState}));
 ipcMain.handle('intik-upd-token',(e,t)=>{const c=readCfg();c.token=String(t||'').trim();writeCfg(c);return checkUpdate()});
 ipcMain.handle('intik-upd-check',()=>checkUpdate());
 ipcMain.handle('intik-upd-apply',()=>{const before=SRC;pickSrc();updState.ready=false;win.loadFile(path.join(SRC,'index.html'));return SRC!==before});
