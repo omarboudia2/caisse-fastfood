@@ -1,46 +1,47 @@
-# Caisse Fast-Food
+# Caisse de restaurant : mode d'emploi
 
-Logiciel de caisse pour fast-food, à installer sur Windows et Mac. Les prix sont en dinars algériens (DA).
+Ce dossier contient un logiciel de caisse tactile complet. Il est livré **vide** : pas de vraie équipe, pas de ventes, pas de clés.
 
-## Comment ça marche
+## 1. Essayer tout de suite (5 minutes)
+1. Ouvre `caisse/index.html` dans Google Chrome.
+2. Touche **PATRON**, puis tape le code **1234**.
+3. Choisis « Vendre », tape un fond de caisse, puis encaisse une commande.
 
-- **Une caisse principale** : un seul ordinateur du restaurant. Il garde toutes les ventes et les partage avec les autres caisses par le réseau du restaurant (Wi-Fi ou câble). Internet n'est pas nécessaire pour ça.
-- **Caisses reliées** : les autres ordinateurs se relient à la caisse principale. Si elle est éteinte, ils continuent d'encaisser et envoient leurs ventes dès qu'elle revient.
-- Les données sont dans le dossier de l'application, sous `donnees/`. Une copie est faite chaque jour et les 60 derniers jours sont gardés.
-- La sauvegarde vers GitHub, l'imprimante de tickets et la largeur du papier se règlent dans **⚙ Paramètres → Ordinateur de caisse** (code Partenaire).
+Pour s'entraîner sans rien compter, utilise **Mode test** (en bas de l'écran de connexion).
 
-## Fabriquer les fichiers d'installation
+Codes de départ, **à changer tout de suite** dans Réglages › Accès caisse :
+- PATRON : 1234
+- CAISSIER : 0000
+- DÉPANNAGE : 9999
 
-À chaque envoi sur la branche `main`, GitHub fabrique automatiquement :
-- `Caisse-Fast-Food-…-win-x64.exe` pour Windows ;
-- `Caisse-Fast-Food-…-mac-arm64.dmg` pour Mac M1, M2, M3 et suivants ;
-- `Caisse-Fast-Food-…-mac-x64.dmg` pour les anciens Mac Intel.
+## 2. L'adapter à ton restaurant (avec Claude)
+Ouvre un projet sur claude.ai, envoie-lui ce dossier en .zip, puis demande-lui par exemple :
+- « Remplace le menu par le mien » (envoie ton menu en photo ou en PDF, avec les prix).
+- « Mets mon logo » : remplace les fichiers du dossier `caisse/img/` (logo.png, logo-ticket.png…).
+- « Mets le nom, l'adresse et le téléphone de mon restaurant sur le ticket ». Tu peux aussi le faire toi-même dans Réglages › Ticket.
+- « Ajoute mon équipe et mes livreurs ». Tu peux aussi le faire toi-même dans Réglages › Personnel.
+- « Mets mes zones de livraison ». Les zones actuelles sont celles des 57 communes d'Alger.
 
-Ils apparaissent dans **Releases**, à droite de la page du dépôt. La fabrication prend environ 10 minutes. On peut la suivre dans l'onglet **Actions**.
+Le menu fourni (burgers, frites, boissons) n'est qu'un **exemple**.
 
-## Installer
+## 3. En faire un vrai logiciel installé sur le PC de caisse
+Le dossier `logiciel/` contient le programme Windows (Electron) : plein écran, impression directe sur les imprimantes thermiques « TICKET » et « CUISINE », tiroir-caisse, sauvegardes, WhatsApp intégré.
 
-**Windows**
-1. Lancez le fichier `.exe`.
-2. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires** puis **Exécuter quand même**.
-3. Au premier démarrage, si Windows demande d'autoriser l'accès au réseau, cochez **Réseaux privés** puis **Autoriser**.
+Demande à Claude : « Fabrique l'installateur Windows avec le dossier logiciel ». Voici ce que Claude doit faire :
+- `python3 logiciel/build-src.py 1`, qui crée `logiciel/src` à partir de `caisse/` ;
+- `npm install` dans `logiciel/` (electron + electron-builder) ;
+- `npx electron-builder --win dir`, puis `makensis installer.nsi` (ou electron-builder en nsis).
 
-**Mac**
-1. Ouvrez le fichier `.dmg` et glissez « Caisse Fast-Food » dans **Applications**.
-2. Pour la première ouverture, faites un clic droit sur l'application puis **Ouvrir**.
-3. Si le Mac dit que l'application est endommagée, ouvrez le **Terminal**, tapez la commande suivante puis Entrée :
+## 4. Facultatif : mises à jour à distance, sauvegardes, notifications
+- **Mises à jour automatiques** : crée un dépôt GitHub **privé**, et mets son nom dans `logiciel/main.js` (`VOTRE-COMPTE/VOTRE-DEPOT-CAISSE`). Colle ensuite une clé GitHub (fine-grained, lecture seule) dans Réglages › Mises à jour.
+- **Sauvegardes en ligne** : crée un 2e dépôt privé (`VOTRE-COMPTE/VOTRE-DEPOT-SAUVEGARDES`). Colle une clé (Contents en lecture/écriture sur ce dépôt seulement) dans Réglages › Sauvegardes.
+- **Notifications téléphone** : installe l'appli ntfy et choisis un nom de canal long et secret. Mets-le dans Réglages › Notifications téléphone, puis active-les.
 
-   ```
-   xattr -cr "/Applications/Caisse Fast-Food.app"
-   ```
+Les clés ne se mettent **jamais** dans le code ni dans un message : seulement dans les Réglages du logiciel installé.
 
-## Codes de départ
-
-| Poste | Code |
-|---|---|
-| Caisse 1 | 1111 |
-| Caisse 2 | 2222 |
-| Caisse 3 | 3333 |
-| Partenaire | 0000 |
-
-Changez-les dans **⚙ Paramètres → Caisses et codes**.
+## Ce que fait la caisse (résumé)
+- **Vente** : sur place, à emporter, à récupérer, livraison, Yassir ; suppléments, notes cuisine, ticket cuisine, séparation de l'addition, remises, promos et happy hours, client fidèle, liste noire.
+- **Caisse** : fond de caisse, dépenses, relève entre caissiers, point en cours, clôture avec comptage des billets, écart expliqué, PDF de clôture.
+- **Équipe** : pointage par code, planning, salaires par shift, acomptes, retards, primes, canettes du personnel, remarques.
+- **Contrôle** : historique de tout (qui, quoi, quand), consultation à distance pour le patron, notifications des problèmes importants, bouton « Signaler ».
+- **Sécurité** : verrouillage automatique, compte « Dépannage » (vente seulement), archives automatiques, retour à la version d'avant si une mise à jour casse.

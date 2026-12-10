@@ -1,0 +1,47 @@
+{
+  "name": "intik-caisse",
+  "productName": "Caisse Resto",
+  "version": "1.0.0",
+  "description": "Caisse de restaurant",
+  "author": "Restaurant",
+  "main": "main.js",
+  "build": {
+    "appId": "dz.resto.caisse",
+    "productName": "Caisse Resto",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "signExecutable": false,
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Caisse Resto",
+      "runAfterFinish": true,
+      "artifactName": "Installer-Caisse-Resto.exe",
+      "installerIcon": "build/icon.ico"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

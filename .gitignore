@@ -1,3 +1,4 @@
 node_modules/
-dist/
-donnees-test/
+logiciel/node_modules/
+logiciel/dist/
+logiciel/src/

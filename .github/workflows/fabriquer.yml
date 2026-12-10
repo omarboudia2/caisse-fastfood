@@ -1,18 +1,15 @@
-# À chaque envoi sur la branche main :
-#  1. fabrique l'installateur Windows (.exe) et publie une nouvelle version dans « Releases »,
-#     avec la page de la caisse (app.html) que les caisses installées téléchargent
-#     quand on appuie sur « Mise à jour » ;
-#  2. fabrique aussi les installateurs Mac (.dmg) et les ajoute à la même version
-#     dès qu'une machine Mac de GitHub est disponible.
+# Fabrique l'installateur Windows de la caisse et le publie dans « Releases ».
+# Les caisses déjà installées n'ont pas besoin de réinstaller : elles se mettent
+# à jour toutes seules depuis le dossier web/ (bouton dans Réglages › Mises à jour).
 name: Fabriquer le logiciel
 
 on:
   push:
     branches: [main]
-    # pas de nouvelle version pour les tests ou les textes d'aide
-    paths-ignore:
-      - "tests/**"
-      - "**.md"
+    paths:
+      - "logiciel/**"
+      - "web/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -21,22 +18,31 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: logiciel
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Numéro de version
-        shell: bash
+      - name: Préparer la caisse
         run: |
-          echo "{\"build\": ${{ github.run_number }}, \"repo\": \"${{ github.repository }}\"}" > build/version.json
-          npm pkg set version=1.0.${{ github.run_number }}
-      - run: npm install --no-audit --no-fund
-      - run: npx electron-builder --win --publish never
+          rm -rf src && cp -r ../web src
+          npm pkg set version=1.$(node -p "require('../web/version.json').web").${{ github.run_number }}
+      - name: Installer les outils
+        run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund resedit pe-library
+      - name: Fabriquer le programme
+        run: npx electron-builder --win dir --publish never
+      - name: Mettre l'icône sur le programme
+        run: node icon.mjs "dist/win-unpacked/Caisse Resto.exe" build/icon.ico
+      - name: Fabriquer l'installateur
+        run: npx electron-builder --win nsis --prepackaged dist/win-unpacked --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-windows
-          path: dist/*.exe
+          path: logiciel/dist/*.exe
           if-no-files-found: error
 
   publier:
@@ -48,54 +54,14 @@ jobs:
         with:
           path: sortie
           merge-multiple: true
-      - name: Préparer la mise à jour
-        id: prep
-        shell: bash
-        env:
-          MSG: ${{ github.event.head_commit.message }}
-        run: |
-          cp app/index.html sortie/app.html
-          echo "coque=$(node -p "require('./package.json').caisseCoque || 1")" >> "$GITHUB_OUTPUT"
-          echo "notes=$(printf '%s' "${MSG:-Mise à jour}" | head -n1 | tr -d '\r' | cut -c1-150)" >> "$GITHUB_OUTPUT"
+      - id: v
+        run: echo "web=$(node -p "require('./web/version.json').web")" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Caisse Fast-Food n° ${{ github.run_number }}
+          tag_name: caisse-${{ steps.v.outputs.web }}-${{ github.run_number }}
+          name: Caisse Resto · version ${{ steps.v.outputs.web }}
           make_latest: "true"
           body: |
-            Nouveautés : ${{ steps.prep.outputs.notes }}
-            coque : ${{ steps.prep.outputs.coque }}
-
-            Les caisses déjà installées affichent le bouton vert « Mise à jour ».
-            Nouvelle installation :
-            - Windows : le fichier qui finit par .exe
-            - Mac (puces Apple M1, M2, M3…) : le fichier « mac-arm64 » .dmg
-            - Mac (ancien, processeur Intel) : le fichier « mac-x64 » .dmg
+            Installateur Windows de la caisse : le fichier « Installer-Caisse-Resto.exe ».
+            Les caisses déjà installées se mettent à jour toutes seules (Réglages › Mises à jour).
           files: sortie/*
-
-  mac:
-    needs: publier
-    runs-on: macos-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Numéro de version
-        shell: bash
-        run: |
-          echo "{\"build\": ${{ github.run_number }}, \"repo\": \"${{ github.repository }}\"}" > build/version.json
-          npm pkg set version=1.0.${{ github.run_number }}
-      - run: npm install --no-audit --no-fund
-      # un Mac après l'autre : fabriquer les deux disques en même temps bloque hdiutil chez GitHub
-      - run: npx electron-builder --mac dmg --arm64 --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - run: npx electron-builder --mac dmg --x64 --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          files: dist/*.dmg
