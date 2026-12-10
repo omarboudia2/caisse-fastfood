@@ -17,6 +17,10 @@ if(!files['index.html']){console.error('Version incomplète');process.exit(1)}
 const key=crypto.createPrivateKey(process.env.SIGNING_KEY);
 const spki=crypto.createPublicKey(key).export({type:'spki',format:'der'});
 const kid=crypto.createHash('sha256').update(spki).digest('hex').toUpperCase().slice(0,16).match(/.{4}/g).join('-');
+// Première validation : publier la clé publique (la caisse la retient). Ensuite, refuser toute autre clé.
+const pubFile='securite/cle.json';
+if(fs.existsSync(pubFile)){const k=JSON.parse(fs.readFileSync(pubFile,'utf8'));if(k.spki!==spki.toString('base64')){console.error('La clé SIGNING_KEY ne correspond pas à securite/cle.json : refusé. Les caisses refuseraient cette signature.');process.exit(1)}}
+else{fs.mkdirSync('securite',{recursive:true});fs.writeFileSync(pubFile,JSON.stringify({spki:spki.toString('base64'),kid,t:new Date().toISOString()},null,1)+'\n');console.log('Clé publique publiée : '+kid)}
 const msg=git('log','-1','--format=%s',commit).toString().trim();
 const payload=JSON.stringify({v:+v,commit,files,msg,kid,t:new Date().toISOString()});
 const sig=crypto.sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'}).toString('base64');
