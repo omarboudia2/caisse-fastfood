@@ -684,6 +684,7 @@ if(!S.cmtMig1){if(S.cmts)['Sans sauce','Sans pickles','Sans fromage'].forEach(c=
 if(!S.pinMig1){(S.team||[]).forEach(m=>{if(PINS1[m.n]&&m.pin==='0000')m.pin=PINS1[m.n]});S.pinMig1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* (réglage propre à l'autre restaurant retiré) */
 /* « PATRON » s'appelle maintenant « PARTENAIRE » (10 déc) */
+applyCarte();
 if(!S.partV){(S.team||[]).forEach(m=>{if(m&&m.n==='PATRON')m.n='PARTENAIRE'});S.partV=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche→samedi : planning, primes, paiements recalés sur la nouvelle semaine
   const ow=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getTime()};
@@ -795,8 +796,8 @@ function promos(){
 }
 function promoForm(orig){
   const p=orig?JSON.parse(JSON.stringify(orig)):{id:uid(),nom:'Happy hour',on:true,type:'pct',cible:'all',val:20,cadeau:'crz',seuil:2000,jours:[],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]};
-  const opts=`<option value="all">Toute la carte</option>${GROUPS.filter(g=>g.id!=='del').map(g=>`<option value="g:${g.id}">Groupe ${g.name}</option>`).join('')}${PRODUCTS.filter(x=>x.price).map(x=>`<option value="p:${x.id}">${x.name}</option>`).join('')}`;
-  const gifts=PRODUCTS.filter(x=>x.price).map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+  const opts=`<option value="all">Toute la carte</option>${GROUPS.filter(g=>g.id!=='del').map(g=>`<option value="g:${g.id}">Groupe ${g.name}</option>`).join('')}${PRODUCTS.filter(x=>x.price&&!x.hidden).map(x=>`<option value="p:${x.id}">${x.name}</option>`).join('')}`;
+  const gifts=PRODUCTS.filter(x=>x.price&&!x.hidden).map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
   const chip=(k,v,on,l)=>`<button class="chip ${on?'on':''}" data-${k}="${v}">${l}</button>`;
   const draw=()=>{modal(`<h3>${orig?'Modifier la promo':'Nouvelle promo'}</h3><div class="tke" style="grid-template-columns:1fr"><div class="fl">
     <label>Nom (s'affiche sur le ticket)<input id="pn" value="${esc(p.nom)}"></label>
@@ -834,6 +835,48 @@ const SAL_ED=[]; // le patron : un caissier fait les salaires, sauf le sien (val
 const salAcc=()=>isOwner()||SAL_ED.includes(String(me()||'').toLowerCase());
 const salMine=n=>!isOwner()&&(String(n||'').toLowerCase()===String(me()||'').toLowerCase()||(S.team||[]).some(m=>m.role==='owner'&&String(m.n).toLowerCase()===String(n||'').toLowerCase()));
 function audit(type,detail){S.events.push({t:Date.now(),type,detail,v:meFull()||'—',shift:S.me&&S.me.shift});save()}
+/* ---------- Produits et prix : le partenaire ajoute, supprime et change les prix (10 déc) ---------- */
+var BASEP;function baseP(){if(!BASEP){BASEP={};PRODUCTS.forEach(p=>{if(!p.u)BASEP[p.id]={name:p.name,price:p.price}})}return BASEP}
+const PGROUPS=()=>GROUPS.filter(g=>g.id!=='del').concat([{id:'sup',name:'SUPPLÉMENTS'}]);
+function applyCarte(){
+  baseP();const c=S.carte||{};const add=c.add||[],hide=c.hide||[],pr=c.price||{};
+  for(let i=PRODUCTS.length-1;i>=0;i--){const p=PRODUCTS[i];if(p.u&&!add.some(a=>a.id===p.id))PRODUCTS.splice(i,1)}
+  add.forEach(a=>{let p=PRODUCTS.find(x=>x.id===a.id);if(!p){p=P(a.id,a.g,a.name,a.price,a.kitchen!==false);p.u=1;PRODUCTS.push(p)}Object.assign(p,{g:a.g,name:a.name,price:a.price,kitchen:a.kitchen!==false})});
+  PRODUCTS.forEach(p=>{const bp=baseP()[p.id];if(bp)p.price=pr[p.id]!=null?pr[p.id]:bp.price;p.hidden=hide.includes(p.id)});
+}
+function carteSave(msg){S.carte=S.carte||{};save();applyCarte();if(cur)render();if(msg)toast(msg)}
+function produits(g0){
+  if(!isOwner())return toast('Réservé aux propriétaires');
+  const gs=PGROUPS();let G=g0&&gs.some(g=>g.id===g0)?g0:gs[0].id;
+  const draw=()=>{const C=S.carte=S.carte||{};C.add=C.add||[];C.hide=C.hide||[];C.price=C.price||{};
+    const ps=PRODUCTS.filter(p=>p.g===G);
+    modal(`<h3>Produits et prix</h3><p class="hint">Change un prix puis touche ailleurs : il est enregistré tout de suite. « Retirer » enlève le produit de la caisse (tu peux le remettre).</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0 10px">${gs.map(g=>`<button class="chip ${g.id===G?'on':''}" data-pg="${g.id}" style="padding:0 12px">${esc(g.name)}</button>`).join('')}</div>
+    <div style="display:grid;gap:6px">${ps.map(p=>`<div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;${p.hidden?'opacity:.5':''}">
+      <span><b>${esc(p.name)}</b>${p.u?' <span class="hint" style="margin:0">· ajouté par toi</span>':''}${p.hidden?' <span class="hint" style="margin:0">· retiré de la caisse</span>':''}</span>
+      <label style="display:flex;align-items:center;gap:4px"><input data-pp="${p.id}" inputmode="numeric" value="${p.price}" style="width:90px;text-align:right"> DA</label>
+      ${p.u?`<button class="rmb" data-pdel="${p.id}">Supprimer</button>`:p.hidden?`<button data-pshow="${p.id}">Remettre</button>`:`<button class="rmb" data-phide="${p.id}">Retirer</button>`}</div>`).join('')||'<p class="hint">Aucun produit dans ce groupe.</p>'}</div>
+    <h4 style="margin:14px 0 6px">Ajouter un produit</h4>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><input id="npn" placeholder="Nom du produit" maxlength="30" style="flex:1;min-width:180px"><select id="npg" style="font:inherit;font-size:15px;padding:9px;border:2px solid var(--ink);border-radius:10px">${gs.map(g=>`<option value="${g.id}" ${g.id===G?'selected':''}>${esc(g.name)}</option>`).join('')}</select><input id="npp" inputmode="numeric" placeholder="Prix DA" style="width:110px"><label style="display:flex;align-items:center;gap:6px;font-weight:700"><input type="checkbox" id="npk" ${G==='dri'?'':'checked'} style="width:22px;height:22px"> Ticket cuisine</label><button data-padd style="padding:0 16px">Ajouter</button></div>
+    <p class="hint" id="nperr" style="color:#c00"></p>
+    <div class="foot"><button data-x>Fermer</button></div>`,{
+      pg:b=>{G=b.dataset.pg;draw()},
+      phide:b=>{const id=b.dataset.phide,p=prod(id);if(b.dataset.cf!=='1'){b.dataset.cf='1';b.textContent='Sûr ? Retirer';b.style.background='#c00';b.style.color='#fff';return}
+        if(!C.hide.includes(id))C.hide.push(id);audit('carte',`${p.name} retiré de la caisse`);carteSave(p.name+' retiré');draw()},
+      pshow:b=>{const id=b.dataset.pshow,p=prod(id);C.hide=C.hide.filter(x=>x!==id);audit('carte',`${p.name} remis en caisse`);carteSave(p.name+' remis');draw()},
+      pdel:b=>{const id=b.dataset.pdel,p=prod(id);if(b.dataset.cf!=='1'){b.dataset.cf='1';b.textContent='Sûr ? Supprimer';b.style.background='#c00';b.style.color='#fff';return}
+        C.add=C.add.filter(a=>a.id!==id);C.hide=C.hide.filter(x=>x!==id);audit('carte',`${p.name} supprimé`);carteSave(p.name+' supprimé');draw()},
+      padd:()=>{const n=$('npn').value.trim().toUpperCase(),g=$('npg').value,v=$('npp').value.trim(),err=t=>{$('nperr').textContent=t};
+        if(!n)return err('Écris le nom du produit.');if(PRODUCTS.some(p=>p.name===n&&!p.hidden))return err('Ce produit existe déjà.');
+        if(!/^\d{1,6}$/.test(v))return err('Écris le prix en DA (chiffres seulement).');
+        const a={id:'u_'+Date.now().toString(36),g,name:n,price:+v,kitchen:$('npk').checked};C.add.push(a);audit('carte',`${n} ajouté (${fmt(+v)} DA)`);carteSave(n+' ajouté');G=g;draw()}},'wide');
+    document.querySelectorAll('#mod [data-pp]').forEach(i=>i.onchange=()=>{const id=i.dataset.pp,p=prod(id),v=i.value.trim();
+      if(!/^\d{1,6}$/.test(v)){i.value=p.price;return toast('Prix en chiffres seulement')}
+      const nv=+v;if(nv===p.price)return;const old=p.price;
+      if(p.u){const a=C.add.find(x=>x.id===id);if(a)a.price=nv}else{if(baseP()[id]&&baseP()[id].price===nv)delete C.price[id];else C.price[id]=nv}
+      audit('carte',`Prix ${p.name} : ${fmt(old)} → ${fmt(nv)} DA`);carteSave('Prix de '+p.name+' : '+fmt(nv)+' DA')});
+  };draw();
+}
 let teamShow=new Set();
 function team(){
   const own=isOwner();
@@ -1047,7 +1090,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1088,7 +1131,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button>':''}</div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -1103,10 +1146,10 @@ function render(){
     arts=(cz?`<button class="zc" data-zq="1">${esc(cn)}<span>ZONE ${esc(cz.zone.toUpperCase())} · ${fmt(cz.amt)} DA</span><small>comme la dernière fois</small></button>`:'')
      +ZONES.map(([z,c,list])=>`<button class="${c} zbig" data-zm="${z}">ZONE ${z.toUpperCase()}<small>${fmt(list[0])} à ${fmt(list.at(-1))} DA</small></button>`).join('')
      +`<button class="zf" data-free>LIVRAISON OFFERTE<span>0 DA</span></button>`;
-  }else{const seen=new Set();arts=PRODUCTS.filter(p=>p.g===G).map(p=>{const f=famOf(p.id);
-    if(f){if(seen.has(f.id))return '';seen.add(f.id);const all=f.v.every(x=>S.out[x[0]]);return `<button data-f="${f.id}" class="${all?'out':''}">${f.name}${all?'<span>ÉPUISÉ</span>':`<small>${f.v.length>3||f.v.map(x=>x[1]).join(' · ').length>18?f.v.length+' goûts':f.v.map(x=>x[1]).join(' · ')}</small>`}</button>`}
+  }else{const seen=new Set();arts=PRODUCTS.filter(p=>p.g===G&&!p.hidden).map(p=>{const f=famOf(p.id);
+    if(f){if(seen.has(f.id))return '';seen.add(f.id);const all=f.v.filter(x=>!(prod(x[0])||{}).hidden).every(x=>S.out[x[0]]);return `<button data-f="${f.id}" class="${all?'out':''}">${f.name}${all?'<span>ÉPUISÉ</span>':`<small>${f.v.length>3||f.v.map(x=>x[1]).join(' · ').length>18?f.v.length+' goûts':f.v.map(x=>x[1]).join(' · ')}</small>`}</button>`}
     return `<button data-p="${p.id}" class="${S.out[p.id]?'out':''}">${p.name}${S.out[p.id]?'<span>ÉPUISÉ</span>':''}</button>`}).join('')}
-  {const pi=supParent(sel);if(pi!=null&&G!=='del'){const pl=cur.lines[pi];arts=`<div class="supb"><b>Suppl. ${esc(pl.name)}</b>${PRODUCTS.filter(p=>p.g==='sup'||p.id==='dip').map(p=>`<button data-sup="${p.id}" class="${S.out[p.id]?'out':''}">+ ${p.name}${S.out[p.id]?'<span>ÉPUISÉ</span>':''}</button>`).join('')}</div>`+arts}}
+  {const pi=supParent(sel);if(pi!=null&&G!=='del'){const pl=cur.lines[pi];arts=`<div class="supb"><b>Suppl. ${esc(pl.name)}</b>${PRODUCTS.filter(p=>(p.g==='sup'||p.id==='dip')&&!p.hidden).map(p=>`<button data-sup="${p.id}" class="${S.out[p.id]?'out':''}">+ ${p.name}${S.out[p.id]?'<span>ÉPUISÉ</span>':''}</button>`).join('')}</div>`+arts}}
   $('arts').innerHTML=arts;
   $('chs').innerHTML=Object.entries(CH).map(([k,n])=>`<button data-ch="${k}" class="${cur.ch===k?'on':''}">${n}</button>`).join('')+(cur.ch==='RECUP'?`<button class="tel" data-nom>${cur.note.client?'Client : '+esc(cur.note.client):'Nom du client'}${cur.note.tel?' · '+esc(fmtTel(cur.note.tel)):''}</button>`:`<button class="tel ${cur.note.tel?'hw':''} ${blkOf(cur.note.tel)?'isblk':''}" data-tel>${cur.note.tel?(blkOf(cur.note.tel)?'LISTE NOIRE · ':'')+esc(fmtTel(cur.note.tel)):'Tél. client'}</button>${cur.note.tel?'<button class="wa" data-wa>WhatsApp</button>':''}`);
   const o=cur,t=totals(o);
@@ -1214,7 +1257,7 @@ function setCh(ch){
 let lpT=null,lpDone=false;
 $('arts').onpointerdown=e=>{const b=e.target.closest('[data-p],[data-f],[data-sup]');lpDone=false;if(!b)return;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;b.dataset.f?varModal(b.dataset.f,1,true):toggleOut(b.dataset.p||b.dataset.sup)},650)};
 function addProduct(id,q){const p=prod(id);if(S.out[id])return toast(p.name+' est épuisé.');if(!p.price)return numModal(p.name,'Prix de vente',0,v=>addLine(p,q,v));addLine(p,q,priceFor(cur,p))}
-function varModal(fid,q,outMode){const f=FAM.find(x=>x.id===fid);
+function varModal(fid,q,outMode){const f0=FAM.find(x=>x.id===fid),f=Object.assign({},f0,{v:f0.v.filter(x=>!(prod(x[0])||{}).hidden)});
   if(f.v.length===1&&!outMode)setTimeout(()=>{const b=document.querySelector('#mod [data-var]');if(b)b.click()},0);
   const draw=()=>modal(`<h3>${outMode?'Épuisé : ':''}${f.name}</h3>${outMode?'<p class="hint">Touche le format épuisé (ou à remettre en vente).</p>':''}<div class="vgr ${f.v.some(x=>x[1].length>6)?'lg':''}">${f.v.map(([id,l])=>`<button data-var="${id}" class="${S.out[id]?'out':''}">${l}${outMode&&S.out[id]?'<small>épuisé</small>':''}</button>`).join('')}</div>
    <div class="foot"><button data-x>${outMode?'OK':'Annuler'}</button></div>`,{var:b=>{const id=b.dataset.var;if(outMode){toggleOut(id);if(f.sz&&!!S.out[id]!==!!S.out[id+'3'])toggleOut(id+'3');return draw()}
@@ -1226,8 +1269,8 @@ function varModal(fid,q,outMode){const f=FAM.find(x=>x.id===fid);
 $('arts').oncontextmenu=e=>e.preventDefault();
 /* le patron 10 déc : à l'ouverture, « Il manque quelque chose aujourd'hui ? » → épuisés avant la 1re commande */
 function outAsk(next){if(window.__noNews&&!window.__outAsk)return next();MST=[];
-  const L=[];GROUPS.filter(g=>g.id!=='del').forEach(g=>{const seen=new Set();PRODUCTS.filter(p=>p.g===g.id).forEach(p=>{const f=famOf(p.id);if(f&&f.sz&&p.id.endsWith('3')&&PRODUCTS.some(q=>q.id===p.id.slice(0,-1)))return;if(seen.has(p.id))return;seen.add(p.id);L.push({g:g.name,id:p.id,nm:p.name.replace(/ 24CL$/,''),sz:!!(f&&f.sz)})})});
-  [['sup','SUPPLÉMENTS']].forEach(([gid,gn])=>PRODUCTS.filter(p=>p.g===gid).forEach(p=>L.push({g:gn,id:p.id,nm:p.name,sz:false})));
+  const L=[];GROUPS.filter(g=>g.id!=='del').forEach(g=>{const seen=new Set();PRODUCTS.filter(p=>p.g===g.id&&!p.hidden).forEach(p=>{const f=famOf(p.id);if(f&&f.sz&&p.id.endsWith('3')&&PRODUCTS.some(q=>q.id===p.id.slice(0,-1)))return;if(seen.has(p.id))return;seen.add(p.id);L.push({g:g.name,id:p.id,nm:p.name.replace(/ 24CL$/,''),sz:!!(f&&f.sz)})})});
+  [['sup','SUPPLÉMENTS']].forEach(([gid,gn])=>PRODUCTS.filter(p=>p.g===gid&&!p.hidden).forEach(p=>L.push({g:gn,id:p.id,nm:p.name,sz:false})));
   const draw=()=>{const gs=[...new Set(L.map(x=>x.g))];modal(`<h3>Il manque quelque chose aujourd'hui ?</h3><p class="hint" style="margin:0 0 8px">Touche ce qui manque : ce sera « épuisé » tout de suite. Retouche pour annuler.</p>
    <div class="oask">${gs.map(g=>`<b>${esc(g)}</b><div>${L.filter(x=>x.g===g).map(x=>`<button data-oa="${x.id}" class="${S.out[x.id]?'out':''}">${esc(x.nm)}</button>`).join('')}</div>`).join('')}</div>
    <div class="foot"><button class="btn-ok" data-ok style="min-width:220px">${Object.keys(S.out).length?'Valider':'Rien ne manque'}</button></div>`,{
@@ -1915,8 +1958,8 @@ $('bOpt').onclick=()=>{
    ${admin?`<button data-go="valid"><b>Clôtures</b><span>Écarts de caisse à valider (${pend})</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="bk"><b>Sauvegardes</b><span>Copies sur le PC et GitHub, restaurer</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="upd"><b>Mises à jour</b><span>Version de la caisse, clé GitHub</span><span></span></button>`:''}
-   ${!owner&&salAcc()?`<button data-go="sal"><b>Pointage & salaires</b><span>Heures, salaires, acomptes, reste à payer</span><span></span></button>`:''}${owner?`<button data-go="sum"><b>Résumé du jour</b><span>Chiffre, tickets, top produits, à envoyer sur WhatsApp</span><span></span></button><button data-go="sal"><b>Pointage & salaires</b><span>Heures, codes, salaires, acomptes, reste à payer</span><span></span></button><button data-go="ntf"><b>Notifications téléphone</b><span>Problèmes envoyés sur ton téléphone</span><span></span></button><button data-go="rem"><b>Remarques équipe</b><span>Claquettes, t-shirt… et retenues (${(S.rem||[]).length})</span><span></span></button><button data-go="his"><b>Historique</b><span>Qui a fait quoi, et quand</span><span></span></button><button data-go="team"><b>Caisses et codes</b><span>Voir les codes, ajouter ou supprimer une caisse</span><span></span></button><button data-go="reset"><b>Remise à zéro</b><span>Effacer ventes, clôtures, historique… ou un ticket</span><span></span></button>`:''}
-   </div><div class="foot"><button data-x>Fermer</button></div>`,{go:b=>({px:pointX,bk:bkOpt,upd:updOpt,scr:screenOpt,prn:printersOpt,nts:notesOpt,zon:zonesOpt,close:closing,hist,yas,valid,reset,tk:tkEditor,pr:promos,his:history,team,crew:()=>crewModal(shift(),null),staff:staffModal,evt:evtModal,sum:()=>summary(today()),rem:remList,sal:salaires,plan:()=>{plW=null;planning()},dep:departs,rec:()=>ownRecap(null,true),ntf:ntfyOpt,news:newsList,blk:blkList})[b.dataset.go]()});
+   ${!owner&&salAcc()?`<button data-go="sal"><b>Pointage & salaires</b><span>Heures, salaires, acomptes, reste à payer</span><span></span></button>`:''}${owner?`<button data-go="sum"><b>Résumé du jour</b><span>Chiffre, tickets, top produits, à envoyer sur WhatsApp</span><span></span></button><button data-go="sal"><b>Pointage & salaires</b><span>Heures, codes, salaires, acomptes, reste à payer</span><span></span></button><button data-go="ntf"><b>Notifications téléphone</b><span>Problèmes envoyés sur ton téléphone</span><span></span></button><button data-go="rem"><b>Remarques équipe</b><span>Claquettes, t-shirt… et retenues (${(S.rem||[]).length})</span><span></span></button><button data-go="his"><b>Historique</b><span>Qui a fait quoi, et quand</span><span></span></button><button data-go="team"><b>Caisses et codes</b><span>Voir les codes, ajouter ou supprimer une caisse</span><span></span></button><button data-go="prods"><b>Produits et prix</b><span>Ajouter, supprimer un produit, changer un prix</span><span></span></button><button data-go="reset"><b>Remise à zéro</b><span>Effacer ventes, clôtures, historique… ou un ticket</span><span></span></button>`:''}
+   </div><div class="foot"><button data-x>Fermer</button></div>`,{go:b=>({px:pointX,bk:bkOpt,upd:updOpt,scr:screenOpt,prn:printersOpt,nts:notesOpt,zon:zonesOpt,close:closing,hist,yas,valid,reset,tk:tkEditor,pr:promos,his:history,team,prods:()=>produits(),crew:()=>crewModal(shift(),null),staff:staffModal,evt:evtModal,sum:()=>summary(today()),rem:remList,sal:salaires,plan:()=>{plW=null;planning()},dep:departs,rec:()=>ownRecap(null,true),ntf:ntfyOpt,news:newsList,blk:blkList})[b.dataset.go]()});
 };
 let histDay=null,histNo='';
 const HDAYS=14;
@@ -2006,7 +2049,7 @@ function askManager(go){
   draw();
 }
 function yas(){
-  modal(`<h3>Prix Yassir</h3><p class="hint">Laisse vide pour garder le prix de la carte.</p><div class="list">${PRODUCTS.filter(p=>p.price).map(p=>`<label class="stp"><span style="flex:1">${p.name} <span class="hint">(carte ${fmt(p.price)})</span></span><input style="width:110px" inputmode="numeric" data-y="${p.id}" value="${S.yassir[p.id]??''}"></label>`).join('')}</div>
+  modal(`<h3>Prix Yassir</h3><p class="hint">Laisse vide pour garder le prix de la carte.</p><div class="list">${PRODUCTS.filter(p=>p.price&&!p.hidden).map(p=>`<label class="stp"><span style="flex:1">${p.name} <span class="hint">(carte ${fmt(p.price)})</span></span><input style="width:110px" inputmode="numeric" data-y="${p.id}" value="${S.yassir[p.id]??''}"></label>`).join('')}</div>
   <div class="foot"><button data-x>Fermer</button><button class="btn-ok" data-ok>Enregistrer</button></div>`,{ok:()=>{
     const ch=[];document.querySelectorAll('[data-y]').forEach(i=>{const v=parseInt(i.value)>0?parseInt(i.value):undefined,o=S.yassir[i.dataset.y];if(v!==o)ch.push(`${prod(i.dataset.y).name} : ${o??'carte'} → ${v??'carte'}`);if(v)S.yassir[i.dataset.y]=v;else delete S.yassir[i.dataset.y]});if(ch.length)audit('prix Yassir',ch.join(' ; '));save();close();if(cur.ch==='YASSIR')setCh('YASSIR');else render();toast('Prix Yassir enregistrés')}});
 }
