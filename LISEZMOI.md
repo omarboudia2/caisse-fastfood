@@ -32,9 +32,11 @@ Demande à Claude : « Fabrique l'installateur Windows avec le dossier logiciel 
 - `npm install` dans `logiciel/` (electron + electron-builder) ;
 - `npx electron-builder --win dir`, puis `makensis installer.nsi` (ou electron-builder en nsis).
 
-## 4. Facultatif : mises à jour à distance, sauvegardes, notifications
-- **Mises à jour automatiques** : crée un dépôt GitHub **privé**, et mets son nom dans `logiciel/main.js` (`VOTRE-COMPTE/VOTRE-DEPOT-CAISSE`). Colle ensuite une clé GitHub (fine-grained, lecture seule) dans Réglages › Mises à jour.
-- **Sauvegardes en ligne** : crée un 2e dépôt privé (`VOTRE-COMPTE/VOTRE-DEPOT-SAUVEGARDES`). Colle une clé (Contents en lecture/écriture sur ce dépôt seulement) dans Réglages › Sauvegardes.
+## 4. Mises à jour, sauvegardes, notifications (déjà branchées)
+- **Installateur** : à chaque changement envoyé sur ce dépôt, GitHub fabrique `Installer-Caisse-Resto.exe` dans **Releases**.
+- **Mises à jour automatiques** : le logiciel lit le dossier `web/` de ce dépôt (`omarboudia2/caisse-fastfood`). Dans Réglages › Mises à jour, colle une clé GitHub (fine-grained, **Contents : lecture** sur ce dépôt).
+- **Sauvegardes en ligne** : dépôt privé `omarboudia2/caisse-sauvegarde`. Dans Réglages › Sauvegardes, colle une clé (**Contents : lecture et écriture** sur ce dépôt).
+- Une seule clé peut servir aux deux : Contents en lecture et écriture sur les deux dépôts.
 - **Notifications téléphone** : installe l'appli ntfy et choisis un nom de canal long et secret. Mets-le dans Réglages › Notifications téléphone, puis active-les.
 
 Les clés ne se mettent **jamais** dans le code ni dans un message : seulement dans les Réglages du logiciel installé.
