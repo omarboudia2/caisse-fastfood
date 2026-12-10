@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='7';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='8';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -111,6 +111,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:#fff;border:
 .ln.lsup{padding-left:22px;font-size:.92em}.ln.lsup .q{opacity:.7}.kl.ksup{padding-left:18px}
 body.test::after{content:'Mode test · rien n\'est compté';position:fixed;right:10px;bottom:4px;z-index:9999;background:transparent;color:#ff6e00;font-weight:800;font-size:12px;letter-spacing:.03em;pointer-events:none}
 body.test #bTest{color:#ff6e00;font-weight:800}
+#bCan,#bCan2,[data-vg="can"]{display:none!important}/* touche Canette enlevée (le partenaire 10 déc) */
 #login footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.lgb{display:flex;gap:10px;align-items:center}#bUpd{min-height:40px!important;padding:0 16px!important;font-size:14px;font-weight:800;position:relative}#bUpd i{position:absolute;top:-9px;right:-9px;background:#e1251b;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;padding:2px 7px}#bUpd i.hide{display:none}.vrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft)}.vrow .vt{flex:1;min-width:0}.vrow .vt b{display:block}.vrow .vt span{font-size:12.5px;color:var(--mut)}.vrow button{min-height:46px;padding:0 14px;flex:none}.umode{display:grid;grid-template-columns:1fr 1fr;gap:8px}.umode button{min-height:64px;text-align:left;padding:8px 14px}.umode button span{display:block;font-size:12px;font-weight:500;opacity:.8}.umode button.on{background:var(--acc,#ff6e00);color:#111}#bTest{background:none!important;border:none!important;box-shadow:none!important;min-height:auto!important;padding:4px 0!important;font-size:13px;font-weight:600;color:var(--mut);text-decoration:underline}
 .kuq{display:flex;gap:6px;align-items:center;overflow-x:auto;max-width:48%;flex:none}.kuq.hide{display:none}
 .kuq b.rush{background:var(--red);color:#fff;padding:6px 10px;border-radius:8px;font-weight:900;letter-spacing:.06em;animation:rp 1.2s infinite}
@@ -1040,7 +1041,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='7',WEBT='10/12 à 21h22'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='8',WEBT='10/12 à 21h26'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
