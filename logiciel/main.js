@@ -19,12 +19,19 @@ function httpsGet(url,headers){return new Promise((res,rej)=>{const https=requir
   rq.on('timeout',()=>rq.destroy(new Error('pas de réponse de GitHub (internet ?)')));rq.on('error',rej)})}
 async function netGet(url,headers){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),25000);
   try{const r=await net.fetch(url,{headers,signal:ac.signal});return{status:r.status,body:Buffer.from(await r.arrayBuffer())}}finally{clearTimeout(t)}}
-async function gh(p,raw){const c=readCfg();if(!c.token)throw new Error('pas de clé');
+// Le dépôt des mises à jour est public : pas besoin de clé (une clé reste possible). La sécurité vient des signatures.
+async function gh(p,raw){const c=readCfg();
   const url=(process.env.INTIK_GH_API||'https://api.github.com')+'/repos/'+REPO+'/'+p;
-  const headers={Authorization:'Bearer '+c.token,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','User-Agent':'intik-caisse','X-GitHub-Api-Version':'2022-11-28'};
+  const headers={...(c.token?{Authorization:'Bearer '+c.token}:{}),Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','User-Agent':'intik-caisse','X-GitHub-Api-Version':'2022-11-28'};
   let r;try{r=await httpsGet(url,headers)}catch(e1){try{r=await netGet(url,headers)}catch(e2){throw new Error(e1.message)}}
-  if(r.status<200||r.status>=300)throw new Error(r.status===401?'clé refusée':r.status===404?'dépôt introuvable ou clé sans accès':'GitHub '+r.status);
+  if(r.status<200||r.status>=300)throw new Error(r.status===401?'clé refusée':r.status===404?'introuvable sur GitHub':r.status===403||r.status===429?'GitHub occupé, nouvel essai plus tard':'GitHub '+r.status);
   return raw?r.body:JSON.parse(r.body.toString('utf8'))}
+// Fichier brut à un commit donné : raw.githubusercontent.com (sans clé, sans limite), ou l'API avec la clé si elle existe
+async function fetchRaw(ref,p){const c=readCfg();if(c.token)return gh('contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref='+ref,true);
+  const url=(process.env.INTIK_RAW||'https://raw.githubusercontent.com')+'/'+REPO+'/'+ref+'/'+p.split('/').map(encodeURIComponent).join('/');
+  const headers={'User-Agent':'intik-caisse','Cache-Control':'no-cache'};
+  let r;try{r=await httpsGet(url,headers)}catch(e1){try{r=await netGet(url,headers)}catch(e2){throw new Error(e1.message)}}
+  if(r.status!==200)throw new Error(r.status===404?'introuvable sur GitHub':'GitHub '+r.status);return r.body}
 let checking=null;
 const updMode=()=>readCfg().updMode==='manuel'?'manuel':'auto';
 const crypto=require('crypto'),os=require('os');
@@ -33,10 +40,10 @@ const crypto=require('crypto'),os=require('os');
 const CAISSE_ID=(()=>{try{return String(os.hostname()||'caisse').replace(/[^A-Za-z0-9_-]/g,'-').slice(0,40)||'caisse'}catch(_){return'caisse'}})();
 const kidOf=spkiB64=>{const h=crypto.createHash('sha256').update(Buffer.from(spkiB64,'base64')).digest('hex').toUpperCase().slice(0,16);return h.match(/.{4}/g).join('-')};
 async function pinKey(){const c=readCfg();if(c.pubKey)return c;
-  let k;try{k=JSON.parse((await gh('contents/securite/cle.json?ref='+BRANCH,true)).toString('utf8'))}catch(_){return c}
+  let k;try{k=JSON.parse((await fetchRaw(BRANCH,'securite/cle.json')).toString('utf8'))}catch(_){return c}
   if(!k||!k.spki)return c;crypto.createPublicKey({key:Buffer.from(k.spki,'base64'),format:'der',type:'spki'});
   c.pubKey=k.spki;c.kid=kidOf(k.spki);c.pinnedAt=Date.now();writeCfg(c);return c}
-async function getSig(v){try{return JSON.parse((await gh('contents/signatures/'+(+v)+'.json?ref='+BRANCH,true)).toString('utf8'))}catch(_){return null}}
+async function getSig(v){try{return JSON.parse((await fetchRaw(BRANCH,'signatures/'+(+v)+'.json')).toString('utf8'))}catch(_){return null}}
 function checkSig(sig,v){const c=readCfg();if(!c.pubKey)return null;
   if(!sig||!sig.payload||!sig.sig)throw new Error('version '+v+' pas encore validée (signature) depuis ton PC');
   const ok=crypto.verify('sha256',Buffer.from(sig.payload,'utf8'),{key:crypto.createPublicKey({key:Buffer.from(c.pubKey,'base64'),format:'der',type:'spki'}),dsaEncoding:'ieee-p1363'},Buffer.from(sig.sig,'base64'));
@@ -45,16 +52,16 @@ function checkSig(sig,v){const c=readCfg();if(!c.pubKey)return null;
 const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
 function listFiles(dir,base=''){let out=[];for(const n of fs.readdirSync(dir)){const p=path.join(dir,n),r=base?base+'/'+n:n;if(fs.statSync(p).isDirectory())out=out.concat(listFiles(p,r));else out.push(r)}return out}
 // Télécharge le dossier web/ tel qu'il était à ce commit (ou main), vérifie la signature, puis le met à la place de la version en cours
-async function download(ref,want){const c=await pinKey();const sig=c.pubKey?await getSig(want):null;const P=c.pubKey?checkSig(sig,want):null;
-  const tree=await gh('git/trees/'+ref+'?recursive=1');
-  const files=tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'));
-  const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
-  for(const f of files){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
-    fs.writeFileSync(out,await gh('contents/'+f.path.split('/').map(encodeURIComponent).join('/')+'?ref='+ref,true))}
-  if(!fs.existsSync(path.join(stage,'index.html'))||(want&&webVer(stage)!==want))throw new Error('téléchargement incomplet');
-  if(P){const got=listFiles(stage).sort(),exp=Object.keys(P.files||{}).sort();
-    if(got.join('|')!==exp.join('|')){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichiers différents de la version signée : refusée')}
-    for(const f of got)if(sha256(fs.readFileSync(path.join(stage,f)))!==P.files[f]){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichier modifié ('+f+') : version refusée')}}
+async function download(ref,want){const c=await pinKey();const stage=path.join(UD(),'web-staging');fs.rmSync(stage,{recursive:true,force:true});
+  if(c.pubKey){// Version signée : on prend exactement les fichiers signés, au commit signé, et on vérifie chacun
+    const P=checkSig(await getSig(want),want);if(!/^[0-9a-f]{40}$/.test(String(P.commit)))throw new Error('signature sans commit : refusée');
+    for(const f of Object.keys(P.files||{})){if(f.includes('..')||f.startsWith('/'))throw new Error('nom de fichier refusé');
+      const buf=await fetchRaw(P.commit,'web/'+f);if(sha256(buf)!==P.files[f]){fs.rmSync(stage,{recursive:true,force:true});throw new Error('fichier modifié ('+f+') : version refusée')}
+      const out=path.join(stage,f);fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,buf)}}
+  else{const tree=await gh('git/trees/'+ref+'?recursive=1');
+    for(const f of tree.tree.filter(t=>t.type==='blob'&&t.path.startsWith('web/'))){const out=path.join(stage,f.path.slice(4));fs.mkdirSync(path.dirname(out),{recursive:true});
+      fs.writeFileSync(out,await fetchRaw(ref,f.path))}}
+  if(!fs.existsSync(path.join(stage,'index.html'))||(want&&webVer(stage)!==want)){fs.rmSync(stage,{recursive:true,force:true});throw new Error('téléchargement incomplet')}
   fs.rmSync(UPD(),{recursive:true,force:true});fs.renameSync(stage,UPD());return webVer(UPD())}
 // ---------- État de la caisse et commandes à distance (dépôt des sauvegardes) ----------
 let lastReport=0;
@@ -81,9 +88,8 @@ async function remoteCmd(){const c=readCfg();if(!c.bkToken)return;let k;
   else if(k.action==='mode'){const c2=readCfg();c2.updMode=k.mode==='manuel'?'manuel':'auto';if(c2.updMode==='auto')c2.pin=false;writeCfg(c2);await done('mode '+c2.updMode)}
   else await done('commande inconnue')}
 function checkUpdate(){if(checking)return checking;updState={...updState,status:'Vérification…'};const guard=setTimeout(()=>{checking=null},120000);checking=(async()=>{
-  try{if(!readCfg().token){updState={status:'Pas de clé GitHub',ready:false};return updState}
-    const c=await pinKey();
-    const remote=+JSON.parse((await gh('contents/web/version.json?ref='+BRANCH,true)).toString('utf8')).web||0;
+  try{const c=await pinKey();
+    const remote=+JSON.parse((await fetchRaw(BRANCH,'web/version.json')).toString('utf8')).web||0;
     const cur=webVer(SRC),have=updState.ready?Math.max(cur,webVer(UPD())):cur;
     if(remote<=have){updState={status:'À jour (version '+cur+')',ready:updState.ready,remote,avail:0}}
     else if(c.pubKey&&!(await getSig(remote))){updState={status:'Version '+remote+' en attente de ta validation (signature depuis le PC)',ready:updState.ready,remote,avail:0,unsigned:remote}}
@@ -97,11 +103,15 @@ function checkUpdate(){if(checking)return checking;updState={...updState,status:
   finally{clearTimeout(guard);checking=null;try{await remoteCmd()}catch(_){}report()}})();return checking}
 ipcMain.handle('intik-upd-mode',(e,m)=>{const c=readCfg();c.updMode=m==='manuel'?'manuel':'auto';if(c.updMode==='auto')c.pin=false;writeCfg(c);return checkUpdate()});
 // Liste des versions publiées (les 20 dernières), avec la date, la phrase du commit et si elle est signée
-ipcMain.handle('intik-upd-list',async()=>{try{const c=readCfg();const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
-    let signed=new Set();if(c.pubKey){try{(await gh('contents/signatures?ref='+BRANCH)).forEach(f=>{const m=/^(\d+)\.json$/.exec(f.name);if(m)signed.add(+m[1])})}catch(_){}}
-    for(const x of cs){let v=0;try{v=+JSON.parse((await gh('contents/web/version.json?ref='+x.sha,true)).toString('utf8')).web||0}catch(_){}
-      if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:x.sha,signed:c.pubKey?signed.has(v):null,t:Date.parse(x.commit&&x.commit.committer&&x.commit.committer.date||'')||0,msg:String(x.commit&&x.commit.message||'').split('\n')[0]})}
-    return{ok:true,list:out,secure:!!c.pubKey}}catch(err){return{ok:false,error:String(err&&err.message||err)}}});
+ipcMain.handle('intik-upd-list',async()=>{try{const c=readCfg();
+    if(c.pubKey){const l=await gh('contents/signatures?ref='+BRANCH);const out=[];
+      for(const f of l.filter(f=>/^\d+\.json$/.test(f.name)).sort((a,b)=>parseInt(b.name)-parseInt(a.name)).slice(0,20)){
+        try{const P=checkSig(JSON.parse((await fetchRaw(BRANCH,'signatures/'+f.name)).toString('utf8')),parseInt(f.name));out.push({v:+P.v,sha:P.commit,signed:true,t:Date.parse(P.t)||0,msg:P.msg||''})}catch(_){}}
+      return{ok:true,list:out,secure:true}}
+    const cs=await gh('commits?path=web/version.json&sha='+BRANCH+'&per_page=20');const out=[],seen=new Set();
+    for(const x of cs){let v=0;try{v=+JSON.parse((await fetchRaw(x.sha,'web/version.json')).toString('utf8')).web||0}catch(_){}
+      if(!v||seen.has(v))continue;seen.add(v);out.push({v,sha:x.sha,signed:null,t:Date.parse(x.commit&&x.commit.committer&&x.commit.committer.date||'')||0,msg:String(x.commit&&x.commit.message||'').split('\n')[0]})}
+    return{ok:true,list:out,secure:false}}catch(err){return{ok:false,error:String(err&&err.message||err)}}});
 // Installer une version choisie : une ancienne version passe la caisse en mode manuel (sinon elle serait remplacée tout de suite)
 ipcMain.handle('intik-upd-install',async(e,{sha,v,latest})=>{try{if(!/^[0-9a-f]{7,40}$/.test(String(sha)))throw new Error('version inconnue');
     const got=await download(sha,+v);const c=readCfg();c.pin=got<+latest;if(c.pin)c.updMode='manuel';writeCfg(c);

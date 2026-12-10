@@ -1,0 +1,25 @@
+// Valide (signe) une version de la caisse. Lancé seulement par le bouton « Valider une version » (GitHub Actions).
+// La clé privée est dans le secret SIGNING_KEY ; elle n'est jamais écrite dans le dépôt.
+const crypto=require('crypto'),fs=require('fs'),{execFileSync}=require('child_process');
+const v=String(process.env.VERSION||'').trim();
+if(!/^\d{1,6}$/.test(v)){console.error('Numéro de version invalide : '+v);process.exit(1)}
+if(!process.env.SIGNING_KEY){console.error('Secret SIGNING_KEY manquant');process.exit(1)}
+const git=(...a)=>execFileSync('git',a,{maxBuffer:256*1024*1024});
+// Dernier commit où web/version.json vaut cette version
+let commit='';
+for(const c of git('log','--format=%H','--','web/version.json').toString().trim().split('\n')){
+  try{if(+JSON.parse(git('show',c+':web/version.json').toString()).web===+v){commit=c;break}}catch(_){}}
+if(!commit){console.error('Version '+v+' introuvable');process.exit(1)}
+const files={};
+for(const f of git('ls-tree','-r','--name-only',commit,'web/').toString().trim().split('\n').sort())
+  files[f.slice(4)]=crypto.createHash('sha256').update(git('show',commit+':'+f)).digest('hex');
+if(!files['index.html']){console.error('Version incomplète');process.exit(1)}
+const key=crypto.createPrivateKey(process.env.SIGNING_KEY);
+const spki=crypto.createPublicKey(key).export({type:'spki',format:'der'});
+const kid=crypto.createHash('sha256').update(spki).digest('hex').toUpperCase().slice(0,16).match(/.{4}/g).join('-');
+const msg=git('log','-1','--format=%s',commit).toString().trim();
+const payload=JSON.stringify({v:+v,commit,files,msg,kid,t:new Date().toISOString()});
+const sig=crypto.sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'}).toString('base64');
+fs.mkdirSync('signatures',{recursive:true});
+fs.writeFileSync('signatures/'+(+v)+'.json',JSON.stringify({payload,sig},null,1)+'\n');
+console.log('Version '+v+' validée (commit '+commit.slice(0,7)+', '+Object.keys(files).length+' fichiers, clé '+kid+')');
