@@ -142,7 +142,7 @@ body.test #bTest{color:#ff6e00;font-weight:800}
 .vgr.lg{grid-template-columns:repeat(3,1fr)}.vgr.lg button{font-size:21px;font-stretch:100%;min-height:92px;padding:6px 10px;line-height:1.1}
 .pdfob{position:sticky;bottom:0;z-index:2;border:3px solid var(--ink);background:var(--ye);border-radius:12px;padding:10px 14px;margin:0 0 10px;box-shadow:3px 3px 0 var(--ink)}.pdfob b{font-size:17px}.pdfob ol{margin:6px 0 0 20px;padding:0;font-size:15px;line-height:1.5}.pdfob li.ok{color:#137a3a;font-weight:800}
 .pdfw{display:grid;gap:2px;width:100%;margin:0 0 10px;padding:10px 14px;background:var(--ye);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);text-align:center}.pdfw b{font-size:17px;font-weight:900}.pdfw span{font-size:13px;font-weight:700}
-.dsp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}.dsp button{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;padding:6px 10px}.dsp button.on{background:var(--or);color:#fff}.dsp button.on small{color:#fff}.dsp .nm{display:block;width:100%;text-align:center;font-size:19px;font-weight:900;line-height:1.15}.dsp .ar{font-family:Cairo,sans-serif;font-size:24px;font-weight:800;line-height:1.1;direction:rtl;unicode-bidi:isolate;letter-spacing:0}.dsp small{display:block;width:100%;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);line-height:1.2}.dsp+.row,.dsl{margin-top:0}.dsl{font-weight:800;margin:0 0 6px}
+.dsp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}.dsp button{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;padding:6px 10px}.dsp button.on{background:var(--or);color:#fff}.dsp button.on small{color:#fff}.dsp .nm{display:block;width:100%;text-align:center;font-size:19px;font-weight:900;line-height:1.15}.dsp .ar{font-family:Cairo,sans-serif;font-size:24px;font-weight:800;line-height:1.1;direction:rtl;unicode-bidi:isolate;letter-spacing:0}.dsp small{display:block;width:100%;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);line-height:1.2}.dsp+.row,.dsl{margin-top:0}.dsl{font-weight:800;margin:0 0 6px}
 .vgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:8px}.vgr button{min-height:110px;font-size:30px;font-weight:900;font-stretch:115%;box-shadow:4px 4px 0 var(--ink)}.vgr button.out{opacity:.4;text-decoration:line-through}.vgr button small{display:block;font-size:13px;font-weight:700;color:var(--mut);font-stretch:100%}
 .arts button span{font-weight:800;font-size:13px;background:var(--ye);border:2px solid var(--ink);border-radius:20px;padding:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .arts .zb{border-left-width:10px;border-left-color:#d4d4d4}.arts .zj{border-left-width:10px;border-left-color:var(--ye)}.arts .zo{border-left-width:10px;border-left-color:var(--or)}.arts .zn{border-left-width:10px;border-left-color:#000}.arts .zf{background:#dff5e6}.arts .zy{background:#e6f7ff}
@@ -1511,19 +1511,41 @@ $('aNote').onclick=noteModal;
 $('aDisc').onclick=()=>{
   if(!cur.lines.length)return toast('Ajoute des articles d\'abord');
   let type='%',val=cur.disc?cur.disc.value:0,mot='';
-  const draw=()=>modal(`<h3>Remise sur la commande</h3><p class="dsl">Repas offert</p><div class="dsp"><button data-sq class="${cur.sdq?'on':''}"><span class="nm ar">صدقة</span><small>2 max · pour personne dans le besoin</small></button><button data-inf class="${cur.infl?'on':''}"><span class="nm">Influenceur</span><small>Nom et compte Insta / TikTok</small></button></div><p class="dsl">Remise</p><div class="row">${[5,10,15,20,50,100].map(p=>`<button class="chip ${type==='%'&&val===p?'on':''}" data-pc="${p}">${p} %</button>`).join('')}</div>
+  const draw=()=>modal(`<h3>Remise sur la commande</h3><p class="dsl">Repas offert</p><div class="dsp"><button data-sq class="${cur.sdq?'on':''}"><span class="nm ar">صدقة</span><small>2 max · pour personne dans le besoin</small></button><button data-inf class="${cur.infl?'on':''}"><span class="nm">Influenceur</span><small>Nom et compte Insta / TikTok</small></button><button data-stm class="${cur.staffM?'on':''}"><span class="nm">Repas personnel</span><small>${cur.staffM?esc(cur.staffM.n)+' · '+(cur.staffM.rang===1?'offert':cur.staffM.pct+' %'):'1 repas + boisson offert par jour'}</small></button></div><p class="dsl">Remise</p><div class="row">${[5,10,15,20,50,100].map(p=>`<button class="chip ${type==='%'&&val===p?'on':''}" data-pc="${p}">${p} %</button>`).join('')}</div>
    <div class="row"><button class="chip ${type==='DA'?'on':''}" data-da>${type==='DA'&&val?'Remise de '+fmt(val)+' DA':'Ou un montant en DA'}</button></div>
    <p><b>Motif (obligatoire)</b></p><div class="row">${['Staff','Client fidèle','Geste commercial','Erreur commande','Happy hour'].map(m=>`<button class="chip ${mot===m?'on':''}" data-m="${m}">${m}</button>`).join('')}</div>
    <p class="err" id="derr"></p><div class="foot">${cur.disc?'<button data-rm>Retirer la remise</button>':''}<button data-x>Fermer</button><button class="btn-ok" data-ok>Valider</button></div>`,{
     pc:b=>{type='%';val=+b.dataset.pc;draw()},m:b=>{mot=b.dataset.m;draw()},
     da:()=>numModal('Remise en DA','Montant de la remise',type==='DA'?val:0,v=>{if(v>0){type='DA';val=v}draw()}),
-    rm:()=>{cur.disc=null;cur.sdq=null;cur.infl=null;save();close();render()},sq:()=>sdqAsk(),inf:()=>inflAsk(),
+    rm:()=>{cur.disc=null;cur.sdq=null;cur.infl=null;cur.staffM=null;save();close();render()},sq:()=>sdqAsk(),inf:()=>inflAsk(),stm:()=>staffMealAsk(),
     ok:()=>{
       if(!val)return $('derr').textContent='Choisis un pourcentage ou un montant.';if(!mot)return $('derr').textContent='Choisis un motif.';
-      cur.disc={type,value:val,motif:mot};cur.sdq=null;cur.infl=null;{const T=totals(cur),bs=T.sub-T.promo,pc=type==='%'?val:bs>0?Math.round(T.disc*100/bs):0;log('remise',`N° ${cur.no} : ${type==='%'?val+' %':val+' DA'+(bs>0?' (= '+pc+' %)':'')} (${mot}) · ${cur.lines.map(l=>l.qty+' '+l.name).join(', ')||'commande vide'}`)}save();close();render()}});
+      cur.disc={type,value:val,motif:mot};cur.sdq=null;cur.infl=null;cur.staffM=null;{const T=totals(cur),bs=T.sub-T.promo,pc=type==='%'?val:bs>0?Math.round(T.disc*100/bs):0;log('remise',`N° ${cur.no} : ${type==='%'?val+' %':val+' DA'+(bs>0?' (= '+pc+' %)':'')} (${mot}) · ${cur.lines.map(l=>l.qty+' '+l.name).join(', ')||'commande vide'}`)}save();close();render()}});
   draw();
 };
 /* le patron 10 déc : صدقة = repas offert à un SDF (CRUNCHER M ou GRILLZ S), 2 par jour et par vendeur ; au-delà : 75 % du prix retiré du salaire du vendeur (sauf propriétaires). Influenceur : 100 %, nom + @ obligatoires, les propriétaires prévenus. */
+/* 10 déc : repas du personnel. Chaque équipier / manager a droit à 1 commande avec boisson offerte par jour ;
+   ensuite, remise de 20 % ou 50 % sur ses autres commandes. Le nom est obligatoire. */
+const staffMealsToday=(n,o)=>S.orders.filter(x=>x!==o&&x.staffM&&x.staffM.n===n&&!['void','cancelled'].includes(x.status)&&dayOf(x.paidAt||x.t||x.created||Date.now())===today());
+function staffMealAsk(){
+  const names=[...new Set([...S.team.filter(x=>x.role!=='depan').map(x=>x.n),...S.staff.map(x=>x.n.toUpperCase())])].sort((a,b)=>a.localeCompare(b,'fr'));
+  let n=cur.staffM?cur.staffM.n:'';
+  const step2=()=>{const used=staffMealsToday(n,cur),freeUsed=used.some(x=>x.staffM.rang===1);
+    if(!freeUsed){const drk=cur.lines.some(l=>l.qty>0&&isG(l,['dri']));
+      return modal(`<h3>Repas offert · ${esc(n)}</h3><p style="font-size:18px">Premier repas du jour pour <b>${esc(n)}</b> : la commande est <b>offerte</b> (une commande avec boisson).</p>${drk?'':'<p class="hint" style="color:#c00">Pas de boisson dans la commande : ajoute-la si elle est prise.</p>'}
+       <div class="foot"><button data-bk>Retour</button><button class="btn-ok" data-ok style="min-width:220px">Offrir le repas</button></div>`,{bk:step1,ok:()=>apply(1,100)})}
+    modal(`<h3>Repas personnel · ${esc(n)}</h3><p style="font-size:18px"><b>${esc(n)}</b> a déjà eu son repas offert aujourd'hui${used.length>1?' ('+used.length+' commandes)':''}. Choisis la remise pour cette commande :</p>
+     <div class="row" style="gap:12px">${[20,50].map(p=>`<button class="chip" data-sp="${p}" style="flex:1;height:72px;font-size:26px;font-weight:900">${p} %</button>`).join('')}</div>
+     <div class="foot"><button data-bk>Retour</button></div>`,{bk:step1,sp:b=>apply(2,+b.dataset.sp)})};
+  const apply=(rang,pct)=>{cur.disc={type:'%',value:pct,motif:'Repas personnel'};cur.sdq=null;cur.infl=null;cur.staffM={n,rang,pct,by:me(),t:Date.now()};
+    log('repas personnel',`N° ${cur.no||'—'} : ${n} · ${rang===1?'repas offert':pct+' % de remise'} · ${cur.lines.filter(l=>l.qty>0).map(l=>l.qty+' '+l.name).join(', ')}`);
+    save();close();render();toast(rang===1?'Repas offert à '+n:'Remise '+pct+' % pour '+n)};
+  const step1=()=>modal(`<h3>Repas personnel : qui ?</h3><p class="hint">Le nom est obligatoire. 1 commande avec boisson offerte par jour, puis 20 % ou 50 % de remise.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${names.map(x=>{const u=staffMealsToday(x,cur);return `<button class="chip ${x===n?'on':''}" data-sn="${esc(x)}" style="padding:0 16px;height:56px">${esc(x)}${u.length?' <small style="font-weight:600">· '+(u.some(y=>y.staffM.rang===1)?'repas pris':u.length+' cmd')+'</small>':''}</button>`}).join('')}</div>
+    <div class="row" style="margin-top:10px"><input id="snx" placeholder="Autre nom" maxlength="20" style="flex:1"><button data-snok style="padding:0 16px">OK</button></div><p class="err" id="snerr"></p>
+    <div class="foot"><button data-x>Annuler</button></div>`,{sn:b=>{n=b.dataset.sn;step2()},snok:()=>{const v=$('snx').value.trim().toUpperCase();if(!v)return $('snerr').textContent='Écris le nom.';n=v;step2()}});
+  step1();
+}
 const SDQ_P=['crm','grs'],SDQ_N=2;
 const sdqWho=()=>{const v=me();if(!v)return '';if(roleOf(v)==='depan')return (S.me&&S.me.dn)||login._dn||v;return v.charAt(0)+v.slice(1).toLowerCase()};
 const sdqUsed=(who,o)=>S.orders.filter(x=>x!==o&&x.sdq&&!['void','cancelled'].includes(x.status)&&dayOf(x.paidAt||x.t||x.created||Date.now())===today()).reduce((a,x)=>a+(x.sdq.n||0),0);
