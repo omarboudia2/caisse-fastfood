@@ -35,10 +35,11 @@ header h1{font-size:32px;line-height:1.05;flex:1 1 auto;white-space:nowrap;overf
 .clock{font-variant-numeric:tabular-nums;font-weight:600;opacity:.9}
 nav{display:flex;gap:6px;flex-wrap:wrap}
 nav button{color:#fff;padding:0 16px;font-weight:600;border:2px solid rgba(255,255,255,.4)}
+nav button.gearb{display:inline-flex;align-items:center;justify-content:center;padding:0 14px}nav button.gearb .gear{width:24px;height:24px}
 nav button[aria-current=true]{background:var(--mus);color:#1b1410;border-color:var(--mus)}
 </style>
 <div id="testbar"></div><header><h1 class="h" id="shop">Mon Fast-Food</h1><span class="clock" id="clock"></span><span class="net wait" id="net">Connexion…</span><span class="who" id="who"></span>
-<nav><button data-v="caisse" aria-current="true">Caisse</button><button data-v="ventes" id="navventes">Ventes</button><button data-v="menu" id="navmenu">Menu</button><button id="fs" aria-label="Plein écran">Plein écran</button><button id="pkb" hidden>En attente <span class="pkc" id="pkc"></span></button><button id="eqhb" hidden>Équipier</button><button id="acb" hidden>Acompte</button><button id="ptb" hidden>Pointeuse</button><button id="closeb" hidden>Fermer la caisse</button><button id="testb" hidden>Test</button><button id="majb" hidden>Mise à jour</button><button id="lockb">Verrouiller</button></nav></header>
+<nav><button data-v="caisse" aria-current="true">Caisse</button><button data-v="ventes" id="navventes">Ventes</button><button data-v="menu" id="navmenu" class="gearb" aria-label="Paramètres" title="Paramètres"><svg class="gear" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.8a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><button id="fs" aria-label="Plein écran">Plein écran</button><button id="pkb" hidden>En attente <span class="pkc" id="pkc"></span></button><button id="eqhb" hidden>Équipier</button><button id="acb" hidden>Acompte</button><button id="ptb" hidden>Pointeuse</button><button id="closeb" hidden>Fermer la caisse</button><button id="testb" hidden>Test</button><button id="majb" hidden>Mise à jour</button><button id="lockb">Verrouiller</button></nav></header>
 <style>
 .who{background:rgba(0,0,0,.22);border-radius:99px;padding:6px 14px;font-weight:700;white-space:nowrap}
 #lockb{background:#1b1410;border-color:#1b1410}
@@ -164,7 +165,7 @@ body.testmode #testb{display:none}
   .who,.net{order:2;font-size:13px;padding:4px 10px}
   #toast{bottom:96px;z-index:30;width:max-content;max-width:calc(100vw - 24px)}
   header{padding:8px 12px}header h1{font-size:26px}
-  nav{width:100%;flex-wrap:wrap}nav button{flex:1 1 30%;padding:0 8px;font-size:15px}
+  nav{width:100%;flex-wrap:wrap}nav button{flex:1 1 30%;padding:0 8px;font-size:15px}nav button.gearb{flex:0 0 52px}
   #v-caisse>section>.small{display:none}
 }
 /* Tablette à la verticale : produits en haut, ticket toujours visible en bas */
@@ -582,7 +583,7 @@ function renderCaisse(){
   $('#cats').innerHTML=cs.map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}${S.menu.some(p=>p.c===c&&om[p.id]&&om[p.id].out)?' <span class="odot" aria-label="rupture"></span>':''}</button>`).join('')+(me?`<button id="stockb" class="stk" aria-pressed="${stockMode}">Ruptures${nOut?' ('+nOut+')':''}</button>`:'');
   $('#stkbar').hidden=!stockMode;
   const ps=S.menu.filter(p=>p.c===cat);
-  $('#grid').innerHTML=ps.length?ps.map(p=>{const nq=cart.filter(x=>x.id===p.id).reduce((a,x)=>a+x.q,0),l=nq?{q:nq}:null,o=om[p.id]&&om[p.id].out;return `<button class="prod${o?' out':''}${stockMode?' stkm':''}" data-add="${esc(p.id)}" ${o&&!stockMode?'disabled':''}>${l?`<span class="badge">${l.q}</span>`:''}${o?'<span class="otag">Rupture</span>':''}<b>${esc(p.n)}</b><span class="price">${stockMode?(o?'Rendre disponible':'Mettre en rupture'):eur(priceOf(p,mode))}</span></button>`}).join(''):'<p class="empty">Aucun produit. Le partenaire peut en ajouter dans « Menu ».</p>';
+  $('#grid').innerHTML=ps.length?ps.map(p=>{const nq=cart.filter(x=>x.id===p.id).reduce((a,x)=>a+x.q,0),l=nq?{q:nq}:null,o=om[p.id]&&om[p.id].out;return `<button class="prod${o?' out':''}${stockMode?' stkm':''}" data-add="${esc(p.id)}" ${o&&!stockMode?'disabled':''}>${l?`<span class="badge">${l.q}</span>`:''}${o?'<span class="otag">Rupture</span>':''}<b>${esc(p.n)}</b><span class="price">${stockMode?(o?'Rendre disponible':'Mettre en rupture'):eur(priceOf(p,mode))}</span></button>`}).join(''):'<p class="empty">Aucun produit. Le partenaire peut en ajouter dans ⚙ Paramètres.</p>';
   const no='';$('#ono').textContent='Nouvelle commande';if(!me)$('#fondl').textContent='Touchez « Caisse » en haut pour vous connecter';else{const f=curSess(me.id);$('#fondl').textContent=me.role==='admin'?'':(f?'Fond de caisse : '+eur(f.fond)+' · ouverte à '+hm(f.openTs):'Caisse pas encore ouverte')}
   const n=count();$('#ocount').textContent=n?n+' article'+(n>1?'s':''):'';
   for(const b of $('#mode').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
@@ -1286,7 +1287,7 @@ function ptOpen(){
   dlg.classList.add('wide');
   dlg.innerHTML=`<h2 class="h">Pointeuse</h2><p style="margin:2px 0 0">Touchez votre nom pour pointer votre arrivée ou votre départ.</p>
   ${st.length?`<div class="ptgrid">${st.map(p=>{const o=ptOpenRec(p.id);return `<button data-pt="${esc(p.id)}" class="${o?'in':''}">${esc(p.n)}<small>${o?'Présent depuis '+hmh(o.in):'Pas encore arrivé'}</small></button>`}).join('')}</div>`
-  :`<div class="box mt"><p>Aucun nom dans la pointeuse. Le Partenaire ajoute l'équipe dans <b>Menu → Équipe (pointeuse)</b>.</p></div>`}
+  :`<div class="box mt"><p>Aucun nom dans la pointeuse. Le Partenaire ajoute l'équipe dans <b>⚙ Paramètres → Équipe (pointeuse)</b>.</p></div>`}
   <div class="acts"><span></span><button class="ghost" data-x="close">Fermer</button></div>`;
   if(!dlg.open)dlg.showModal();
 }
@@ -1356,7 +1357,7 @@ function ptSave(){
   const tin=at(day,vi);let tout=vo?at(day,vo):null;if(tout!==null&&tout<=tin)tout+=864e5;
   if(tin>Date.now())return toast('L\'arrivée ne peut pas être dans le futur');
   let r;if(x)r=Object.assign({},x,{in:tin,out:tout,edit:true,editBy:me?me.name:'',upd:Date.now(),synced:false});
-  else{const p=(S.staff||[]).find(z=>z.id===$('#pfs').value);if(!p)return toast('Ajoutez d\'abord la personne dans Menu → Équipe');
+  else{const p=(S.staff||[]).find(z=>z.id===$('#pfs').value);if(!p)return toast('Ajoutez d\'abord la personne dans ⚙ Paramètres → Équipe');
     r={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sid:p.id,n:p.n,role:p.role||'equipier',day,in:tin,out:tout,inBy:'Partenaire',edit:true,editBy:me?me.name:'',upd:Date.now(),synced:false}}
   S.pt[r.id]=r;S.ptq.push(r.id);save();push();ptHist.recs=ptHist.recs.filter(z=>z.id!==r.id).concat([r]);dlg.close();toast('Pointage enregistré');renderVentes();
 }
@@ -1517,7 +1518,7 @@ function renderMenu(){
   <label class="chk"><input type="checkbox" id="sauto" ${autoPr?'checked':''}> Impression automatique des tickets à l'encaissement <span class="small">(réglage de cet appareil)</span></label></div>`
   :`${CATS.map(c=>{const ps=S.menu.filter(p=>p.c===c);return `<div class="box mt"><h3 class="h">${esc(c)} (${ps.length})</h3>${ps.length?`<table class="stack ptab"><thead><tr><th>Nom</th><th>Catégorie</th><th>Prix (DA)</th><th>Prix Yassir (DA)</th><th>Personnaliser</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-f="n" data-id="${esc(p.id)}" value="${esc(p.n)}" aria-label="Nom"></td><td><select data-f="c" data-id="${esc(p.id)}" aria-label="Catégorie">${CATS.map(x=>`<option ${x===p.c?'selected':''}>${x}</option>`).join('')}</select></td><td><input data-f="p" data-id="${esc(p.id)}" inputmode="numeric" value="${esc(p.p)}" aria-label="Prix"></td><td><input data-f="py" data-id="${esc(p.id)}" inputmode="numeric" value="${typeof p.py==='number'?esc(p.py):''}" placeholder="${esc(p.p)}" aria-label="Prix Yassir"></td><td><label class="chk" style="margin:0"><input type="checkbox" data-f="perso" data-id="${esc(p.id)}" ${isPerso(p)?'checked':''}> Oui</label>${isPerso(p)?`<input data-f="ing" data-id="${esc(p.id)}" value="${esc(ingOf(p).join(', '))}" placeholder="Ingrédients à retirer : salade, tomate…" aria-label="Ingrédients retirables" style="margin-top:4px">`:''}</td><td class="r"><button class="mini" data-del="${esc(p.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Aucun produit dans cette catégorie.</p>'}</div>`}).join('')}
   <div class="tools"><button class="ghost" data-ms="ajouter">Ajouter un produit</button><button class="ghost" data-x="reset">Restaurer le menu d'exemple</button></div>`;
-  $('#v-menu').innerHTML=`<h2 class="h" style="font-size:clamp(32px,4vw,44px)">Menu et réglages</h2>
+  $('#v-menu').innerHTML=`<h2 class="h" style="font-size:clamp(32px,4vw,44px)">Paramètres</h2>
   <p class="small" style="font-size:15px">${db?'Les changements s\'appliquent aux 3 caisses.':'Les changements s\'appliquent à cet appareil seulement (pas de connexion en ligne).'}</p>
   <div class="cats">${MS.map(([k,l])=>`<button data-ms="${k}" aria-pressed="${ms===k}">${l}</button>`).join('')}</div>${sec}`;
   if(ms==='ajouter')setTimeout(()=>{const i=$('#an');if(i)i.focus()},30);

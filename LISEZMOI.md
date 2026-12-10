@@ -7,7 +7,7 @@ Logiciel de caisse pour fast-food, à installer sur Windows et Mac. Les prix son
 - **Une caisse principale** : un seul ordinateur du restaurant. Il garde toutes les ventes et les partage avec les autres caisses par le réseau du restaurant (Wi-Fi ou câble). Internet n'est pas nécessaire pour ça.
 - **Caisses reliées** : les autres ordinateurs se relient à la caisse principale. Si elle est éteinte, ils continuent d'encaisser et envoient leurs ventes dès qu'elle revient.
 - Les données sont dans le dossier de l'application, sous `donnees/`. Une copie est faite chaque jour et les 60 derniers jours sont gardés.
-- La sauvegarde vers GitHub, l'imprimante de tickets et la largeur du papier se règlent dans **Menu → Ordinateur de caisse** (code Partenaire).
+- La sauvegarde vers GitHub, l'imprimante de tickets et la largeur du papier se règlent dans **⚙ Paramètres → Ordinateur de caisse** (code Partenaire).
 
 ## Fabriquer les fichiers d'installation
 
@@ -43,4 +43,4 @@ Ils apparaissent dans **Releases**, à droite de la page du dépôt. La fabricat
 | Caisse 3 | 3333 |
 | Partenaire | 0000 |
 
-Changez-les dans **Menu → Caisses et codes**.
+Changez-les dans **⚙ Paramètres → Caisses et codes**.
