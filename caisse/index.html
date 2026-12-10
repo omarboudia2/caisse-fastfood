@@ -686,6 +686,7 @@ if(!S.pinMig1){(S.team||[]).forEach(m=>{if(PINS1[m.n]&&m.pin==='0000')m.pin=PINS
 /* (réglage propre à l'autre restaurant retiré) */
 /* « PATRON » s'appelle maintenant « PARTENAIRE » (10 déc) */
 applyCarte();
+if(!S.eqV1){S.eqV1=1;if(!(S.staff||[]).some(x=>x.poste!=='Livreur')){S.staff=S.staff||[];const tk=new Set((S.team||[]).map(m=>m.pin));for(let i=1;i<=3;i++){let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(tk.has(c));tk.add(c);S.staff.push({id:'eq'+i+Date.now().toString(36),n:'ÉQUIPIER '+i,poste:'Équipe',pin:c})}}try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(!S.partV){(S.team||[]).forEach(m=>{if(m&&m.n==='PATRON')m.n='PARTENAIRE'});S.partV=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche→samedi : planning, primes, paiements recalés sur la nouvelle semaine
   const ow=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getTime()};
@@ -902,11 +903,11 @@ function team(){
     add:()=>{const n=$('nwn').value.trim().toUpperCase(),r=$('nwr').value,c=$('nwp').value.trim();const err=t=>{$('nwerr').textContent=t};
       if(!n)return err('Écris le nom de la caisse.');if(member(n))return err('Ce nom existe déjà.');
       if(c&&!/^\d{4}$/.test(c))return err('Le code doit faire 4 chiffres.');
-      const pin=c||'0000';if(c&&S.team.some(x=>x.pin===pin))return err('Ce code est déjà pris par une autre caisse.');
+      const pin=c||'0000';if(c&&(S.team.some(x=>x.pin===pin)||(S.staff||[]).some(x=>x.pin===pin)))return err('Ce code est déjà pris (caisse ou équipier).');
       S.team.push({n,role:r,pin});audit('équipe',`${n} ajouté (${ROLE[r]})`);save();if(own)teamShow.add(n);toast(n+' ajouté'+(c?'':' · code 0000 à changer'));team()},
     pc:b=>{const n=b.dataset.pc;let c='';const draw=()=>{modal(`<h3>Nouveau code pour ${esc(n)}</h3><p class="big" style="letter-spacing:.3em">${'•'.repeat(c.length)||'&nbsp;'}</p>
       <div class="pad" style="grid-template-rows:repeat(4,56px)">${[7,8,9,4,5,6,1,2,3].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button data-k="0">0</button><button data-k="B" class="bks" aria-label="Effacer un chiffre">⌫</button><button data-k="C">C</button></div>
-      <div class="foot"><button data-back>Retour</button></div>`,{back:team,k:b=>{const k=b.dataset.k;c=k==='C'?'':k==='B'?c.slice(0,-1):c+k;if(c.length===4){if(S.team.some(x=>x.n!==n&&x.pin===c)){toast('Ce code est déjà pris par une autre caisse');c='';return draw()}member(n).pin=c;audit('équipe',`Code de ${n} changé`);save();toast('Code changé');return team()}draw()}})};draw()}});
+      <div class="foot"><button data-back>Retour</button></div>`,{back:team,k:b=>{const k=b.dataset.k;c=k==='C'?'':k==='B'?c.slice(0,-1):c+k;if(c.length===4){if(S.team.some(x=>x.n!==n&&x.pin===c)||(S.staff||[]).some(x=>x.pin===c)){toast('Ce code est déjà pris (caisse ou équipier)');c='';return draw()}member(n).pin=c;audit('équipe',`Code de ${n} changé`);save();toast('Code changé');return team()}draw()}})};draw()}});
 }
 function history(){
   const people=[...new Set(S.events.map(e=>e.v))].sort();
@@ -946,18 +947,48 @@ function crewModal(sh,done,cancel){if(!sh.crew)MST=[];
   };
   draw();
 }
+/* Équipiers et codes (le partenaire 10 déc) : chaque équipier a son code à 4 chiffres, créé tout seul ou choisi */
+const RANGS={equipier:'Équipier',manager:'Manager',livreur:'Livreur'};
+const rangOf=x=>x.poste==='Livreur'?'livreur':(x.rang==='manager'?'manager':'equipier');
+function codeTaken(v,x){return v==='0000'||S.staff.some(p=>p!==x&&p.pin===v)||(S.team||[]).some(m=>m.pin===v)}
+function newCode(){let c,k=0;do{c=String(1000+Math.floor(Math.random()*9000));k++}while(codeTaken(c)&&k<500);return c}
+let staffShow=new Set(),staffDel=null;
 function staffModal(){
-  let poste=POSTES[0];
+  let rang='equipier';
+  const own=isOwner();
   const draw=()=>{
-    modal(`<h3>Personnel</h3><p class="hint">La liste des personnes que le caissier peut cocher à l'ouverture.</p>
-    ${byPoste().map(p=>`<p style="margin:12px 0 4px;font-weight:800">${esc(PLAB[p])}</p><div class="row" style="margin:0">${S.staff.filter(x=>inP(x,p)).map(x=>`<span style="display:inline-flex"><span style="padding:0 14px;min-height:44px;border:2px solid #111;border-right:0;border-radius:10px 0 0 10px;display:inline-flex;align-items:center;font-weight:700">${esc(x.n)}</span><button data-del="${x.id}" title="Retirer" style="min-width:40px;border-left:0;border-radius:0 10px 10px 0;color:var(--red)">×</button></span>`).join('')}</div>`).join('')||'<p class="hint">Aucun nom pour le moment.</p>'}
-    <div style="border-top:2px dashed var(--soft);margin-top:14px;padding-top:12px"><b>Ajouter quelqu'un</b>
-      <div class="row">${POSTES.map(p=>`<button class="chip ${poste===p?'on':''}" data-po="${p}">${PLAB[p]}</button>`).join('')}</div>
-      <div class="row" style="margin:0"><input id="crn" placeholder="Nom" style="flex:1"><button data-add style="padding:0 18px">Ajouter</button></div></div>
-    <div class="foot"><button class="btn-ok" data-x>Fermer</button></div>`,{
-      po:b=>{const n=$('crn').value;poste=b.dataset.po;draw();$('crn').value=n},
-      add:()=>{const n=$('crn').value.trim();if(!n)return;S.staff.push({id:uid(),n,poste});audit('staff',`${n} ajouté`);save();draw()},
-      del:b=>{const x=S.staff.find(y=>y.id===b.dataset.del);S.staff=S.staff.filter(y=>y!==x);audit('staff',`${x.n} retiré`);save();draw()}});
+    const L=S.staff.slice().sort((a,b)=>(rangOf(a)==='manager'?0:rangOf(a)==='equipier'?1:2)-(rangOf(b)==='manager'?0:rangOf(b)==='equipier'?1:2)||a.n.localeCompare(b.n,'fr'));
+    modal(`<h3>Équipiers et codes</h3><p class="hint">Chaque équipier a son code à 4 chiffres (pointage, repas du personnel). ${own?'Touche 👁 pour voir un code.':'Seul un partenaire peut voir les codes.'}</p>
+    <div class="list">${L.map(x=>{const r=rangOf(x),sh=own&&staffShow.has(x.id);return `<div class="vrow"><div class="vt"><b>${esc(x.n)}</b><span>${RANGS[r]}${r==='livreur'?'':' · code '+(x.pin?(sh?`<b style="font-size:16px;letter-spacing:.15em;color:#111">${esc(x.pin)}</b>`:'••••'):'pas encore de code')}</span></div>
+      ${r!=='livreur'&&own&&x.pin?`<button data-see="${x.id}" aria-label="Voir le code">${sh?'Cacher':'👁'}</button>`:''}
+      ${r!=='livreur'?`<button data-cc="${x.id}">${x.pin?'Changer le code':'Créer le code'}</button>`:''}
+      <button data-rn="${x.id}">Modifier</button>
+      <button data-del="${x.id}" style="color:var(--red)${staffDel===x.id?';background:var(--red);color:#fff':''}">${staffDel===x.id?'Sûr ? Retirer':'Retirer'}</button></div>`}).join('')||'<p class="hint">Aucun équipier pour le moment.</p>'}</div>
+    <div style="border-top:2px dashed var(--soft);margin-top:14px;padding-top:12px"><b>Ajouter un équipier</b>
+      <div class="row">${Object.keys(RANGS).map(k=>`<button class="chip ${rang===k?'on':''}" data-rg="${k}">${RANGS[k]}</button>`).join('')}</div>
+      <div class="row" style="margin:0"><input id="crn" placeholder="Nom" style="flex:2"><input id="crc" placeholder="Code (vide = créé tout seul)" inputmode="numeric" maxlength="4" style="flex:1.4"${rang==='livreur'?' disabled':''}><button data-add class="btn-ok" style="padding:0 18px">Ajouter</button></div><p class="err" id="crerr"></p></div>
+    <div class="foot">${own?'<button data-pr>Imprimer les codes</button>':''}<button class="btn-ok" data-x>Fermer</button></div>`,{
+      rg:b=>{const n=$('crn').value,c=$('crc').value;rang=b.dataset.rg;draw();$('crn').value=n;$('crc').value=rang==='livreur'?'':c},
+      add:()=>{const n=$('crn').value.trim().toUpperCase(),c=$('crc').value.trim();const e=m=>{$('crerr').textContent=m};
+        if(!n)return e('Écris le nom');if(S.staff.some(x=>x.n.toUpperCase()===n))return e(n+' existe déjà');
+        if(c&&!/^\d{4}$/.test(c))return e('Le code doit avoir 4 chiffres');if(c&&codeTaken(c))return e('Ce code est déjà pris, choisis-en un autre (ou laisse vide)');
+        const x={id:uid(),n,poste:rang==='livreur'?'Livreur':'Équipe'};if(rang==='manager')x.rang='manager';if(rang!=='livreur')x.pin=c||newCode();
+        S.staff.push(x);if(own&&x.pin)staffShow.add(x.id);audit('staff',`${n} ajouté (${RANGS[rang]})${x.pin?', code créé':''}`);save();draw();if(x.pin)toast(own?`${n} : code ${x.pin}`:`${n} ajouté avec son code`)},
+      see:b=>{const id=b.dataset.see;if(staffShow.has(id))staffShow.delete(id);else{staffShow.add(id);audit('staff',`code de ${(S.staff.find(y=>y.id===id)||{}).n} affiché`)}draw()},
+      cc:b=>{const x=S.staff.find(y=>y.id===b.dataset.cc);if(!x)return;
+        modal(`<h3>Code de ${esc(x.n)}</h3><p>Créer un nouveau code tout seul, ou taper le code choisi.</p><div class="foot"><button data-x>Annuler</button><button data-ty>Taper le code</button><button class="btn-ok" data-au>Créer un code</button></div>`,{
+          au:()=>{x.pin=newCode();if(own)staffShow.add(x.id);audit('staff',`nouveau code pour ${x.n}`);save();staffModal();toast(own?`${x.n} : nouveau code ${x.pin}`:'Nouveau code créé')},
+          ty:()=>padCode('Code de '+x.n,'Nouveau code à 4 chiffres',4,(v,d,err)=>{if(codeTaken(v,x))return err('Code déjà pris, choisis-en un autre.');x.pin=v;audit('staff',`code de ${x.n} changé`);save();staffModal();toast('Code enregistré')},v=>v||'—')})},
+      rn:b=>{const x=S.staff.find(y=>y.id===b.dataset.rn);if(!x)return;let rg=rangOf(x);
+        const d2=()=>modal(`<h3>Modifier ${esc(x.n)}</h3><input id="rnn" value="${esc(x.n)}"><div class="row">${Object.keys(RANGS).map(k=>`<button class="chip ${rg===k?'on':''}" data-r2="${k}">${RANGS[k]}</button>`).join('')}</div><p class="err" id="rnerr"></p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Enregistrer</button></div>`,{
+          r2:bb=>{const v=$('rnn').value;rg=bb.dataset.r2;d2();$('rnn').value=v},
+          ok:()=>{const n=$('rnn').value.trim().toUpperCase();if(!n)return $('rnerr').textContent='Écris le nom';if(S.staff.some(y=>y!==x&&y.n.toUpperCase()===n))return $('rnerr').textContent=n+' existe déjà';
+            const old=x.n;x.n=n;x.poste=rg==='livreur'?'Livreur':'Équipe';if(rg==='manager')x.rang='manager';else delete x.rang;if(rg!=='livreur'&&!x.pin)x.pin=newCode();
+            audit('staff',`${old} modifié : ${n}, ${RANGS[rg]}`);save();staffModal()}});d2()},
+      del:b=>{const id=b.dataset.del;if(staffDel!==id){staffDel=id;draw();setTimeout(()=>{if(staffDel===id){staffDel=null}},4000);return}
+        const x=S.staff.find(y=>y.id===id);staffDel=null;S.staff=S.staff.filter(y=>y!==x);audit('staff',`${x.n} retiré`);save();draw()},
+      pr:()=>{const P=S.staff.filter(x=>x.pin&&rangOf(x)!=='livreur');if(!P.length)return toast('Aucun code');audit('staff','codes des équipiers imprimés');
+        sendToPrinters([`<div class="paper"><div style="font-weight:900;font-size:18px;text-align:center">CODES ÉQUIPIERS</div><div style="text-align:center">${dt(Date.now())}</div>${P.map(x=>`<div style="display:flex;justify-content:space-between;font-size:16px;margin-top:6px"><b>${esc(x.n)}</b><b>${esc(x.pin)}</b></div>`).join('')}<div style="text-align:center;margin-top:10px">Chaque code est secret</div></div>`]);toast('Impression…')}},'wide');
   };
   draw();
 }
@@ -1120,7 +1151,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},eq:()=>{if(isOwner())staffModal()},opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1161,7 +1192,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="eq">Équipiers et codes</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -1999,7 +2030,7 @@ $('bOpt').onclick=()=>{
    ${isOwner()?`<button data-go="rec"><b>Récap à valider</b><span>Départs, doubles shifts, absences, acomptes (${recCount()})</span><span></span></button>`:''}
    <button data-go="plan"><b>Planning</b><span>Qui travaille cette semaine${planEd()?' · modifier':''}</span><span></span></button>
    <button data-go="blk"><b>Liste noire</b><span>Numéros qui commandent puis ne répondent plus (${(S.black||[]).length})</span><span></span></button>
-   ${admin?`<button data-go="staff"><b>Personnel</b><span>Ajouter ou retirer des noms</span><span></span></button>`:''}
+   ${admin?`<button data-go="staff"><b>Équipiers et codes</b><span>Ajouter un équipier, créer ou changer son code</span><span></span></button>`:''}
    ${admin?`<button data-go="pr"><b>Promos</b><span>Happy hours : programmer jours, heures, offres</span><span></span></button>`:''}
    ${admin?`<button data-go="scr"><b>Écran</b><span>Plein écran, verrouillage, alerte cuisine, fermer</span><span></span></button>`:''}
    ${admin?`<button data-go="evt"><b>Événements</b><span>Tickets spéciaux : Ramadan, Aïd, fêtes, matchs</span><span></span></button>`:''}
