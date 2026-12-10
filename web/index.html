@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='12';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='13';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -646,7 +646,7 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 <body>
 
 <section id="login">
-  <header><img class="lg" src="img/logo-ticket.png" alt="MON RESTO"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · Adresse du restaurant</small></div></div></header>
+  <header><img class="lg" src="img/logo-ticket.png" alt="MON RESTO"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · 16000, Bordj El Kiffan, Algérie</small></div></div></header>
   <div class="vend"><h2>Qui est en caisse ?</h2><p class="sub">Touche ton nom, puis tape ton code.</p><div id="lgLate"></div><div id="lgPdf"></div><div class="vgrid" id="vgrid"></div></div>
   <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Caisses et codes).<br><b id="lgv"></b></span><span class="lgb"><button id="bUpd">Mise à jour<i id="updBadge" class="hide"></i></button><button id="bTest">Mode test</button></span></footer>
 </section>
@@ -786,7 +786,7 @@ const cmts=()=>S.cmts||COMMENTS0;
 const KEY='intik_caisse_v1';let TEST=false;try{localStorage.removeItem(KEY+'_test')}catch(e){}
 const PINS1={};
 const TEAM0=()=>[{n:'PARTENAIRE',role:'owner',pin:'1234'},{n:'CAISSIER',role:'caissier',pin:'0000'}];
-const TK0=()=>({logo:true,nom:'MON RESTAURANT',accroche:'',adresse:'Adresse du restaurant',tel:'',haut:'',slogan:'',style:'s2',
+const TK0=()=>({logo:true,nom:'MON RESTAURANT',accroche:'',adresse:'16000, Bordj El Kiffan, Algérie',tel:'',haut:'',slogan:'',style:'s2',
   insta:'',instaTxt:'',google:'',avis:'Tu as aimé ? Laisse-nous un avis',bas:'Merci et à bientôt !',telClient:true,mascotte:false});
 const blank=()=>({day:'',n:0,orders:[],shifts:[],events:[],yassir:{},me:null,tk:TK0(),promos:[{id:'ex1',nom:'Happy hour Loaded Fries',on:false,type:'pct',cible:'g:fri',val:20,cadeau:'crz',seuil:2000,jours:[1,2,3,4],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]}]});
 let S=blank();
@@ -797,6 +797,7 @@ if(!S.pinMig1){(S.team||[]).forEach(m=>{if(PINS1[m.n]&&m.pin==='0000')m.pin=PINS
 /* (réglage propre à l'autre restaurant retiré) */
 /* « PATRON » s'appelle maintenant « PARTENAIRE » (10 déc) */
 applyCarte();
+if(!S.adrV1){S.adrV1=1;if(S.tk&&(!S.tk.adresse||S.tk.adresse==='Adresse du restaurant'))S.tk.adresse='16000, Bordj El Kiffan, Algérie';try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(!S.eqV1){S.eqV1=1;if(!(S.staff||[]).some(x=>x.poste!=='Livreur')){S.staff=S.staff||[];const tk=new Set((S.team||[]).map(m=>m.pin));for(let i=1;i<=3;i++){let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(tk.has(c));tk.add(c);S.staff.push({id:'eq'+i+Date.now().toString(36),n:'ÉQUIPIER '+i,poste:'Équipe',pin:c})}}try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(!S.partV){(S.team||[]).forEach(m=>{if(m&&m.n==='PATRON')m.n='PARTENAIRE'});S.partV=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche→samedi : planning, primes, paiements recalés sur la nouvelle semaine
@@ -1183,7 +1184,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='12',WEBT='10/12 à 22h15'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='13',WEBT='10/12 à 22h17'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -2969,7 +2970,7 @@ td{text-align:center;padding:0;height:34px}td.n{text-align:left;font-weight:900;
 .m{background:#ffd900}.s{background:#ff6e00}.d{background:#111;color:#fff}.f{background:#ffb380}.r{border-color:#ddd;color:#aaa;font-weight:600;font-size:12px}
 tr.t td{font-size:11px;color:#555;height:auto;padding-top:4px}.lg{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12px;align-items:center}.lg .c{display:inline-flex;height:22px;padding:0 10px;margin-right:6px;font-size:12px}
 .ft{margin-top:14px;border-top:1px solid #111;padding-top:6px;display:flex;justify-content:space-between;font-size:11px;color:#555}</style></head><body>
-<div class="hd"><img src="__LOGO__" alt="MON RESTO"><div><h1>Planning de la semaine</h1><p>Du dimanche ${dt(days[0]).slice(0,5)} au samedi ${dt(days[6]).slice(0,5)}</p></div><div class="r">Mon restaurant<small>Adresse du restaurant</small></div></div>
+<div class="hd"><img src="__LOGO__" alt="MON RESTO"><div><h1>Planning de la semaine</h1><p>Du dimanche ${dt(days[0]).slice(0,5)} au samedi ${dt(days[6]).slice(0,5)}</p></div><div class="r">Mon restaurant<small>16000, Bordj El Kiffan, Algérie</small></div></div>
 <table><thead><tr><th style="background:#fff"></th>${days.map((t,i)=>`<th class="${i===FRI_I?'fr':''}">${JL[i]}<small>${dt(t).slice(0,5)}</small></th>`).join('')}</tr></thead>
 <tbody>${ppl.map(x=>`<tr><td class="n">${esc(x.n)}</td>${days.map((t,i)=>cell(x.n,i)).join('')}</tr>`).join('')}
 <tr class="t"><td class="n" style="font-size:11px;color:#555">Total</td>${days.map((t,i)=>`<td>${i===FRI_I?cnt(i,'s')+' personne(s)':cnt(i,'m')+' matin · '+cnt(i,'s')+' soir'}</td>`).join('')}</tr></tbody></table>
