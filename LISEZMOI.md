@@ -9,7 +9,7 @@ Ce dossier contient un logiciel de caisse tactile complet. Il est livré **vide*
 
 Pour s'entraîner sans rien compter, utilise **Mode test** (en bas de l'écran de connexion).
 
-Codes de départ, **à changer tout de suite** dans Réglages › Accès caisse :
+Codes de départ, **à changer tout de suite** dans Réglages › Caisses et codes :
 - PARTENAIRE : 1234
 - CAISSIER : 0000
 - DÉPANNAGE : 9999

@@ -537,7 +537,7 @@ body.view #undo{display:none!important}.vwbk{background:var(--or);color:#000;bor
 <section id="login">
   <header><img class="lg" src="img/logo-ticket.png" alt="MON RESTO"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · Adresse du restaurant</small></div></div></header>
   <div class="vend"><h2>Qui est en caisse ?</h2><p class="sub">Touche ton nom, puis tape ton code.</p><div id="lgLate"></div><div id="lgPdf"></div><div class="vgrid" id="vgrid"></div></div>
-  <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Accès caisse).<br><b id="lgv"></b></span><button id="bTest">Mode test</button></footer>
+  <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Caisses et codes).<br><b id="lgv"></b></span><button id="bTest">Mode test</button></footer>
 </section>
 
 <section id="pos" class="hide">
@@ -834,20 +834,35 @@ const SAL_ED=[]; // le patron : un caissier fait les salaires, sauf le sien (val
 const salAcc=()=>isOwner()||SAL_ED.includes(String(me()||'').toLowerCase());
 const salMine=n=>!isOwner()&&(String(n||'').toLowerCase()===String(me()||'').toLowerCase()||(S.team||[]).some(m=>m.role==='owner'&&String(m.n).toLowerCase()===String(n||'').toLowerCase()));
 function audit(type,detail){S.events.push({t:Date.now(),type,detail,v:meFull()||'—',shift:S.me&&S.me.shift});save()}
+let teamShow=new Set();
 function team(){
-  const rows=S.team.map(x=>`<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;border:2px solid var(--ink);border-radius:10px;padding:8px 10px">
-    <b style="font-size:17px">${esc(x.n)}</b>${x.n===me()?'<span class="hint" style="margin:0">Propriétaire (toi)</span>':`<button class="rmb" data-rm="${esc(x.n)}">Retirer</button>`}
+  const own=isOwner();
+  const rows=S.team.map(x=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:center;border:2px solid var(--ink);border-radius:10px;padding:8px 10px">
+    <span style="grid-column:1/-1"><b style="font-size:18px">${esc(x.n)}</b> <span class="hint" style="margin:0">· ${esc(ROLE[x.role]||'')}${x.n===me()?' (toi)':''}</span></span>
+    ${own?`<button data-sh="${esc(x.n)}" style="padding:0 12px;min-width:118px;font-variant-numeric:tabular-nums" aria-label="Voir le code">${teamShow.has(x.n)?'Code : <b style="letter-spacing:.15em">'+esc(x.pin||'—')+'</b>':'👁 Voir le code'}</button>`:'<span></span>'}
     <button data-pc="${esc(x.n)}" style="padding:0 14px">Changer le code</button>
-    ${x.n===me()?'':`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${['caissier','gerant','owner'].map(r=>`<button class="chip ${x.role===r?'on':''}" data-rl="${esc(x.n)}|${r}" style="padding:0 6px;white-space:nowrap">${ROLE[r]}</button>`).join('')}</div>`}</div>`).join('');
-  modal(`<h3>Accès caisse</h3><p class="hint">Les gérants peuvent tout modifier (promos, ticket, prix Yassir, remboursements). Tout est noté dans l'Historique, que seuls les propriétaires voient.</p>
-   <div style="display:grid;gap:8px">${rows}</div><div class="row"><input id="nwn" placeholder="Nom d'une nouvelle personne" style="flex:1"><button data-add style="padding:0 16px">Ajouter</button></div>
+    ${x.n===me()?'<span></span>':`<button class="rmb" data-rm="${esc(x.n)}">Supprimer</button>`}
+    ${x.n===me()?'':`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${(x.role==='depan'?['depan']:['caissier','gerant','owner']).map(r=>`<button class="chip ${x.role===r?'on':''}" data-rl="${esc(x.n)}|${r}" style="padding:0 6px;white-space:nowrap">${ROLE[r]}</button>`).join('')}</div>`}</div>`).join('');
+  modal(`<h3>Caisses et codes</h3><p class="hint">Chaque caisse = un nom sur l'écran « Qui est en caisse ? », avec son code à 4 chiffres. Les gérants peuvent tout modifier (promos, ticket, prix Yassir, remboursements). Tout est noté dans l'Historique, que seuls les propriétaires voient.</p>
+   <div style="display:grid;gap:8px">${rows}</div>
+   <h4 style="margin:14px 0 6px">Ajouter une caisse</h4>
+   <div class="row" style="flex-wrap:wrap;gap:8px"><input id="nwn" placeholder="Nom (ex. CAISSE 2, KARIM…)" style="flex:1;min-width:180px" maxlength="20"><select id="nwr" style="font:inherit;font-size:15px;padding:9px;border:2px solid var(--ink);border-radius:10px">${['caissier','gerant','owner'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select><input id="nwp" inputmode="numeric" maxlength="4" placeholder="Code (4 chiffres)" style="width:150px"><button data-add style="padding:0 16px">Ajouter</button></div>
+   <p class="hint" id="nwerr" style="color:#c00"></p>
    <div class="foot"><button data-x>Fermer</button></div>`,{
+    sh:b=>{if(!isOwner())return;const n=b.dataset.sh;if(teamShow.has(n))teamShow.delete(n);else{teamShow.add(n);audit('équipe',`Code de ${n} affiché`)}team()},
     rl:b=>{const[n,r]=b.dataset.rl.split('|');const m=member(n);if(m.role!==r){audit('équipe',`${n} : ${ROLE[m.role]} → ${ROLE[r]}`);m.role=r;save()}team()},
-    rm:b=>{const n=b.dataset.rm;S.team=S.team.filter(x=>x.n!==n);audit('équipe',`${n} retiré de l'équipe`);team()},
-    add:()=>{const n=$('nwn').value.trim().toUpperCase();if(!n||member(n))return;S.team.push({n,role:'caissier',pin:'0000'});audit('équipe',`${n} ajouté (caissier, code 0000)`);team()},
+    rm:b=>{const n=b.dataset.rm;const m=member(n);if(!m)return team();
+      if(m.role==='owner'&&S.team.filter(x=>x.role==='owner').length<=1)return toast('Il faut garder au moins un propriétaire');
+      if(b.dataset.cf!=='1'){b.dataset.cf='1';b.textContent='Sûr ? Supprimer';b.style.background='#c00';b.style.color='#fff';return}
+      S.team=S.team.filter(x=>x.n!==n);teamShow.delete(n);audit('équipe',`${n} supprimé`);save();toast(n+' supprimé');team()},
+    add:()=>{const n=$('nwn').value.trim().toUpperCase(),r=$('nwr').value,c=$('nwp').value.trim();const err=t=>{$('nwerr').textContent=t};
+      if(!n)return err('Écris le nom de la caisse.');if(member(n))return err('Ce nom existe déjà.');
+      if(c&&!/^\d{4}$/.test(c))return err('Le code doit faire 4 chiffres.');
+      const pin=c||'0000';if(c&&S.team.some(x=>x.pin===pin))return err('Ce code est déjà pris par une autre caisse.');
+      S.team.push({n,role:r,pin});audit('équipe',`${n} ajouté (${ROLE[r]})`);save();if(own)teamShow.add(n);toast(n+' ajouté'+(c?'':' · code 0000 à changer'));team()},
     pc:b=>{const n=b.dataset.pc;let c='';const draw=()=>{modal(`<h3>Nouveau code pour ${esc(n)}</h3><p class="big" style="letter-spacing:.3em">${'•'.repeat(c.length)||'&nbsp;'}</p>
       <div class="pad" style="grid-template-rows:repeat(4,56px)">${[7,8,9,4,5,6,1,2,3].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button data-k="0">0</button><button data-k="B" class="bks" aria-label="Effacer un chiffre">⌫</button><button data-k="C">C</button></div>
-      <div class="foot"><button data-back>Retour</button></div>`,{back:team,k:b=>{const k=b.dataset.k;c=k==='C'?'':k==='B'?c.slice(0,-1):c+k;if(c.length===4){member(n).pin=c;audit('équipe',`Code de ${n} changé`);toast('Code changé');return team()}draw()}})};draw()}});
+      <div class="foot"><button data-back>Retour</button></div>`,{back:team,k:b=>{const k=b.dataset.k;c=k==='C'?'':k==='B'?c.slice(0,-1):c+k;if(c.length===4){if(S.team.some(x=>x.n!==n&&x.pin===c)){toast('Ce code est déjà pris par une autre caisse');c='';return draw()}member(n).pin=c;audit('équipe',`Code de ${n} changé`);save();toast('Code changé');return team()}draw()}})};draw()}});
 }
 function history(){
   const people=[...new Set(S.events.map(e=>e.v))].sort();
@@ -1032,7 +1047,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1073,7 +1088,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button></div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -1900,7 +1915,7 @@ $('bOpt').onclick=()=>{
    ${admin?`<button data-go="valid"><b>Clôtures</b><span>Écarts de caisse à valider (${pend})</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="bk"><b>Sauvegardes</b><span>Copies sur le PC et GitHub, restaurer</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="upd"><b>Mises à jour</b><span>Version de la caisse, clé GitHub</span><span></span></button>`:''}
-   ${!owner&&salAcc()?`<button data-go="sal"><b>Pointage & salaires</b><span>Heures, salaires, acomptes, reste à payer</span><span></span></button>`:''}${owner?`<button data-go="sum"><b>Résumé du jour</b><span>Chiffre, tickets, top produits, à envoyer sur WhatsApp</span><span></span></button><button data-go="sal"><b>Pointage & salaires</b><span>Heures, codes, salaires, acomptes, reste à payer</span><span></span></button><button data-go="ntf"><b>Notifications téléphone</b><span>Problèmes envoyés sur ton téléphone</span><span></span></button><button data-go="rem"><b>Remarques équipe</b><span>Claquettes, t-shirt… et retenues (${(S.rem||[]).length})</span><span></span></button><button data-go="his"><b>Historique</b><span>Qui a fait quoi, et quand</span><span></span></button><button data-go="team"><b>Accès caisse</b><span>Gérants, caissiers et codes</span><span></span></button><button data-go="reset"><b>Remise à zéro</b><span>Effacer ventes, clôtures, historique… ou un ticket</span><span></span></button>`:''}
+   ${!owner&&salAcc()?`<button data-go="sal"><b>Pointage & salaires</b><span>Heures, salaires, acomptes, reste à payer</span><span></span></button>`:''}${owner?`<button data-go="sum"><b>Résumé du jour</b><span>Chiffre, tickets, top produits, à envoyer sur WhatsApp</span><span></span></button><button data-go="sal"><b>Pointage & salaires</b><span>Heures, codes, salaires, acomptes, reste à payer</span><span></span></button><button data-go="ntf"><b>Notifications téléphone</b><span>Problèmes envoyés sur ton téléphone</span><span></span></button><button data-go="rem"><b>Remarques équipe</b><span>Claquettes, t-shirt… et retenues (${(S.rem||[]).length})</span><span></span></button><button data-go="his"><b>Historique</b><span>Qui a fait quoi, et quand</span><span></span></button><button data-go="team"><b>Caisses et codes</b><span>Voir les codes, ajouter ou supprimer une caisse</span><span></span></button><button data-go="reset"><b>Remise à zéro</b><span>Effacer ventes, clôtures, historique… ou un ticket</span><span></span></button>`:''}
    </div><div class="foot"><button data-x>Fermer</button></div>`,{go:b=>({px:pointX,bk:bkOpt,upd:updOpt,scr:screenOpt,prn:printersOpt,nts:notesOpt,zon:zonesOpt,close:closing,hist,yas,valid,reset,tk:tkEditor,pr:promos,his:history,team,crew:()=>crewModal(shift(),null),staff:staffModal,evt:evtModal,sum:()=>summary(today()),rem:remList,sal:salaires,plan:()=>{plW=null;planning()},dep:departs,rec:()=>ownRecap(null,true),ntf:ntfyOpt,news:newsList,blk:blkList})[b.dataset.go]()});
 };
 let histDay=null,histNo='';
