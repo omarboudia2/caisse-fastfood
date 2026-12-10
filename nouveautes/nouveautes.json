@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-12-10-personnaliser",
+    "date": "2026-12-10",
+    "titre": "Personnaliser les sandwichs",
+    "pages": [
+      {
+        "titre": "Le bouton « Personnaliser »",
+        "texte": "Ajoutez le sandwich à la commande comme d'habitude. Sous son nom, touchez « Personnaliser ». Si le client en prend plusieurs, la personnalisation s'applique à un seul, sauf si vous cochez « Pour les … ».",
+        "image": "perso-bouton.jpg"
+      },
+      {
+        "titre": "Retirer ou ajouter",
+        "texte": "Touchez un ingrédient pour le retirer : il devient rouge et barré. Touchez un supplément pour l'ajouter : il devient vert, et son prix s'ajoute tout seul. Puis « Valider ».",
+        "image": "perso-choix.jpg"
+      },
+      {
+        "titre": "Écrit en gros pour la cuisine",
+        "texte": "Le ticket cuisine affiche « SANS Oignon », « + Fromage »… sous le sandwich. Le ticket du client montre le prix avec les suppléments.",
+        "image": "perso-cuisine.jpg"
+      }
+    ]
+  },
+  {
     "id": "2026-12-10-pointeuse",
     "date": "2026-12-10",
     "titre": "La pointeuse",
