@@ -14,7 +14,11 @@ const files={};
 for(const f of git('ls-tree','-r','--name-only',commit,'web/').toString().trim().split('\n').sort())
   files[f.slice(4)]=crypto.createHash('sha256').update(git('show',commit+':'+f)).digest('hex');
 if(!files['index.html']){console.error('Version incomplète');process.exit(1)}
-const key=crypto.createPrivateKey(process.env.SIGNING_KEY);
+// Lecture tolérante du secret : retours à la ligne perdus, espaces, « \n » écrits en toutes lettres…
+let key;
+try{const body=String(process.env.SIGNING_KEY).replace(/\\n/g,'\n').replace(/-----(BEGIN|END)[^-]*-----/g,'').replace(/[^A-Za-z0-9+/=]/g,'');
+  key=crypto.createPrivateKey({key:Buffer.from(body,'base64'),format:'der',type:'pkcs8'});if(key.asymmetricKeyType!=='ec')throw 0}
+catch(_){console.error('Le secret SIGNING_KEY n\'est pas une clé valide. Refais les étapes 2 et 3 de la page « Créer la clé de validation » (remplace le secret : Settings › Secrets › SIGNING_KEY › Update).');process.exit(1)}
 const spki=crypto.createPublicKey(key).export({type:'spki',format:'der'});
 const kid=crypto.createHash('sha256').update(spki).digest('hex').toUpperCase().slice(0,16).match(/.{4}/g).join('-');
 // Première validation : publier la clé publique (la caisse la retient). Ensuite, refuser toute autre clé.
