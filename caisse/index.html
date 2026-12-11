@@ -1529,7 +1529,9 @@ const ARL={"Alger-Centre":"الجزائر الوسطى","Sidi M'Hamed":"سيدي
 // Recherche de lieu qui tolère les fautes : « ain najda », « bordj kifan », « dely brahim », « cheraga »…
 const lkey=t=>plain(t).replace(/^(el|al|les|la|le)/,'').replace(/ou/g,'u').replace(/q/g,'k').replace(/dj/g,'j').replace(/(ch|sh)/g,'c').replace(/y/g,'i').replace(/ai/g,'a').replace(/[eéè]/g,'').replace(/h/g,'').replace(/(.)\1+/g,'$1');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let pr=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(pr[j]+1,c[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=c}return pr[n]}
-function lieux(){return[...new Set([...COMMUNES,...Object.keys(QUART),...Object.keys(S.places||{})])]}
+/* Repères connus (11 déc) : hôpitaux, mosquées, écoles, gares, centres commerciaux. Le caissier en ajoute d'autres avec « Écrire un lieu ». */
+const REP={"Dergana":"Bordj El Kiffan","Ben Mered":"Bordj El Kiffan","Ben Zerga":"Bordj El Kiffan","Stamboul":"Bordj El Kiffan","Café Chergui":"Bordj El Kiffan","Placette de Bordj El Kiffan":"Bordj El Kiffan","Mairie de Bordj El Kiffan (APC)":"Bordj El Kiffan","ENST Dergana (École nationale supérieure de technologie)":"Bordj El Kiffan","Bateau Cassé":"Bordj El Bahri","Alger Plage":"Bordj El Bahri","Beaulieu":"Oued Smar","ESI Oued Smar (École supérieure d'informatique)":"Oued Smar","Hôtel Hyatt Regency (aéroport)":"Dar El Beïda","Centre commercial Bab Ezzouar":"Bab Ezzouar","Cinq Maisons":"Mohammadia","Hôtel Hilton":"Mohammadia","Centre commercial Ardis":"Mohammadia","Gare d'El Harrach":"El Harrach","Hôpital Zmirli":"El Harrach","École nationale polytechnique (El Harrach)":"El Harrach","École nationale d'agronomie (El Harrach)":"El Harrach","Gare routière du Caroubier":"Hussein Dey","Hôpital Bachir Mentouri":"Kouba","Stade Nelson Mandela":"Baraki","Stade du 20 Août":"Belouizdad","Centre Pierre et Marie Curie (CPMC)":"Sidi M'Hamed","Gare de l'Agha":"Sidi M'Hamed","Mosquée Er-Rahma":"Alger-Centre","Grande Mosquée Djamaa El Kebir":"Casbah","Mosquée Djamaa Djedid":"Casbah","Mosquée Ali Bitchin":"Casbah","CHU Bab El Oued (Lamine Debaghine)":"Bab El Oued","Hôpital El Kettar":"Bab El Oued","Lycée Émir Abdelkader":"Bab El Oued","Stade Omar Hamadi":"Bologhine","Hôpital Birtraria":"El Biar","CHU Ben Aknoun":"Ben Aknoun","CHU Douéra":"Douéra","Centre commercial Garden City":"Chéraga","Hôpital de Rouïba":"Rouïba","Zone industrielle de Rouïba":"Rouïba","Lac de Réghaïa":"Réghaïa"};
+function lieux(){return[...new Set([...COMMUNES,...Object.keys(QUART),...Object.keys(REP),...Object.keys(S.places||{})])]}
 const isAr=t=>/[\u0600-\u06FF]/.test(t);
 const akey=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim().replace(/^ال/,'').replace(/ ال/g,' ');
 function findLieu(q){if(isAr(q)){const k=akey(q).replace(/ /g,'');if(k.length<2)return[];
@@ -1545,7 +1547,7 @@ const LP=()=>Object.assign({},LIVP0,S.livp||{});
 const lkm=c=>{const o=(S.livk||{})[c];return o||LKM[c]||null};
 const lqa=q=>{const v=(S.livq||{})[q];return v!=null?v:(LQA[q]||0)};
 // Commune d'un lieu : commune, quartier connu, ou lieu écrit par un caissier (S.places : nom → commune)
-const comOf=n=>LKM[n]||(S.livk||{})[n]?n:QUART[n]||((S.places||{})[n]&&LKM[(S.places||{})[n]]?(S.places||{})[n]:'');
+const comOf=n=>LKM[n]||(S.livk||{})[n]?n:QUART[n]||REP[n]||((S.places||{})[n]&&LKM[(S.places||{})[n]]?(S.places||{})[n]:'');
 const METEO={normal:['Normal',0],pluie:['Pluie',1],tres:['Météo très difficile',2]};
 const meteoNow=()=>{const m=S.meteo;return m&&m.day===today()&&METEO[m.v]?m.v:'normal'};
 const meteoPct=v=>v==='pluie'?LP().pluie:v==='tres'?LP().tres:0;
@@ -1562,7 +1564,7 @@ function livModal(after){
   let q='',com=cur.note.commune||'',man=cur.fee&&cur.fee.manual?cur.fee.amount:null;
   const used={};S.orders.forEach(o=>{if(o.note&&o.note.commune)used[o.note.commune]=(used[o.note.commune]||0)+1});
   const showLs=()=>{const r=$('lsr');if(!r)return;const L=q.trim()?findLieu(q):[];
-    r.innerHTML=L.map(n=>{const c=livCalc(n);return `<button data-mp="${esc(n)}"><span class="lpz">${c?fmt(c.total)+' DA':'?'}</span><span class="nm"><b>${esc(n)}</b><small>${QUART[n]?'Quartier · '+esc(QUART[n]):(S.places||{})[n]?'Lieu · '+esc((S.places||{})[n]):'Commune'}${c&&c.acc?' · accès difficile':''}</small></span>${ARL[n]?`<span class="ar" dir="rtl">${esc(ARL[n])}</span>`:'<span></span>'}</button>`}).join('')
+    r.innerHTML=L.map(n=>{const c=livCalc(n);return `<button data-mp="${esc(n)}"><span class="lpz">${c?fmt(c.total)+' DA':'?'}</span><span class="nm"><b>${esc(n)}</b><small>${QUART[n]?'Quartier · '+esc(QUART[n]):REP[n]?'Repère · '+esc(REP[n]):(S.places||{})[n]?'Repère ajouté · '+esc((S.places||{})[n]):'Commune'}${c&&c.acc?' · accès difficile':''}</small></span>${ARL[n]?`<span class="ar" dir="rtl">${esc(ARL[n])}</span>`:'<span></span>'}</button>`}).join('')
       +(q.trim().length>=2&&!L.length?`<p class="hint" style="margin:4px 0">Rien trouvé : touche « Écrire un lieu ».</p>`:'')};
   const draw=()=>{const c=com?livCalc(com):null,tel=cur.note.tel,amt=man!=null?man:c?c.total:null,own=isOwner();
    const near=COMMUNES.filter(x=>lkm(x)).sort((a,b)=>(used[b]||0)-(used[a]||0)||lkm(a)[0]-lkm(b)[0]).slice(0,12);
@@ -1570,7 +1572,7 @@ function livModal(after){
      <input id="lsq" data-noauto dir="auto" class="lsq big" placeholder="Taper la commune ou le quartier (ex. ain naadja, قاع السور)" value="${esc(q)}">
      <div id="lsr" class="lsr"></div>
      <div class="lsec">Communes${Object.keys(used).length?' les plus livrées':' les plus proches'}</div><div class="lcom">${near.map(x=>`<button class="${x===com?'on':''}" data-mp="${esc(x)}">${esc(x)}<small>${fmt(livCalc(x).total)} DA</small></button>`).join('')}<button class="lwr" data-wr>Écrire un lieu</button></div></div>
-    <div class="lside">${c?`<div class="lbill"><div class="lbh"><b>${esc(com)}</b><small>${com!==c.commune?esc(c.commune)+' · ':''}environ ${String(c.km).replace('.',',')} km</small></div>
+    <div class="lside">${c?`<div class="lbill"><div class="lbh"><b>${esc(com)}</b><small>${com!==c.commune?esc(c.commune)+' · ':''}${c.km>=1?'environ '+String(c.km).replace('.',',')+' km':'tout près du restaurant'}</small></div>
       <div class="lbr"><span>Livraison</span><b>${fmt(c.base)} DA</b></div>
       ${c.acc?`<div class="lbr"><span>Accès difficile <small>${esc(c.why)}</small></span><b>+${fmt(c.acc)} DA</b></div>`:''}
       ${c.pct?`<div class="lbr met"><span>${METEO[c.met][0]} +${c.pct} %</span><b>+${fmt(c.metAmt)} DA</b></div>`:''}
@@ -1583,11 +1585,13 @@ function livModal(after){
     met:b=>{meteoSet(b.dataset.met);draw()},
     mp:b=>{q='';com=b.dataset.mp;man=null;draw()},
     input:e=>{if(e.target.id==='lsq'){q=e.target.value;showLs()}},
-    wr:()=>{let pc='';const d2=()=>modal(`<h3>Écrire un lieu</h3><p class="hint">Quartier pas dans la liste : écris son nom et touche sa commune. La caisse le retient.</p>
-      <input id="plc" placeholder="Nom du quartier" style="width:100%;font:inherit;font-size:20px"><p class="nsec">Sa commune</p><div class="lcom" style="max-height:260px">${COMMUNES.filter(x=>lkm(x)).sort((a,b)=>plain(a).localeCompare(plain(b))).map(x=>`<button class="${x===pc?'on':''}" data-pc="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="err" id="perr2"></p>
+    wr:()=>{let pc='',ty='';const TY=['Quartier','Rond-point','Mosquée','École','CEM','Lycée','Université','Hôpital','Clinique','Marché','Centre commercial','Stade','Gare','Autre'];const d2=()=>modal(`<h3>Écrire un lieu</h3><p class="hint">Quartier ou repère pas dans la liste (rond-point, mosquée, école…) : choisis le type, écris le nom et touche sa commune. La caisse le retient pour toutes les commandes.</p>
+      <div class="row">${TY.map(t=>`<button class="chip ${t===ty?'on':''}" data-ty="${t}">${t}</button>`).join('')}</div>
+      <input id="plc" placeholder="${ty&&ty!=='Quartier'&&ty!=='Autre'?'Nom (ex. '+(ty==='Rond-point'?'des Bananiers':ty==='Mosquée'?'El Feth':ty==='Hôpital'?'Zmirli':'Ibn Khaldoun')+')':'Nom du lieu'}" style="width:100%;font:inherit;font-size:20px"><p class="nsec">Sa commune</p><div class="lcom" style="max-height:260px">${COMMUNES.filter(x=>lkm(x)).sort((a,b)=>plain(a).localeCompare(plain(b))).map(x=>`<button class="${x===pc?'on':''}" data-pc="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="err" id="perr2"></p>
       <div class="foot"><button data-bk>Retour</button><button class="btn-ok" data-ok>Valider</button></div>`,{bk:()=>draw(),
       pc:bb=>{const v=$('plc').value;pc=bb.dataset.pc;d2();$('plc').value=v},
-      ok:()=>{const n=capW($('plc').value);if(n.length<2){$('perr2').textContent='Écris le nom du lieu.';return $('plc').focus()}
+      ty:bb=>{const v=$('plc').value;ty=bb.dataset.ty;d2();$('plc').value=v;$('plc').focus()},
+      ok:()=>{let n=capW($('plc').value);if(n.length>=2&&ty&&ty!=='Quartier'&&ty!=='Autre'&&!plain(n).startsWith(plain(ty)))n=ty+' '+n;if(n.length<2){$('perr2').textContent='Écris le nom du lieu.';return $('plc').focus()}
         const known=lieux().find(x=>plain(x)===plain(n));if(known&&comOf(known)){com=known;man=null;return draw()}
         if(!pc){$('perr2').textContent='Touche sa commune.';return}
         (S.places=S.places||{})[n]=pc;audit('lieu de livraison',`${n} ajouté (${pc})`);save();com=n;man=null;draw()}});d2();setTimeout(()=>$('plc')&&$('plc').focus(),60)},
@@ -1611,7 +1615,10 @@ function zonesOpt(){const own=isOwner();
     ${own?'<div class="row" style="justify-content:flex-end"><button class="btn-ok" data-lps style="width:auto;padding:0 18px">Enregistrer les tarifs</button></div>':''}
     <p class="nsec">Prix par commune${own?' · touche une commune pour changer sa distance ou son accès difficile':''}</p>
     <div class="list">${COMMUNES.filter(x=>lkm(x)).sort((a,b)=>lkm(a)[0]-lkm(b)[0]).map(x=>{const c=livCalc(x);return `<button class="vrow lzr" ${own?`data-lk="${esc(x)}"`:''}><div class="vt"><b>${esc(x)}</b><span>${String(c.km).replace('.',',')} km${c.acc?' · accès difficile +'+fmt(c.acc)+' DA':''}</span></div><b>${fmt(c.prix)} DA</b>${c.pct?`<span class="hint">${fmt(c.total)} DA avec ${METEO[c.met][0].toLowerCase()}</span>`:''}</button>`}).join('')}</div>
+    <p class="nsec">Repères ajoutés par l'équipe (${Object.keys(S.places||{}).length})</p>
+    <div class="list">${Object.entries(S.places||{}).sort((a,b)=>plain(a[0]).localeCompare(plain(b[0]))).map(([n,c])=>`<div class="vrow"><div class="vt"><b>${esc(n)}</b><span>${esc(c)}${livCalc(n)?' · '+fmt(livCalc(n).prix)+' DA':''}</span></div>${own?`<button data-rpd="${esc(n)}" style="color:var(--red)">Retirer</button>`:''}</div>`).join('')||'<p class="hint">Aucun pour le moment. Le caissier en ajoute avec « Écrire un lieu » dans la fenêtre Livraison.</p>'}</div>
     <div class="foot"><button data-x>Fermer</button></div>`,{
+    rpd:b=>{const n=b.dataset.rpd;delete S.places[n];audit('lieu de livraison',`${n} retiré`);save();draw()},
     met:b=>{meteoSet(b.dataset.met);draw()},
     lps:()=>{const n={};for(const [k] of F){const v=Math.round(+String($('lp_'+k).value).replace(',','.'));if(!(v>=0)||(k==='arr'&&v<1))return toast('Chiffre invalide : '+k);n[k]=v}
       if(n.min>n.max)return toast('Le minimum doit être plus petit que le maximum');S.livp=n;audit('tarifs livraison',Object.entries(n).map(([k,v])=>k+' '+v).join(', '));save();toast('Tarifs enregistrés');draw()},
@@ -2983,6 +2990,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r21',v:21,t:'Version 21 · repères pour les livraisons',d:'11 décembre 2026',pour:['owner','gerant'],it:[
+  ['Livraison : on peut taper un repère connu (hôpital, mosquée, gare, centre commercial, école…), par ex. « Dergana », « Hôpital Zmirli », « Bateau Cassé ». Le prix se calcule tout seul.',''],
+  ['« Écrire un lieu » : choisir le type (Rond-point, Mosquée, École, CEM, Lycée, Hôpital, Marché…), écrire le nom, toucher la commune. La caisse le retient pour toutes les commandes.',''],
+  ['Partenaire : la liste des repères ajoutés par l\'équipe est dans Réglages › Tarifs de livraison (bouton Retirer).','']]},
  {id:'r20',v:20,t:'Version 20 · livraisons au prix calculé',d:'11 décembre 2026',pour:['owner','gerant'],it:[
   ['Le caissier ne choisit plus le prix de la livraison : il tape la commune ou le quartier, le prix se calcule tout seul (distance depuis Bordj El Kiffan + accès difficile).','livraison.jpg'],
   ['Météo : en haut de la fenêtre Livraison, choisir Normal, Pluie (+20 %) ou Météo très difficile (+40 %). Le choix reste pour la journée.',''],
