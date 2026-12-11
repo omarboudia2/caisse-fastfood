@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='22';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='23';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -805,6 +805,7 @@ applyCarte();
 if(!S.zoneV2){S.zoneV2=1;delete S.czz;delete S.czone;delete S.zp;try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(S.zp)ZONES.forEach(z=>{const l=S.zp[z[0]];if(Array.isArray(l)&&l.length)z[2]=l});
 if(!S.adrV1){S.adrV1=1;if(S.tk&&(!S.tk.adresse||S.tk.adresse==='Adresse du restaurant'))S.tk.adresse='16000, Bordj El Kiffan, Algérie';try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
+if(!S.canV1){S.canV1=1;if(S.livp&&S.livp.tres===40)S.livp.tres=30;if(S.meteo&&S.meteo.v==='tres')S.meteo=null;try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(!S.eqV1){S.eqV1=1;if(!(S.staff||[]).some(x=>x.poste!=='Livreur')){S.staff=S.staff||[];const tk=new Set((S.team||[]).map(m=>m.pin));for(let i=1;i<=3;i++){let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(tk.has(c));tk.add(c);S.staff.push({id:'eq'+i+Date.now().toString(36),n:'ÉQUIPIER '+i,poste:'Équipe',pin:c})}}try{localStorage.setItem('intik_caisse_v1',JSON.stringify(S))}catch(e){}}
 if(!S.partV){(S.team||[]).forEach(m=>{if(m&&m.n==='PATRON')m.n='PARTENAIRE'});S.partV=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche→samedi : planning, primes, paiements recalés sur la nouvelle semaine
@@ -1195,7 +1196,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='22',WEBT='11/12 à 16h31'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='23',WEBT='11/12 à 16h40'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1498,7 +1499,7 @@ const WBOX=[253,34,347,130];
 /* Zones depuis le restaurant : 16000 Bordj El Kiffan (le partenaire 10 déc) */
 /* Tarifs de livraison validés par le partenaire le 11 déc (tableau « Tarifs de livraison · Bordj El Kiffan ») :
    prix = base + km × prix par km, arrondi au-dessus, entre minimum et maximum, + accès difficile ; météo en plus (arrondi à 10 DA). */
-const LIVP0={base:150,km:18,min:200,max:900,arr:50,pluie:20,tres:40};
+const LIVP0={base:150,km:18,min:200,max:900,arr:50,pluie:20,tres:30};
 const LKM={"Bordj El Kiffan":[0.0,0],"Bab Ezzouar":[4.2,0],"Dar El Beïda":[5.7,0],"Mohammadia":[6.0,0],"Oued Smar":[7.3,0],"El Harrach":[8.4,0],"Bordj El Bahri":[9.1,0],"El Magharia":[10.1,0],"Bachdjerrah":[10.2,0],"Rouïba":[10.7,0],"Bourouba":[11.1,0],"El Marsa":[11.5,0],"Hussein Dey":[11.7,0],"Aïn Taya":[13.2,0],"Les Eucalyptus":[13.4,0],"Kouba":[13.7,0],"Belouizdad":[14.3,0],"Djasr Kasentina":[14.5,0],"H'raoua":[15.3,0],"El Madania":[15.3,50],"Sidi M'Hamed":[16.4,50],"Alger-Centre":[16.7,50],"Casbah":[16.9,150],"Baraki":[16.9,0],"Bir Mourad Raïs":[17.1,0],"El Mouradia":[17.7,0],"Réghaïa":[17.8,0],"Birkhadem":[18.0,0],"Bab El Oued":[18.3,100],"Oued Koriche":[19.1,100],"Hydra":[19.3,50],"El Biar":[19.8,50],"Bologhine":[20.6,100],"Saoula":[21.9,0],"Ben Aknoun":[21.9,0],"Bouzaréah":[22.1,100],"Draria":[24.1,0],"Raïs Hamidou":[24.3,50],"Sidi Moussa":[24.6,0],"El Achour":[24.6,0],"Dely Ibrahim":[25.3,0],"Beni Messous":[27.2,0],"El Hammamet":[28.0,50],"Birtouta":[28.1,0],"Baba Hassen":[28.2,0],"Khraïcia":[28.4,0],"Chéraga":[28.6,0],"Ouled Fayet":[29.6,0],"Ouled Chebel":[32.1,0],"Douéra":[32.1,0],"Aïn Benian":[33.8,0],"Souidania":[34.8,0],"Rahmania":[35.9,0],"Tessala El Merdja":[36.8,0],"Staouéli":[37.3,0],"Mahelma":[40.7,0],"Zéralda":[42.5,0]};
 const LQA={"Climat de France":150,"Frais Vallon":100,"Notre-Dame d'Afrique":150,"Beau Fraisier":150,"Observatoire":100,"Université de Bouzaréah":100,"Air de France":100,"Châteauneuf":100,"Les Tagarins":100,"Télemly":100,"Sacré-Cœur":100,"Diar El Mahçoul":100,"Riadh El Feth":50,"Maqam Echahid":50,"Sidi Yahia":100,"Poirson":50,"Aéroport":100,"USTHB":50,"Club des Pins":100,"Sidi Fredj":50,"Pointe Pescade":50,"Ketchaoua":150,"La Marine":100};
 const LRS={"Casbah":"ruelles, livraison à pied","Bab El Oued":"rues étroites, bouchons","Oued Koriche":"pentes, rues étroites","Bologhine":"pentes, corniche","Bouzaréah":"hauteurs, routes en lacets","El Biar":"hauteurs","Hydra":"hauteurs, bouchons","Alger-Centre":"bouchons, stationnement","El Madania":"pentes","Raïs Hamidou":"corniche étroite","El Hammamet":"corniche étroite","Sidi M'Hamed":"bouchons, stationnement","Climat de France":"cité en hauteur, accès difficile","Frais Vallon":"pentes","Notre-Dame d'Afrique":"route en lacets","Beau Fraisier":"hauteurs, routes étroites","Observatoire":"hauteurs","Université de Bouzaréah":"hauteurs","Air de France":"hauteurs","Châteauneuf":"carrefour très chargé","Les Tagarins":"pentes","Télemly":"boulevard en lacets","Sacré-Cœur":"pentes, stationnement","Diar El Mahçoul":"hauteurs","Riadh El Feth":"accès contrôlé","Maqam Echahid":"accès contrôlé","Sidi Yahia":"bouchons","Poirson":"pentes","Aéroport":"accès contrôlé","USTHB":"campus, accès contrôlé","Club des Pins":"accès contrôlé","Sidi Fredj":"loin, saisonnier","Pointe Pescade":"corniche","Ketchaoua":"ruelles, à pied","La Marine":"ruelles, port"};
@@ -1551,7 +1552,7 @@ const lkm=c=>{const o=(S.livk||{})[c];return o||LKM[c]||null};
 const lqa=q=>{const v=(S.livq||{})[q];return v!=null?v:(LQA[q]||0)};
 // Commune d'un lieu : commune, quartier connu, ou lieu écrit par un caissier (S.places : nom → commune)
 const comOf=n=>LKM[n]||(S.livk||{})[n]?n:QUART[n]||REP[n]||((S.places||{})[n]&&LKM[(S.places||{})[n]]?(S.places||{})[n]:'');
-const METEO={normal:['Normal',0],pluie:['Pluie',1],tres:['Météo très difficile',2]};
+const METEO={normal:['Normal',0],pluie:['Pluie',1],tres:['Canicule',2]};
 const meteoNow=()=>{const m=S.meteo;return m&&m.day===today()&&METEO[m.v]?m.v:'normal'};
 const meteoPct=v=>v==='pluie'?LP().pluie:v==='tres'?LP().tres:0;
 function livCalc(n){const c=comOf(n);if(!c)return null;const k=lkm(c),p=LP();if(!k)return null;
@@ -1611,7 +1612,7 @@ function setFee(f,a){if(typeof f==='string'){f={zone:f,amount:a,offered:false}}c
 function rememberZone(){}
 function zonesOpt(){const own=isOwner();
   const draw=()=>{const sc=$('mod').scrollTop,p=LP();
-   const F=[['base','Prix de base','DA'],['km','Par km de route','DA'],['min','Prix minimum','DA'],['max','Prix maximum','DA'],['arr','Arrondi au-dessus','DA'],['pluie','Pluie','%'],['tres','Météo très difficile','%']];
+   const F=[['base','Prix de base','DA'],['km','Par km de route','DA'],['min','Prix minimum','DA'],['max','Prix maximum','DA'],['arr','Arrondi au-dessus','DA'],['pluie','Pluie','%'],['tres','Canicule','%']];
    modal(`<h3>Tarifs de livraison</h3><p class="hint">Départ : 16000 Bordj El Kiffan. Le prix se calcule tout seul : base + km × prix par km, arrondi, entre minimum et maximum, + accès difficile. La météo s'ajoute en pourcentage. ${own?'':'Seul un partenaire peut changer les tarifs.'}</p>
     ${meteoBar()}
     <div class="lpar">${F.map(([k,l,u])=>`<label><span>${l} (${u})</span><input id="lp_${k}" inputmode="numeric" value="${p[k]}" ${own?'':'disabled'}></label>`).join('')}</div>
@@ -2076,7 +2077,7 @@ function tkParts(o,k){
   const t=totals(o),n=o.note;
   const lg=o.lang||'fr',L=TR[lg];const nm=l=>lg==='ar'&&AR[l.pid]?(l.sup?'+ ':'')+AR[l.pid]+(l.promo?' '+L.gift:''):l.promo&&lg!=='fr'?l.name.replace(/ OFFERT$/,' '+L.gift):l.name;
   const cm=c=>lg==='ar'&&c?c.split(', ').map(x=>CAR[x]||x).join('، '):c,zn=z=>lg==='ar'&&ZAR[z]?ZAR[z]:z==='—'?'':z;
-  const items=[...o.lines.map(l=>({q:l.qty,n:nm(l),v:fmt(l.qty*l.price),c:cm([l.emp?'À emporter':'',...(l.comment||'').split(', ').filter(x=>cmts().includes(x))].filter(Boolean).join(', '))})),...(o.fee?(o.fee.pct&&!o.fee.offered?[{q:1,n:L.fee,v:fmt(o.fee.amount-o.fee.metAmt)},{q:1,n:(lg==='ar'?(o.fee.met==='pluie'?'زيادة المطر':'زيادة الطقس')+' +'+o.fee.pct+'%':(o.fee.met==='pluie'?'Supplément pluie':'Supplément météo difficile')+' +'+o.fee.pct+' %'),v:fmt(o.fee.metAmt)}]:[{q:1,n:(L.fee+' '+(o.fee.lieu?'':zn(o.fee.zone))).trim(),v:o.fee.offered?L.free:fmt(o.fee.amount)}]):[])];
+  const items=[...o.lines.map(l=>({q:l.qty,n:nm(l),v:fmt(l.qty*l.price),c:cm([l.emp?'À emporter':'',...(l.comment||'').split(', ').filter(x=>cmts().includes(x))].filter(Boolean).join(', '))})),...(o.fee?(o.fee.pct&&!o.fee.offered?[{q:1,n:L.fee,v:fmt(o.fee.amount-o.fee.metAmt)},{q:1,n:(lg==='ar'?(o.fee.met==='pluie'?'زيادة المطر':'زيادة الحر')+' +'+o.fee.pct+'%':(o.fee.met==='pluie'?'Supplément pluie':'Supplément canicule')+' +'+o.fee.pct+' %'),v:fmt(o.fee.metAmt)}]:[{q:1,n:(L.fee+' '+(o.fee.lieu?'':zn(o.fee.zone))).trim(),v:o.fee.offered?L.free:fmt(o.fee.amount)}]):[])];
   return{t,n,items,tel:k.telClient&&n.tel?fmtTel(n.tel):'',ig:k.insta?qr(k.insta,74):'',gm:k.google?qr(k.google,74):'',date:dt(o.paidAt||Date.now())};
 }
 function clientTicket(o,title,k=S.tk,style){
@@ -2105,7 +2106,7 @@ function clientTicket(o,title,k=S.tk,style){
       const cl=P.tel||n.client||n.adresse||(n.commune&&!pl)?`<div class="cl"><b dir="ltr">${e(P.tel)}</b><span>${[n.client&&'<bdi dir="auto">'+e(n.client)+'</bdi>',n.commune&&!pl&&'<b style="font-size:11px;white-space:normal"><bdi dir="auto">'+e(n.commune)+'</bdi></b>',n.adresse&&'<bdi dir="auto">'+e(n.adresse)+'</bdi>'].filter(Boolean).join('<br>')}</span></div>`:'';
       return lieu+cl})()}
     ${P.items.map(i=>`<div class="it"><span>${i.q}x</span><span><bdi dir="auto">${e(i.n)}</bdi></span><span>${i.v}</span>${i.c?`<em><bdi dir="auto">${e(i.c)}</bdi></em>`:''}</div>`).join('')}
-    ${ds?`<div style="margin-top:8px">${ds}</div>`:''}<div class="tt${o.fee&&lg==='fr'?' lv':''}"><span>${o.fee&&lg==='fr'?'Total avec livraison':L.total}</span><b>${fmt(t.total)} DA</b></div>${o.fee&&o.fee.pct&&!o.fee.offered?`<div style="text-align:center;font-size:12px;margin-top:6px;font-weight:700">${lg==='ar'?(o.fee.met==='pluie'?'الجو ممطر اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم':'الطقس صعب اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم'):(o.fee.met==='pluie'?'Il pleut aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.':'Météo très difficile aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.')}</div>`:''}${cs}
+    ${ds?`<div style="margin-top:8px">${ds}</div>`:''}<div class="tt${o.fee&&lg==='fr'?' lv':''}"><span>${o.fee&&lg==='fr'?'Total avec livraison':L.total}</span><b>${fmt(t.total)} DA</b></div>${o.fee&&o.fee.pct&&!o.fee.offered?`<div style="text-align:center;font-size:12px;margin-top:6px;font-weight:700">${lg==='ar'?(o.fee.met==='pluie'?'الجو ممطر اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم':'موجة حر اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم'):(o.fee.met==='pluie'?'Il pleut aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.':'Canicule aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.')}</div>`:''}${cs}
     ${pms.length?`<div class="pm">${L.now}<b>${pms.map(e).join('<br>')}</b></div>`:''}
     <div class="ft"><div>${k.tel?`<b dir="ltr">${e(k.tel)}</b>`:''}${av}${k.bas?`<br>${e(tx(k.bas,'bas'))}`:''}</div>${qq}</div>
 </div></div>`;}
@@ -2993,6 +2994,9 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r23',v:23,t:'Version 23 · Canicule +30 %',d:'11 décembre 2026',it:[
+  ['Livraison : « Météo très difficile » est remplacé par « Canicule » : +30 % sur la livraison les jours de grosse chaleur. Pluie reste à +20 %.',''],
+  ['Le ticket du client l\'explique : « Canicule aujourd\'hui : supplément de 30 % sur la livraison, pour la sécurité de nos livreurs. »','']]},
  {id:'r22',v:22,t:'Version 22 · écrire avec des chiffres (3, 7, 9…)',d:'11 décembre 2026',it:[
   ['Livraison : tu peux écrire les lieux comme sur le téléphone, avec des chiffres. 3 = ع, 7 = ح, 9 = ق, 5 = خ, 8 = غ.',''],
   ['Exemples : « 9a3 essour » trouve Kaâ Essour, « 3in naadja » trouve Aïn Naadja, « 7ydra » trouve Hydra, « 9ouba » trouve Kouba, « 5raicia » trouve Khraïcia.',''],
@@ -3003,7 +3007,7 @@ const NEWS=[
   ['Partenaire : la liste des repères ajoutés par l\'équipe est dans Réglages › Tarifs de livraison (bouton Retirer).','']]},
  {id:'r20',v:20,t:'Version 20 · livraisons au prix calculé',d:'11 décembre 2026',pour:['owner','gerant'],it:[
   ['Le caissier ne choisit plus le prix de la livraison : il tape la commune ou le quartier, le prix se calcule tout seul (distance depuis Bordj El Kiffan + accès difficile).','livraison.jpg'],
-  ['Météo : en haut de la fenêtre Livraison, choisir Normal, Pluie (+20 %) ou Météo très difficile (+40 %). Le choix reste pour la journée.',''],
+  ['Météo : en haut de la fenêtre Livraison, choisir Normal, Pluie (+20 %) ou Canicule (+30 %). Le choix reste pour la journée.',''],
   ['Le ticket du client montre le supplément météo à part, avec une phrase d\'explication.','ticket-pluie.jpg'],
   ['Seul un partenaire peut changer un prix (bouton « Changer le prix »), et c\'est noté. Tarifs modifiables dans Réglages › Tarifs de livraison.','']]},
  {id:'r19',v:19,t:'Version 19 · récap des nouveautés',d:'11 décembre 2026',pour:['owner','gerant'],it:[
