@@ -1527,7 +1527,10 @@ const ARL={"Alger-Centre":"الجزائر الوسطى","Sidi M'Hamed":"سيدي
  "Khraïcia":"الخرايسية","Saoula":"السحاولة","Aïn Naadja":"عين النعجة","Kaâ Essour":"قاع السور","Bab Azzoun":"باب عزون","Belcourt":"بلكور","Hamma":"الحامة","Laâquiba":"العقيبة","Ben Omar":"بن عمر",
  "Bab Djedid":"باب جديد","Place des Martyrs":"ساحة الشهداء","Les Sablettes":"الصابلات","Garidi":"قاريدي","Gué de Constantine":"جسر قسنطينة","Tamentfoust":"تامنفوست","Sidi Fredj":"سيدي فرج","Sidi Yahia":"سيدي يحيى"};
 // Recherche de lieu qui tolère les fautes : « ain najda », « bordj kifan », « dely brahim », « cheraga »…
-const lkey=t=>plain(t).replace(/^(el|al|les|la|le)/,'').replace(/ou/g,'u').replace(/q/g,'k').replace(/dj/g,'j').replace(/(ch|sh)/g,'c').replace(/y/g,'i').replace(/ai/g,'a').replace(/[eéè]/g,'').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+/* Arabizi (le partenaire 11 déc) : les Algériens écrivent avec des chiffres. 3 = ع, 7 = ح, 9 = ق, 5 = خ, 8 = غ, 2 = ء.
+   « 9a3 essour » → Kaâ Essour, « 3in naadja » → Aïn Naadja, « 7ydra » → Hydra, « 9ouba » → Kouba. */
+const arabizi=t=>String(t||'').toLowerCase().replace(/5/g,'kh').replace(/8/g,'gh').replace(/9/g,'k').replace(/7/g,'h').replace(/3/g,'a').replace(/2/g,'a');
+const lkey=t=>plain(arabizi(t)).replace(/^(el|al|les|la|le)/,'').replace(/ou/g,'u').replace(/q/g,'k').replace(/dj/g,'j').replace(/(ch|sh)/g,'c').replace(/y/g,'i').replace(/ai/g,'a').replace(/[eéè]/g,'').replace(/h/g,'').replace(/(.)\1+/g,'$1');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let pr=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(pr[j]+1,c[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=c}return pr[n]}
 /* Repères connus (11 déc) : hôpitaux, mosquées, écoles, gares, centres commerciaux. Le caissier en ajoute d'autres avec « Écrire un lieu ». */
 const REP={"Dergana":"Bordj El Kiffan","Ben Mered":"Bordj El Kiffan","Ben Zerga":"Bordj El Kiffan","Stamboul":"Bordj El Kiffan","Café Chergui":"Bordj El Kiffan","Placette de Bordj El Kiffan":"Bordj El Kiffan","Mairie de Bordj El Kiffan (APC)":"Bordj El Kiffan","ENST Dergana (École nationale supérieure de technologie)":"Bordj El Kiffan","Bateau Cassé":"Bordj El Bahri","Alger Plage":"Bordj El Bahri","Beaulieu":"Oued Smar","ESI Oued Smar (École supérieure d'informatique)":"Oued Smar","Hôtel Hyatt Regency (aéroport)":"Dar El Beïda","Centre commercial Bab Ezzouar":"Bab Ezzouar","Cinq Maisons":"Mohammadia","Hôtel Hilton":"Mohammadia","Centre commercial Ardis":"Mohammadia","Gare d'El Harrach":"El Harrach","Hôpital Zmirli":"El Harrach","École nationale polytechnique (El Harrach)":"El Harrach","École nationale d'agronomie (El Harrach)":"El Harrach","Gare routière du Caroubier":"Hussein Dey","Hôpital Bachir Mentouri":"Kouba","Stade Nelson Mandela":"Baraki","Stade du 20 Août":"Belouizdad","Centre Pierre et Marie Curie (CPMC)":"Sidi M'Hamed","Gare de l'Agha":"Sidi M'Hamed","Mosquée Er-Rahma":"Alger-Centre","Grande Mosquée Djamaa El Kebir":"Casbah","Mosquée Djamaa Djedid":"Casbah","Mosquée Ali Bitchin":"Casbah","CHU Bab El Oued (Lamine Debaghine)":"Bab El Oued","Hôpital El Kettar":"Bab El Oued","Lycée Émir Abdelkader":"Bab El Oued","Stade Omar Hamadi":"Bologhine","Hôpital Birtraria":"El Biar","CHU Ben Aknoun":"Ben Aknoun","CHU Douéra":"Douéra","Centre commercial Garden City":"Chéraga","Hôpital de Rouïba":"Rouïba","Zone industrielle de Rouïba":"Rouïba","Lac de Réghaïa":"Réghaïa"};
@@ -1569,7 +1572,7 @@ function livModal(after){
   const draw=()=>{const c=com?livCalc(com):null,tel=cur.note.tel,amt=man!=null?man:c?c.total:null,own=isOwner();
    const near=COMMUNES.filter(x=>lkm(x)).sort((a,b)=>(used[b]||0)-(used[a]||0)||lkm(a)[0]-lkm(b)[0]).slice(0,12);
    modal(`<h3>Livraison${cur.no?' · N° '+cur.no:''}</h3>${meteoBar()}<div class="lv2"><div class="lfind">
-     <input id="lsq" data-noauto dir="auto" class="lsq big" placeholder="Taper la commune ou le quartier (ex. ain naadja, قاع السور)" value="${esc(q)}">
+     <input id="lsq" data-noauto dir="auto" class="lsq big" placeholder="Commune, quartier ou repère (ex. 9a3 essour, 3in naadja, قاع السور)" value="${esc(q)}">
      <div id="lsr" class="lsr"></div>
      <div class="lsec">Communes${Object.keys(used).length?' les plus livrées':' les plus proches'}</div><div class="lcom">${near.map(x=>`<button class="${x===com?'on':''}" data-mp="${esc(x)}">${esc(x)}<small>${fmt(livCalc(x).total)} DA</small></button>`).join('')}<button class="lwr" data-wr>Écrire un lieu</button></div></div>
     <div class="lside">${c?`<div class="lbill"><div class="lbh"><b>${esc(com)}</b><small>${com!==c.commune?esc(c.commune)+' · ':''}${c.km>=1?'environ '+String(c.km).replace('.',',')+' km':'tout près du restaurant'}</small></div>
@@ -2990,6 +2993,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r22',v:22,t:'Version 22 · écrire avec des chiffres (3, 7, 9…)',d:'11 décembre 2026',it:[
+  ['Livraison : tu peux écrire les lieux comme sur le téléphone, avec des chiffres. 3 = ع, 7 = ح, 9 = ق, 5 = خ, 8 = غ.',''],
+  ['Exemples : « 9a3 essour » trouve Kaâ Essour, « 3in naadja » trouve Aïn Naadja, « 7ydra » trouve Hydra, « 9ouba » trouve Kouba, « 5raicia » trouve Khraïcia.',''],
+  ['Tu peux aussi écrire en arabe (قاع السور) ou en français. Si rien ne sort, touche « Écrire un lieu ».','']]},
  {id:'r21',v:21,t:'Version 21 · repères pour les livraisons',d:'11 décembre 2026',pour:['owner','gerant'],it:[
   ['Livraison : on peut taper un repère connu (hôpital, mosquée, gare, centre commercial, école…), par ex. « Dergana », « Hôpital Zmirli », « Bateau Cassé ». Le prix se calcule tout seul.',''],
   ['« Écrire un lieu » : choisir le type (Rond-point, Mosquée, École, CEM, Lycée, Hôpital, Marché…), écrire le nom, toucher la commune. La caisse le retient pour toutes les commandes.',''],
