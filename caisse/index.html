@@ -710,26 +710,9 @@ const GROUPS=[
  {id:'san',name:'Sandwichs',img:'poulet'},{id:'bur',name:'Burgers',img:'burger'},{id:'piz',name:'Pizzas',img:'burger'},{id:'fri',name:'Frites',img:'sac'},
  {id:'dri',name:'Boissons',img:'tete'},{id:'del',name:'Livraison',img:'scooter'}];
 const P=(id,g,name,price,kitchen=true)=>({id,g,name,price,kitchen});
-const PRODUCTS=[
- P('crm','bur','CRUNCHER M',550),P('crl','bur','CRUNCHER L',750),P('grs','bur','GRILLZ S',500),P('grm','bur','GRILLZ M',700),P('grl','bur','GRILLZ L',850),
- P('cab','bur','CHEESY AF (BŒUF)',750),P('cap','bur','CHEESY AF (POULET)',750),P('sea','bur','SEAQUEL',750),P('bgm','bur','BAD GUY M',800),P('bgl','bur','BAD GUY L',1000),
- P('bgi','bur','BAD GIRL',800),P('int','bur','INTIK',950),
- P('low','fri','LOWKEY',450),P('brx','fri','BRUX',800),P('chk','fri','CHUNK',800),P('spi','fri','SPICE',800),P('rag','fri','RAGE',950),P('bad','fri','BADASS',950),
- P('crz','fri','CRISPZ',150),P('crg','fri','CRISPZ GRATINÉES',300),P('fry','fri','FRYZZA',250),P('dip','fri','CHEESY DIP',300),P('box','fri','CRUNCHBOX',500),
- P('bal','fri','CRISPY BALLS',600),P('bun','sup','BUN',50),P('oig','sup','OIGNONS CARAMÉLISÉS',100),P('chs','sup','EXTRA CHEESE',150),
- P('coc','dri','COCA',100,false),P('coz','dri','COCA ZÉRO',100,false),
- P('swq','dri','SCHWEPPES ANANAS COCO',100,false),P('swg','dri','SCHWEPPES GRENADINE',100,false),P('swm','dri','SCHWEPPES MENTHE',100,false),P('swa','dri','SCHWEPPES AGRUMES',100,false),P('swn','dri','SCHWEPPES ANANAS',100,false),
- P('sel','dri','SELECTO',100,false),P('ham','dri','HAMOUD BLANCHE',100,false),P('slo','dri','SLIM ORANGE',100,false),P('slc','dri','SLIM CITRON',100,false),P('slp','dri','SLIM POMME',100,false),P('sez','dri','SELECTO ZÉRO',150,false),P('hbz','dri','HAMOUD BLANCHE ZÉRO',100,false),
- P('jif','dri','IFRUIT ORANGE',100,false),P('jic','dri','IFRUIT COCKTAIL',100,false),P('jir','dri','IFRUIT RAISIN',100,false),
- P('fao','dri','FANTA ORANGE',100,false),P('faf','dri','FANTA FRAISE',100,false),P('spr','dri','SPRITE',100,false),P('swp','dri','SCHWEPPES PÊCHE',100,false),
- P('eap','dri','EAU MINÉRALE P',50,false),P('eag','dri','EAU MINÉRALE G',0,false)];
-const FAM=[{id:'f_cru',name:'CRUNCHER',v:[['crm','M'],['crl','L']]},{id:'f_gri',name:'GRILLZ',v:[['grs','S'],['grm','M'],['grl','L']]},{id:'f_che',name:'CHEESY AF',v:[['cab','Bœuf'],['cap','Poulet']]},
- {id:'f_bad',name:'BAD GUY',v:[['bgm','M'],['bgl','L']]},{id:'f_cri',name:'CRISPZ',v:[['crz','Nature'],['crg','Gratinées']]},{id:'f_eau',name:'EAU MINÉRALE',v:[['eap','Petite'],['eag','Grande']]},
- {id:'f_coc',name:'COCA',v:[['coc','Normal'],['coz','Zéro']]},{id:'f_sch',name:'SCHWEPPES',v:[['swq','Ananas coco'],['swg','Grenadine'],['swm','Menthe'],['swa','Agrumes'],['swn','Ananas'],['swp','Pêche']]},
- {id:'f_ham',name:'HAMOUD BOUALEM',v:[['sel','Selecto'],['ham','Blanche'],['slo','Slim orange'],['slc','Slim citron'],['slp','Slim pomme'],['sez','Selecto zéro'],['hbz','Blanche zéro']]},
- {id:'f_ifr',name:'IFRUIT',v:[['jif','Orange'],['jic','Cocktail'],['jir','Raisin']]},{id:'f_fan',name:'FANTA',v:[['fao','Orange'],['faf','Fraise']]},{id:'f_spr',name:'SPRITE',v:[['spr','Sprite']]}];
-// Boissons : chaque goût en 24 cl et 33 cl (sauf l'eau)
-['f_coc','f_sch','f_ham','f_ifr','f_fan','f_spr'].forEach(fid=>{const f=FAM.find(x=>x.id===fid);f.sz=1;f.v.forEach(([id])=>{const p=PRODUCTS.find(x=>x.id===id);PRODUCTS.push(P(id+'3','dri',p.name+' 33CL',150,false));p.name+=' 24CL';p.price=100})});
+/* Menu vidé à la demande du partenaire (11 déc) : il ajoute ses produits dans Réglages › Produits et prix */
+const PRODUCTS=[];
+const FAM=[];
 const famOf=id=>FAM.find(f=>f.v.some(x=>x[0]===id||(f.sz&&x[0]+'3'===id)));
 const ZONES=[['Blanche','zb',[150,200,250,300]],['Jaune','zj',[300,350,400,450]],['Orange','zo',[500,600,700]],['Noire','zn',[800,900,1000]]];
 const CH={SUR_PLACE:'Sur place',EMPORTER:'Emporter',RECUP:'À récupérer',LIVRAISON:'Livraison',YASSIR:'Yassir'};
@@ -914,7 +897,7 @@ function promos(){
     nw:()=>promoForm(null)},'wide');
 }
 function promoForm(orig){
-  const p=orig?JSON.parse(JSON.stringify(orig)):{id:uid(),nom:'Happy hour',on:true,type:'pct',cible:'all',val:20,cadeau:'crz',seuil:2000,jours:[],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]};
+  const p=orig?JSON.parse(JSON.stringify(orig)):{id:uid(),nom:'Happy hour',on:true,type:'pct',cible:'all',val:20,cadeau:'',seuil:2000,jours:[],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]};
   const opts=`<option value="all">Toute la carte</option>${GROUPS.filter(g=>g.id!=='del').map(g=>`<option value="g:${g.id}">Groupe ${g.name}</option>`).join('')}${PRODUCTS.filter(x=>x.price&&!x.hidden).map(x=>`<option value="p:${x.id}">${x.name}</option>`).join('')}`;
   const gifts=PRODUCTS.filter(x=>x.price&&!x.hidden).map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
   const chip=(k,v,on,l)=>`<button class="chip ${on?'on':''}" data-${k}="${v}">${l}</button>`;
@@ -1406,10 +1389,10 @@ function askTel(back){
     <p class="hint">Il s'imprime sur le ticket client${S.tk.telClient?'':' (option désactivée dans Options › Ticket)'}.</p>
     <div class="foot">${cur.note.tel?'<button data-rm>Effacer</button>':''}${d.length>=9?(blkOf(d)?(isMgr()?'<button data-bo>Retirer de la liste noire</button>':''):'<button class="blkb" data-bl>Liste noire</button>'):''}<button data-x>Annuler</button><button class="btn-ok" data-ok ${d.length>=9||d==='0'?'':'disabled'}>Valider</button></div>`,{
       bl:()=>blkAdd(d,draw),bo:()=>{blkDel(d);draw()},
-      fg:b=>{const g=b.dataset.fg;if(cur.fidGift)return toast('Un seul cadeau par commande');if(g==='crz'&&S.out.crz)return toast('Crispz épuisées : offre une boisson');
-        cur.fidGift=g;log('cadeau fidélité',`${fmtTel(d)} · ${past.length+((S.telArch||{})[d]||0)+1}e commande · ${g==='crz'?'Crispz':'boisson'} offerte`);
-        if(g==='crz'){const p=prod('crz');cur.lines.push({pid:'crz',name:'CRISPZ OFFERT',price:0,qty:1,sent:0,comment:'',kitchen:p.kitchen,gift:1})}else G='dri';
-        $('mod').querySelector('[data-ok]').click();toast(g==='crz'?'Crispz offertes ajoutées':'Choisis la boisson : elle sera à 0 DA')},
+      fg:b=>{const g=b.dataset.fg;if(cur.fidGift)return toast('Un seul cadeau par commande');if(g==='crz'&&!giftFri())return toast('Pas de frites disponibles : offre une boisson');
+        cur.fidGift=g;log('cadeau fidélité',`${fmtTel(d)} · ${past.length+((S.telArch||{})[d]||0)+1}e commande · ${g==='crz'?'frites':'boisson'} offerte`);
+        if(g==='crz'){const p=giftFri();cur.lines.push({pid:p.id,name:p.name+' OFFERT',price:0,qty:1,sent:0,comment:'',kitchen:p.kitchen,gift:1})}else G='dri';
+        $('mod').querySelector('[data-ok]').click();toast(g==='crz'?'Frites offertes ajoutées':'Choisis la boisson : elle sera à 0 DA')},
       k:b=>{const k=b.dataset.k;d=k==='C'?'0':k==='B'?(d.length>1?d.slice(0,-1):'0'):(d==='0'&&k==='0')?d:(d+k).slice(0,10);draw()},
       rm:()=>{cur.note.tel='';save();close();render()},
       ag:()=>{const lp=past.at(-1),miss=[];let skipSup=false;
@@ -1610,7 +1593,8 @@ function addSup(id){const pi=supParent(sel);if(pi==null)return toast('Touche d\'
   cur.lines.splice(k,0,{pid:id,name:'+ '+p.name,price:priceFor(cur,p),qty:1,sent:0,comment:'',kitchen:true,sup:1,for:pl.name});sel=k;persist(cur);render()}
 /* Client fidèle (le patron 9 déc) : cadeau tous les 5 commandes, au maximum des frites ou une boisson */
 const FIDN=5;
-function fidHtml(n){const nx=Math.ceil(n/FIDN)*FIDN;return `<div class="fid"><b>${n}e commande · client fidèle !</b>${n%FIDN===0?`<span>Tu peux lui offrir des Crispz ou une boisson (un seul cadeau).</span><div class="row"><button class="btn-ok" data-fg="crz">Offrir des Crispz</button><button class="btn-ok" data-fg="dri">Offrir une boisson</button></div>`:`<span>Dis-lui merci ! Cadeau à sa ${nx}e commande (Crispz ou boisson).</span>`}</div>`}
+const giftFri=()=>PRODUCTS.filter(p=>p.g==='fri'&&!p.hidden&&!(S.out||{})[p.id]).sort((a,b)=>a.price-b.price)[0]||null;
+function fidHtml(n){const nx=Math.ceil(n/FIDN)*FIDN;return `<div class="fid"><b>${n}e commande · client fidèle !</b>${n%FIDN===0?`<span>Tu peux lui offrir des frites ou une boisson (un seul cadeau).</span><div class="row">${giftFri()?'<button class="btn-ok" data-fg="crz">Offrir des frites</button>':''}<button class="btn-ok" data-fg="dri">Offrir une boisson</button></div>`:`<span>Dis-lui merci ! Cadeau à sa ${nx}e commande (frites ou boisson).</span>`}</div>`}
 function addLine(p,q,price){
   if(cur.fidGift==='dri'&&p.g==='dri'&&!cur.lines.some(l=>l.gift)){cur.lines.push({pid:p.id,name:p.name+' OFFERT',price:0,qty:1,sent:0,comment:'',kitchen:p.kitchen,gift:1});if(q<=1){sel=cur.lines.length-1;persist(cur);return render()}q--}
   const l=cur.lines.find((x,i)=>x.pid===p.id&&x.price===price&&!x.comment&&!x.emp&&x.sent===0&&!x.sup&&!hasSup(i));
@@ -1733,11 +1717,11 @@ function staffMealAsk(){
     <div class="foot"><button data-x>Annuler</button></div>`,{sn:b=>{n=b.dataset.sn;step2()},snok:()=>{const v=$('snx').value.trim().toUpperCase();if(!v)return $('snerr').textContent='Écris le nom.';n=v;step2()}});
   step1();
 }
-const SDQ_P=['crm','grs'],SDQ_N=2;
+const SDQ_P=[],SDQ_N=2;
 const sdqWho=()=>{const v=me();if(!v)return '';if(roleOf(v)==='depan')return (S.me&&S.me.dn)||login._dn||v;return v.charAt(0)+v.slice(1).toLowerCase()};
 const sdqUsed=(who,o)=>S.orders.filter(x=>x!==o&&x.sdq&&!['void','cancelled'].includes(x.status)&&dayOf(x.paidAt||x.t||x.created||Date.now())===today()).reduce((a,x)=>a+(x.sdq.n||0),0);
 function sdqOk(o){const L=o.lines.filter(l=>l.qty>0);return L.length&&L.every(l=>SDQ_P.includes(l.pid))}
-function sdqAsk(){if(!sdqOk(cur))return $('derr').textContent='صدقة : seulement des CRUNCHER M ou GRILLZ S dans la commande.';
+function sdqAsk(){if(!sdqOk(cur))return $('derr').textContent='صدقة : aucun produit prévu pour le moment.';
   const who=sdqWho(),own=roleOf(me())==='owner',L=cur.lines.filter(l=>l.qty>0),n=L.reduce((a,l)=>a+l.qty,0),used=sdqUsed(who,cur);
   let free=Math.max(0,Math.min(n,SDQ_N-used)),amount=0,left=n-free;const ps=[];L.forEach(l=>{for(let i=0;i<l.qty;i++)ps.push(l.price)});ps.sort((a,b)=>a-b);
   ps.slice(free).forEach(p=>amount+=Math.round(p*0.75));if(own)amount=0;
