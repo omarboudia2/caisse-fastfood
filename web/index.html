@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='19';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='20';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -644,6 +644,25 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 
 /* Zone Orange en vrai orange (le bleu iOS sert aux boutons) */
 .zpill.zOrange{background:#ff9500!important;color:#fff!important}.zo{border-left-color:#ff9500!important}.zp button.zo{border-left-color:#ff9500!important}
+
+/* Livraison : prix calculé, météo (11 déc) */
+.metb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--fill);padding:4px;border-radius:12px;margin:0 0 12px}
+.metb button{box-shadow:none!important;background:transparent!important;min-height:44px;font-weight:600;border-radius:9px!important}
+.metb button small{font-weight:600;opacity:.75}
+.metb button.on{background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.12)!important}
+.metb button.on.mpluie{background:#32ade6!important;color:#fff!important}.metb button.on.mtres{background:#ff9500!important;color:#fff!important}
+.lsr button{grid-template-columns:86px 1fr auto!important}
+.lpz{font-weight:700;font-size:14px;color:var(--or);text-align:center}
+.lcom button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left}
+.lcom button small{color:var(--mut);font-weight:600}
+.lbill{background:#fff;border-radius:16px;box-shadow:var(--sh2);padding:14px 16px;display:grid;gap:8px}
+.lbh b{display:block;font-size:20px;letter-spacing:-.02em}.lbh small{color:var(--mut)}
+.lbr{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.lbr small{display:block;color:var(--mut);font-size:12px}
+.lbr.met{color:#0a84c6}.lbr.ltot{border-top:.5px solid var(--line);padding-top:8px;font-size:20px}
+.lhint{background:var(--fill);border-radius:14px;padding:18px;color:var(--mut);text-align:center;line-height:1.5}
+.lman{min-height:46px;color:var(--or)}
+.lpar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.lpar input{color:#000!important;font-weight:600}.lpar label{display:grid;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}
+.lzr{display:flex!important;width:100%;text-align:left;box-shadow:none!important;border-radius:0!important;border-bottom:.5px solid var(--line)!important;background:#fff}
 </style>
 </head>
 <body>
@@ -1176,7 +1195,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='19',WEBT='11/12 à 14h48'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='20',WEBT='11/12 à 15h49'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1321,7 +1340,7 @@ function render(){
   $('chs').innerHTML=Object.entries(CH).map(([k,n])=>`<button data-ch="${k}" class="${cur.ch===k?'on':''}">${n}</button>`).join('')+(cur.ch==='RECUP'?`<button class="tel" data-nom>${cur.note.client?'Client : '+esc(cur.note.client):'Nom du client'}${cur.note.tel?' · '+esc(fmtTel(cur.note.tel)):''}</button>`:`<button class="tel ${cur.note.tel?'hw':''} ${blkOf(cur.note.tel)?'isblk':''}" data-tel>${cur.note.tel?(blkOf(cur.note.tel)?'LISTE NOIRE · ':'')+esc(fmtTel(cur.note.tel)):'Tél. client'}</button>${cur.note.tel?'<button class="wa" data-wa>WhatsApp</button>':''}`);
   const o=cur,t=totals(o);
   let h=o.lines.map((l,i)=>`<div class="ln ${sel===i?'sel':''} ${l.sup?'lsup':''}" data-i="${i}"><span class="q">${l.qty}X</span><span>${esc(l.name)}${l.emp?'<b class="empt">À EMPORTER</b>':''}${l.comment?`<small>${esc(l.comment)}</small>`:''}${l.sent?`<span class="sent">${l.sent>=l.qty?'envoyé en cuisine':l.sent+' envoyé(s)'}</span>`:''}</span><span class="v">${fmt(l.price*l.qty)}</span>${sel===i?`<div class="qrow"><div class="qst"><button data-qm aria-label="Un de moins">−</button><b>${l.qty}</b><button data-qp aria-label="Un de plus">+</button></div>${o.ch==='SUR_PLACE'&&!l.sup&&!l.sent?`<button class="empb ${l.emp?'on':''}" data-emp>${l.emp?'À emporter ✓':'À emporter'}</button>`:''}</div>`:''}</div>`).join('');
-  if(o.fee)h+=`<div class="ln ${sel==='fee'?'sel':''}" data-i="fee"><span class="q">1X</span><span>Livraison zone ${esc(o.fee.zone)}${o.fee.offered?`<small>Offerte : ${esc(o.fee.motif)}</small>`:''}</span><span class="v">${o.fee.offered?'<s>'+fmt(o.fee.amount)+'</s> 0':fmt(o.fee.amount)}</span></div>`;
+  if(o.fee)h+=`<div class="ln ${sel==='fee'?'sel':''}" data-i="fee"><span class="q">1X</span><span>Livraison ${o.fee.lieu?esc(o.fee.lieu):'zone '+esc(o.fee.zone)}${o.fee.offered?`<small>Offerte : ${esc(o.fee.motif)}</small>`:o.fee.pct?`<small>dont ${esc(METEO[o.fee.met][0].toLowerCase())} +${o.fee.pct} % (${fmt(o.fee.metAmt)} DA)</small>`:o.fee.manual?'<small>prix changé par un partenaire</small>':''}</span><span class="v">${o.fee.offered?'<s>'+fmt(o.fee.amount)+'</s> 0':fmt(o.fee.amount)}</span></div>`;
   $('lines').innerHTML=h;
   {const r=$('lines').querySelector('.ln.sel');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'})} // l'article choisi / ajouté reste toujours visible (avant : caché en bas sur petit écran)
   const n=o.note,info=[n.client,n.tel&&fmtTel(n.tel),n.commune,n.adresse].filter(Boolean).map(esc).join(' · ');
@@ -1477,6 +1496,12 @@ const ZPATH={"Orange": "M5.7,251.4L5.7,252.2L5.9,252.9L6.1,253.7L6.4,254.5L6.8,2
 const WCOM=[["Bab El Oued",306,42],["Oued Koriche",289,58],["Casbah",318,59],["El Biar",276,83],["Alger-Centre",301,75],["Sidi M'Hamed",313,92],["El Mouradia",293,108],["Belouizdad",336,103],["El Madania",325,121]];
 const WBOX=[253,34,347,130];
 /* Zones depuis le restaurant : 16000 Bordj El Kiffan (le partenaire 10 déc) */
+/* Tarifs de livraison validés par le partenaire le 11 déc (tableau « Tarifs de livraison · Bordj El Kiffan ») :
+   prix = base + km × prix par km, arrondi au-dessus, entre minimum et maximum, + accès difficile ; météo en plus (arrondi à 10 DA). */
+const LIVP0={base:150,km:18,min:200,max:900,arr:50,pluie:20,tres:40};
+const LKM={"Bordj El Kiffan":[0.0,0],"Bab Ezzouar":[4.2,0],"Dar El Beïda":[5.7,0],"Mohammadia":[6.0,0],"Oued Smar":[7.3,0],"El Harrach":[8.4,0],"Bordj El Bahri":[9.1,0],"El Magharia":[10.1,0],"Bachdjerrah":[10.2,0],"Rouïba":[10.7,0],"Bourouba":[11.1,0],"El Marsa":[11.5,0],"Hussein Dey":[11.7,0],"Aïn Taya":[13.2,0],"Les Eucalyptus":[13.4,0],"Kouba":[13.7,0],"Belouizdad":[14.3,0],"Djasr Kasentina":[14.5,0],"H'raoua":[15.3,0],"El Madania":[15.3,50],"Sidi M'Hamed":[16.4,50],"Alger-Centre":[16.7,50],"Casbah":[16.9,150],"Baraki":[16.9,0],"Bir Mourad Raïs":[17.1,0],"El Mouradia":[17.7,0],"Réghaïa":[17.8,0],"Birkhadem":[18.0,0],"Bab El Oued":[18.3,100],"Oued Koriche":[19.1,100],"Hydra":[19.3,50],"El Biar":[19.8,50],"Bologhine":[20.6,100],"Saoula":[21.9,0],"Ben Aknoun":[21.9,0],"Bouzaréah":[22.1,100],"Draria":[24.1,0],"Raïs Hamidou":[24.3,50],"Sidi Moussa":[24.6,0],"El Achour":[24.6,0],"Dely Ibrahim":[25.3,0],"Beni Messous":[27.2,0],"El Hammamet":[28.0,50],"Birtouta":[28.1,0],"Baba Hassen":[28.2,0],"Khraïcia":[28.4,0],"Chéraga":[28.6,0],"Ouled Fayet":[29.6,0],"Ouled Chebel":[32.1,0],"Douéra":[32.1,0],"Aïn Benian":[33.8,0],"Souidania":[34.8,0],"Rahmania":[35.9,0],"Tessala El Merdja":[36.8,0],"Staouéli":[37.3,0],"Mahelma":[40.7,0],"Zéralda":[42.5,0]};
+const LQA={"Climat de France":150,"Frais Vallon":100,"Notre-Dame d'Afrique":150,"Beau Fraisier":150,"Observatoire":100,"Université de Bouzaréah":100,"Air de France":100,"Châteauneuf":100,"Les Tagarins":100,"Télemly":100,"Sacré-Cœur":100,"Diar El Mahçoul":100,"Riadh El Feth":50,"Maqam Echahid":50,"Sidi Yahia":100,"Poirson":50,"Aéroport":100,"USTHB":50,"Club des Pins":100,"Sidi Fredj":50,"Pointe Pescade":50,"Ketchaoua":150,"La Marine":100};
+const LRS={"Casbah":"ruelles, livraison à pied","Bab El Oued":"rues étroites, bouchons","Oued Koriche":"pentes, rues étroites","Bologhine":"pentes, corniche","Bouzaréah":"hauteurs, routes en lacets","El Biar":"hauteurs","Hydra":"hauteurs, bouchons","Alger-Centre":"bouchons, stationnement","El Madania":"pentes","Raïs Hamidou":"corniche étroite","El Hammamet":"corniche étroite","Sidi M'Hamed":"bouchons, stationnement","Climat de France":"cité en hauteur, accès difficile","Frais Vallon":"pentes","Notre-Dame d'Afrique":"route en lacets","Beau Fraisier":"hauteurs, routes étroites","Observatoire":"hauteurs","Université de Bouzaréah":"hauteurs","Air de France":"hauteurs","Châteauneuf":"carrefour très chargé","Les Tagarins":"pentes","Télemly":"boulevard en lacets","Sacré-Cœur":"pentes, stationnement","Diar El Mahçoul":"hauteurs","Riadh El Feth":"accès contrôlé","Maqam Echahid":"accès contrôlé","Sidi Yahia":"bouchons","Poirson":"pentes","Aéroport":"accès contrôlé","USTHB":"campus, accès contrôlé","Club des Pins":"accès contrôlé","Sidi Fredj":"loin, saisonnier","Pointe Pescade":"corniche","Ketchaoua":"ruelles, à pied","La Marine":"ruelles, port"};
 const CZ0={"Alger-Centre": "Orange", "Sidi M'Hamed": "Orange", "El Madania": "Orange", "Belouizdad": "Orange", "Bab El Oued": "Orange", "Bologhine": "Noire", "Casbah": "Orange", "Oued Koriche": "Orange", "Bir Mourad Raïs": "Orange", "El Biar": "Orange", "Bouzaréah": "Noire", "Birkhadem": "Orange", "El Harrach": "Jaune", "Baraki": "Orange", "Oued Smar": "Jaune", "Bourouba": "Jaune", "Hussein Dey": "Jaune", "Kouba": "Jaune", "Bachdjerrah": "Jaune", "Dar El Beïda": "Jaune", "Bab Ezzouar": "Blanche", "Ben Aknoun": "Noire", "Dely Ibrahim": "Noire", "El Hammamet": "Noire", "Raïs Hamidou": "Noire", "Djasr Kasentina": "Orange", "El Mouradia": "Orange", "Hydra": "Orange", "Mohammadia": "Blanche", "Bordj El Kiffan": "Blanche", "El Magharia": "Jaune", "Beni Messous": "Noire", "Les Eucalyptus": "Jaune", "Birtouta": "Noire", "Tessala El Merdja": "Noire", "Ouled Chebel": "Noire", "Sidi Moussa": "Orange", "Aïn Taya": "Jaune", "Bordj El Bahri": "Blanche", "El Marsa": "Jaune", "H'raoua": "Orange", "Rouïba": "Orange", "Réghaïa": "Orange", "Aïn Benian": "Noire", "Staouéli": "Noire", "Zéralda": "Noire", "Mahelma": "Noire", "Rahmania": "Noire", "Souidania": "Noire", "Chéraga": "Noire", "Ouled Fayet": "Noire", "El Achour": "Noire", "Draria": "Noire", "Douéra": "Noire", "Baba Hassen": "Noire", "Khraïcia": "Noire", "Saoula": "Noire"};
 const QUART={"Aïn Naadja":"Djasr Kasentina","Gué de Constantine":"Djasr Kasentina","Ben Omar":"Kouba","Garidi":"Kouba","Vieux Kouba":"Kouba",
  "Cité 5 Juillet":"Bab Ezzouar","USTHB":"Bab Ezzouar","Saïd Hamdine":"Bir Mourad Raïs","Les Sources":"Bir Mourad Raïs","Télemly":"Alger-Centre","Didouche Mourad":"Alger-Centre",
@@ -1501,7 +1526,6 @@ const ARL={"Alger-Centre":"الجزائر الوسطى","Sidi M'Hamed":"سيدي
  "Mahelma":"المعالمة","Rahmania":"الرحمانية","Souidania":"السويدانية","Chéraga":"الشراقة","Ouled Fayet":"أولاد فايت","El Achour":"العاشور","Draria":"الدرارية","Douéra":"الدويرة","Baba Hassen":"بابا حسن",
  "Khraïcia":"الخرايسية","Saoula":"السحاولة","Aïn Naadja":"عين النعجة","Kaâ Essour":"قاع السور","Bab Azzoun":"باب عزون","Belcourt":"بلكور","Hamma":"الحامة","Laâquiba":"العقيبة","Ben Omar":"بن عمر",
  "Bab Djedid":"باب جديد","Place des Martyrs":"ساحة الشهداء","Les Sablettes":"الصابلات","Garidi":"قاريدي","Gué de Constantine":"جسر قسنطينة","Tamentfoust":"تامنفوست","Sidi Fredj":"سيدي فرج","Sidi Yahia":"سيدي يحيى"};
-const zoneOf=c=>(S.czz&&S.czz[c])||CZ0[c]||(S.places&&S.places[c])||(QUART[c]&&((S.czz&&S.czz[QUART[c]])||CZ0[QUART[c]]))||'';
 // Recherche de lieu qui tolère les fautes : « ain najda », « bordj kifan », « dely brahim », « cheraga »…
 const lkey=t=>plain(t).replace(/^(el|al|les|la|le)/,'').replace(/ou/g,'u').replace(/q/g,'k').replace(/dj/g,'j').replace(/(ch|sh)/g,'c').replace(/y/g,'i').replace(/ai/g,'a').replace(/[eéè]/g,'').replace(/h/g,'').replace(/(.)\1+/g,'$1');
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let pr=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(pr[j]+1,c[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=c}return pr[n]}
@@ -1517,54 +1541,83 @@ function findLieu(q){if(isAr(q)){const k=akey(q).replace(/ /g,'');if(k.length<2)
     for(const x of w){if(x.startsWith(k))sc=Math.min(sc,x===w[0]?0:1);else if(x.includes(k))sc=Math.min(sc,2);else{const d=Math.min(lev(k,x.slice(0,k.length)),lev(k,x));if(d<=Math.max(1,Math.floor(k.length/3)))sc=Math.min(sc,2+d)}}
     return{n,sc}}).filter(x=>x.sc<99&&zoneOf(x.n)).sort((a,b)=>a.sc-b.sc||a.n.length-b.n.length).slice(0,6).map(x=>x.n)}
 const capW=t=>t.replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const LP=()=>Object.assign({},LIVP0,S.livp||{});
+const lkm=c=>{const o=(S.livk||{})[c];return o||LKM[c]||null};
+const lqa=q=>{const v=(S.livq||{})[q];return v!=null?v:(LQA[q]||0)};
+// Commune d'un lieu : commune, quartier connu, ou lieu écrit par un caissier (S.places : nom → commune)
+const comOf=n=>LKM[n]||(S.livk||{})[n]?n:QUART[n]||((S.places||{})[n]&&LKM[(S.places||{})[n]]?(S.places||{})[n]:'');
+const METEO={normal:['Normal',0],pluie:['Pluie',1],tres:['Météo très difficile',2]};
+const meteoNow=()=>{const m=S.meteo;return m&&m.day===today()&&METEO[m.v]?m.v:'normal'};
+const meteoPct=v=>v==='pluie'?LP().pluie:v==='tres'?LP().tres:0;
+function livCalc(n){const c=comOf(n);if(!c)return null;const k=lkm(c),p=LP();if(!k)return null;
+  const base=Math.min(p.max,Math.max(p.min,Math.ceil((p.base+p.km*k[0])/p.arr)*p.arr));
+  const qa=n!==c?lqa(n):0,acc=Math.max(k[1]||0,qa),why=acc?(qa>=(k[1]||0)&&n!==c?LRS[n]:LRS[c])||'accès difficile':'';
+  const v=meteoNow(),pct=meteoPct(v),prix=base+acc,total=pct?Math.ceil(prix*(1+pct/100)/10)*10:prix;
+  return{lieu:n,commune:c,km:k[0],base,acc,why,prix,met:v,pct,metAmt:total-prix,total}}
+const zoneByPrice=p=>p<=300?'Blanche':p<=450?'Jaune':p<=650?'Orange':'Noire';
+const zoneOf=c=>{const r=livCalc(c);return r?zoneByPrice(r.base+r.acc):''};
+function meteoSet(v){if(meteoNow()===v)return;S.meteo={v,day:today(),by:me(),t:Date.now()};audit('météo',`${METEO[v][0]}${meteoPct(v)?' (+'+meteoPct(v)+' % sur les livraisons)':''}`);save();toast(v==='normal'?'Météo normale':METEO[v][0]+' : +'+meteoPct(v)+' % sur les livraisons')}
+const meteoBar=()=>{const v=meteoNow();return `<div class="metb">${Object.entries(METEO).map(([k,[l]])=>`<button data-met="${k}" class="${v===k?'on':''} m${k}">${l}${meteoPct(k)?` <small>+${meteoPct(k)} %</small>`:''}</button>`).join('')}</div>`};
 function livModal(after){
-  let q='',zoom=false,com=cur.note.commune||'',zone=com?zoneOf(com):'',price=cur.fee&&cur.fee.zone!=='—'&&!cur.fee.offered?cur.fee.amount:null;
-  if(!zone&&cur.fee&&cur.fee.zone&&cur.fee.zone!=='—')zone=cur.fee.zone;
-  if(zone==='Blanche')zoom=true;
+  let q='',com=cur.note.commune||'',man=cur.fee&&cur.fee.manual?cur.fee.amount:null;
   const used={};S.orders.forEach(o=>{if(o.note&&o.note.commune)used[o.note.commune]=(used[o.note.commune]||0)+1});
-  const pickC=c=>{com=c;zone=zoneOf(c);const z=S.czone&&S.czone[c];price=z&&z.zone===zone?z.amt:null};
-  const pickZ=z=>{if(z===zone)return;zone=z;if(com&&zoneOf(com)!==z)com='';price=null};
-  const vbA='10 -2 680 362',vbZ=(()=>{const[x0,y0,x1,y1]=WBOX,h=(y1-y0)+16,w=h*1.92,cx=(x0+x1)/2;return `${cx-w/2} ${y0-8} ${w} ${h}`})();
-  const ZC={Blanche:'#fff',Jaune:'var(--ye)',Orange:'var(--or)',Noire:'#111'};
   const showLs=()=>{const r=$('lsr');if(!r)return;const L=q.trim()?findLieu(q):[];
-    r.innerHTML=L.map(n=>{const z=zoneOf(n);return `<button data-mp="${esc(n)}"><span class="zp z${z}">${z}</span><span class="nm"><b>${esc(n)}</b><small>${QUART[n]?'Quartier · '+esc(QUART[n]):'Commune'}</small></span>${ARL[n]?`<span class="ar" dir="rtl">${esc(ARL[n])}</span>`:'<span></span>'}</button>`}).join('')
-      +(q.trim().length>=2&&!L.length?`<p class="hint" style="margin:4px 0">Rien trouvé. Touche la zone, puis « Écrire un lieu ».</p>`:'')};
-  const draw=()=>{const Z=ZONES.find(x=>x[0]===zone),tel=cur.note.tel;
-   const list=zone?[...COMMUNES,...Object.keys(S.places||{})].filter(c=>zoneOf(c)===zone).sort((a,b)=>(used[b]||0)-(used[a]||0)||plain(a).localeCompare(plain(b))):[];
-   modal(`<h3>Livraison${cur.no?' · N° '+cur.no:''}</h3><div class="lv2"><div class="lfind">
-     <input id="lsq" data-noauto dir="auto" class="lsq big" placeholder="Taper un lieu (ex. ain naadja, قاع السور)" value="${esc(q)}">
-     <div class="zpills">${ZONES.map(([z,c,l])=>`<button class="zpill z${z} ${zone===z?'on':''}" data-zs="${z}"><i></i><b>${z}</b><small>${fmt(l[0])}–${fmt(l.at(-1))}</small></button>`).join('')}</div>
-     <div id="lsr" class="lsr"></div></div>
-    <div class="lside">${zone?`<div class="lrec r${zone}"><i></i><div><b>${com?esc(com):'Zone '+zone}</b><small>${com?'Zone '+zone:'Commune non choisie'}</small></div><strong>${price!=null?fmt(price)+' DA':'Prix ?'}</strong></div>`:''}<button class="ltel" data-tl><small>Téléphone</small><b>${tel?esc(fmtTel(tel)):'Ajouter'}</b></button>
-     ${zone?`<div class="lsec">Commune <small>${com?'':'(facultatif)'}</small></div><div class="lcom"><button class="lwr" data-wr><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Écrire un lieu</button>${list.map(c=>`<button class="${c===com?'on':''}" data-mp="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-      <div class="lsec">Prix · zone ${zone}</div><div class="lprix">${Z[2].map(a=>`<button data-lp="${a}" class="${price===a?'on':''}">${fmt(a)}</button>`).join('')}<button data-lo class="${price!=null&&!Z[2].includes(price)?'on':''}">${price!=null&&!Z[2].includes(price)?fmt(price):'Autre'}</button></div>`
-     :`<div class="lhint">Tape un lieu<br>ou touche une zone</div>`}</div></div>
-    <div class="foot"><button data-x>Annuler</button><button data-free>Livraison offerte</button><button class="btn-ok" data-ok ${zone&&price!=null?'':'disabled'}>Valider${price!=null?' · '+fmt(price)+' DA':''}</button></div>`,{
-    mp:b=>{q='';pickC(b.dataset.mp);draw()},
+    r.innerHTML=L.map(n=>{const c=livCalc(n);return `<button data-mp="${esc(n)}"><span class="lpz">${c?fmt(c.total)+' DA':'?'}</span><span class="nm"><b>${esc(n)}</b><small>${QUART[n]?'Quartier · '+esc(QUART[n]):(S.places||{})[n]?'Lieu · '+esc((S.places||{})[n]):'Commune'}${c&&c.acc?' · accès difficile':''}</small></span>${ARL[n]?`<span class="ar" dir="rtl">${esc(ARL[n])}</span>`:'<span></span>'}</button>`}).join('')
+      +(q.trim().length>=2&&!L.length?`<p class="hint" style="margin:4px 0">Rien trouvé : touche « Écrire un lieu ».</p>`:'')};
+  const draw=()=>{const c=com?livCalc(com):null,tel=cur.note.tel,amt=man!=null?man:c?c.total:null,own=isOwner();
+   const near=COMMUNES.filter(x=>lkm(x)).sort((a,b)=>(used[b]||0)-(used[a]||0)||lkm(a)[0]-lkm(b)[0]).slice(0,12);
+   modal(`<h3>Livraison${cur.no?' · N° '+cur.no:''}</h3>${meteoBar()}<div class="lv2"><div class="lfind">
+     <input id="lsq" data-noauto dir="auto" class="lsq big" placeholder="Taper la commune ou le quartier (ex. ain naadja, قاع السور)" value="${esc(q)}">
+     <div id="lsr" class="lsr"></div>
+     <div class="lsec">Communes${Object.keys(used).length?' les plus livrées':' les plus proches'}</div><div class="lcom">${near.map(x=>`<button class="${x===com?'on':''}" data-mp="${esc(x)}">${esc(x)}<small>${fmt(livCalc(x).total)} DA</small></button>`).join('')}<button class="lwr" data-wr>Écrire un lieu</button></div></div>
+    <div class="lside">${c?`<div class="lbill"><div class="lbh"><b>${esc(com)}</b><small>${com!==c.commune?esc(c.commune)+' · ':''}environ ${String(c.km).replace('.',',')} km</small></div>
+      <div class="lbr"><span>Livraison</span><b>${fmt(c.base)} DA</b></div>
+      ${c.acc?`<div class="lbr"><span>Accès difficile <small>${esc(c.why)}</small></span><b>+${fmt(c.acc)} DA</b></div>`:''}
+      ${c.pct?`<div class="lbr met"><span>${METEO[c.met][0]} +${c.pct} %</span><b>+${fmt(c.metAmt)} DA</b></div>`:''}
+      ${man!=null?`<div class="lbr"><span>Prix changé par un partenaire</span><b>${fmt(man)} DA</b></div>`:''}
+      <div class="lbr ltot"><span>Total livraison</span><b>${fmt(amt)} DA</b></div></div>`
+     :`<div class="lhint">Tape la commune ou le quartier du client :<br>le prix se calcule tout seul.</div>`}
+     <button class="ltel" data-tl><small>Téléphone</small><b>${tel?esc(fmtTel(tel)):'Ajouter'}</b></button>
+     ${c&&own?`<button data-man class="lman">${man!=null?'Remettre le prix calculé':'Changer le prix (partenaire)'}</button>`:''}</div></div>
+    <div class="foot"><button data-x>Annuler</button><button data-free>Livraison offerte</button><button class="btn-ok" data-ok ${c?'':'disabled'}>Valider${amt!=null?' · '+fmt(amt)+' DA':''}</button></div>`,{
+    met:b=>{meteoSet(b.dataset.met);draw()},
+    mp:b=>{q='';com=b.dataset.mp;man=null;draw()},
     input:e=>{if(e.target.id==='lsq'){q=e.target.value;showLs()}},
-    wr:()=>{modal(`<h3>Livraison · zone ${zone}</h3><p class="hint">Quartier ou ville pas dans la liste (ex. Aïn Naadja). La caisse le retient dans la zone ${zone}.</p>
-      <input id="plc" placeholder="Nom du quartier ou de la ville" style="width:100%;font:inherit;font-size:22px;padding:12px;border:2px solid var(--ink);border-radius:10px"><p class="err" id="perr2"></p>
+    wr:()=>{let pc='';const d2=()=>modal(`<h3>Écrire un lieu</h3><p class="hint">Quartier pas dans la liste : écris son nom et touche sa commune. La caisse le retient.</p>
+      <input id="plc" placeholder="Nom du quartier" style="width:100%;font:inherit;font-size:20px"><p class="nsec">Sa commune</p><div class="lcom" style="max-height:260px">${COMMUNES.filter(x=>lkm(x)).sort((a,b)=>plain(a).localeCompare(plain(b))).map(x=>`<button class="${x===pc?'on':''}" data-pc="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="err" id="perr2"></p>
       <div class="foot"><button data-bk>Retour</button><button class="btn-ok" data-ok>Valider</button></div>`,{bk:()=>draw(),
+      pc:bb=>{const v=$('plc').value;pc=bb.dataset.pc;d2();$('plc').value=v},
       ok:()=>{const n=capW($('plc').value);if(n.length<2){$('perr2').textContent='Écris le nom du lieu.';return $('plc').focus()}
-        const known=COMMUNES.find(c=>plain(c)===plain(n));if(known){pickC(known);return draw()}
-        if(!(S.places||{})[n]){(S.places=S.places||{})[n]=zone;audit('lieu de livraison',`${n} ajouté (zone ${zone})`);save()}com=n;const z=S.czone&&S.czone[n];price=z&&z.zone===zone?z.amt:price;draw()}});setTimeout(()=>$('plc')&&$('plc').focus(),60)},
-    zs:b=>{const z=b.dataset.zs;if(z==='Blanche'&&!zoom&&b.tagName!=='BUTTON')zoom=true;pickZ(z);draw()},zm:b=>{zoom=b.dataset.zm==='1';draw()},
-    tl:()=>askTel(()=>{if(cur.note.commune&&cur.note.commune!==com)pickC(cur.note.commune);draw()}),
-    lp:b=>{price=+b.dataset.lp;draw()},lo:()=>numModal('Livraison zone '+zone,'Prix de la livraison',price||0,v=>{price=v;draw()}),
-    free:()=>{cur.note.commune=com;if(zone)cur.fee={zone,amount:price||0};close();offerFee()},
-    ok:()=>{cur.note.commune=com;close();setFee(zone,price);if(after)after()}},'wide');showLs()};
+        const known=lieux().find(x=>plain(x)===plain(n));if(known&&comOf(known)){com=known;man=null;return draw()}
+        if(!pc){$('perr2').textContent='Touche sa commune.';return}
+        (S.places=S.places||{})[n]=pc;audit('lieu de livraison',`${n} ajouté (${pc})`);save();com=n;man=null;draw()}});d2();setTimeout(()=>$('plc')&&$('plc').focus(),60)},
+    tl:()=>askTel(()=>{if(cur.note.commune&&cur.note.commune!==com)com=cur.note.commune;draw()}),
+    man:()=>{if(!isOwner())return;if(man!=null){man=null;return draw()}numModal('Livraison · '+com,'Prix de la livraison (partenaire)',c0().total,v=>{man=v;draw()})},
+    free:()=>{const c=com?livCalc(com):null;cur.note.commune=com;if(c)cur.fee=feeOf(c,man);close();offerFee()},
+    ok:()=>{const c=livCalc(com);if(!c)return;cur.note.commune=com;close();setFee(feeOf(c,man));if(after)after()}},'wide');showLs()};
+  const c0=()=>livCalc(com);
   draw();
 }
-function zonesOpt(){
-  const draw=()=>{const sc=$('mod').scrollTop;modal(`<h3>Zones de livraison</h3><p class="hint">Départ : 16000 Bordj El Kiffan. Les prix de chaque zone sont les montants proposés au caissier (sépare-les par des virgules).</p>
-   <p class="nsec">Prix par zone</p>${ZONES.map(([z,cl,l])=>`<div class="stp"><span style="flex:none;width:90px;font-weight:700">${z}</span><input id="zp_${z}" value="${l.join(', ')}" inputmode="numeric" style="flex:1"><button data-zps="${z}" style="width:auto;padding:0 14px">Enregistrer</button></div>`).join('')}
-   <p class="nsec">Zone de chaque commune</p><div class="list">${COMMUNES.slice().sort((a,b)=>plain(a).localeCompare(plain(b))).map(c=>`<div class="stp"><span style="flex:1;font-weight:700">${esc(c)}</span>${ZONES.map(([z,cl])=>`<button class="chip ${zoneOf(c)===z?'on':''}" data-zz="${esc(c)}|${z}" style="width:auto;padding:0 12px">${z}</button>`).join('')}</div>`).join('')}</div><div class="foot"><button data-x>Fermer</button></div>`,{
-    zps:b=>{const z=b.dataset.zps,l=$('zp_'+z).value.split(/[^0-9]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b);if(!l.length)return toast('Écris au moins un prix');(S.zp=S.zp||{})[z]=l;ZONES.find(x=>x[0]===z)[2]=l;audit('zone livraison',`prix zone ${z} : ${l.join(', ')} DA`);save();toast('Zone '+z+' : '+l.join(', ')+' DA');draw()},
-    zz:b=>{const[c,z]=b.dataset.zz.split('|');(S.czz=S.czz||{})[c]=z;audit('zone livraison',`${c} → zone ${z}`);save();draw()}},'wide');$('mod').scrollTop=sc};
+function feeOf(c,man){const f={zone:zoneByPrice(c.base+c.acc),amount:man!=null?man:c.total,lieu:c.lieu,commune:c.commune,km:c.km,base:c.base,acc:c.acc,why:c.why,met:c.met,pct:c.pct,metAmt:c.metAmt,offered:false};if(man!=null){f.manual=1;f.calc=c.total;f.pct=0;f.metAmt=0}return f}
+function setFee(f,a){if(typeof f==='string'){f={zone:f,amount:a,offered:false}}cur.ch='LIVRAISON';cur.fee=f;persist(cur);sel='fee';
+  if(f.manual)audit('livraison',`prix changé : ${f.lieu} ${fmt(f.calc)} → ${fmt(f.amount)} DA`);render();toast('Livraison '+(f.lieu||'zone '+f.zone)+' : '+fmt(f.amount)+' DA')}
+function rememberZone(){}
+function zonesOpt(){const own=isOwner();
+  const draw=()=>{const sc=$('mod').scrollTop,p=LP();
+   const F=[['base','Prix de base','DA'],['km','Par km de route','DA'],['min','Prix minimum','DA'],['max','Prix maximum','DA'],['arr','Arrondi au-dessus','DA'],['pluie','Pluie','%'],['tres','Météo très difficile','%']];
+   modal(`<h3>Tarifs de livraison</h3><p class="hint">Départ : 16000 Bordj El Kiffan. Le prix se calcule tout seul : base + km × prix par km, arrondi, entre minimum et maximum, + accès difficile. La météo s'ajoute en pourcentage. ${own?'':'Seul un partenaire peut changer les tarifs.'}</p>
+    ${meteoBar()}
+    <div class="lpar">${F.map(([k,l,u])=>`<label><span>${l} (${u})</span><input id="lp_${k}" inputmode="numeric" value="${p[k]}" ${own?'':'disabled'}></label>`).join('')}</div>
+    ${own?'<div class="row" style="justify-content:flex-end"><button class="btn-ok" data-lps style="width:auto;padding:0 18px">Enregistrer les tarifs</button></div>':''}
+    <p class="nsec">Prix par commune${own?' · touche une commune pour changer sa distance ou son accès difficile':''}</p>
+    <div class="list">${COMMUNES.filter(x=>lkm(x)).sort((a,b)=>lkm(a)[0]-lkm(b)[0]).map(x=>{const c=livCalc(x);return `<button class="vrow lzr" ${own?`data-lk="${esc(x)}"`:''}><div class="vt"><b>${esc(x)}</b><span>${String(c.km).replace('.',',')} km${c.acc?' · accès difficile +'+fmt(c.acc)+' DA':''}</span></div><b>${fmt(c.prix)} DA</b>${c.pct?`<span class="hint">${fmt(c.total)} DA avec ${METEO[c.met][0].toLowerCase()}</span>`:''}</button>`}).join('')}</div>
+    <div class="foot"><button data-x>Fermer</button></div>`,{
+    met:b=>{meteoSet(b.dataset.met);draw()},
+    lps:()=>{const n={};for(const [k] of F){const v=Math.round(+String($('lp_'+k).value).replace(',','.'));if(!(v>=0)||(k==='arr'&&v<1))return toast('Chiffre invalide : '+k);n[k]=v}
+      if(n.min>n.max)return toast('Le minimum doit être plus petit que le maximum');S.livp=n;audit('tarifs livraison',Object.entries(n).map(([k,v])=>k+' '+v).join(', '));save();toast('Tarifs enregistrés');draw()},
+    lk:b=>{const x=b.dataset.lk,k=lkm(x);numModal(x,'Distance par la route (km)',Math.round(k[0]),km=>numModal(x,'Accès difficile (DA en plus, 0 si aucun)',k[1]||0,acc=>{(S.livk=S.livk||{})[x]=[km,acc];audit('tarifs livraison',`${x} : ${km} km, accès difficile ${acc} DA`);save();draw()}),'km')}},'wide');$('mod').scrollTop=sc};
   draw();
 }
-function setFee(z,a){cur.ch='LIVRAISON';cur.fee={zone:z,amount:a,offered:false};persist(cur);sel='fee';rememberZone();render();toast('Livraison zone '+z+' : '+fmt(a)+' DA')}
-function rememberZone(){const n=cur.note.commune,f=cur.fee;if(n&&f&&f.zone&&f.zone!=='—'){(S.czone=S.czone||{})[n]={zone:f.zone,amt:f.amount};save()}}
 function zoneModal(z){const [,c,list]=ZONES.find(x=>x[0]===z),cn=cur.note.commune;
   modal(`<h3>Zone ${z}${cn?' · '+esc(cn):''}</h3><div class="zmod"><div><div class="vgr zp">${list.map(a=>`<button data-za="${a}" class="${c}">${fmt(a)} DA</button>`).join('')}<button data-zo>Autre montant</button></div>
    ${cn?'':'<p class="hint">Astuce : choisis la commune dans Note, la caisse retiendra sa zone et son prix pour la prochaine fois.</p>'}</div></div>
@@ -2013,7 +2066,7 @@ function tkParts(o,k){
   const t=totals(o),n=o.note;
   const lg=o.lang||'fr',L=TR[lg];const nm=l=>lg==='ar'&&AR[l.pid]?(l.sup?'+ ':'')+AR[l.pid]+(l.promo?' '+L.gift:''):l.promo&&lg!=='fr'?l.name.replace(/ OFFERT$/,' '+L.gift):l.name;
   const cm=c=>lg==='ar'&&c?c.split(', ').map(x=>CAR[x]||x).join('، '):c,zn=z=>lg==='ar'&&ZAR[z]?ZAR[z]:z==='—'?'':z;
-  const items=[...o.lines.map(l=>({q:l.qty,n:nm(l),v:fmt(l.qty*l.price),c:cm([l.emp?'À emporter':'',...(l.comment||'').split(', ').filter(x=>cmts().includes(x))].filter(Boolean).join(', '))})),...(o.fee?[{q:1,n:(L.fee+' '+zn(o.fee.zone)).trim(),v:o.fee.offered?L.free:fmt(o.fee.amount)}]:[])];
+  const items=[...o.lines.map(l=>({q:l.qty,n:nm(l),v:fmt(l.qty*l.price),c:cm([l.emp?'À emporter':'',...(l.comment||'').split(', ').filter(x=>cmts().includes(x))].filter(Boolean).join(', '))})),...(o.fee?(o.fee.pct&&!o.fee.offered?[{q:1,n:L.fee,v:fmt(o.fee.amount-o.fee.metAmt)},{q:1,n:(lg==='ar'?(o.fee.met==='pluie'?'زيادة المطر':'زيادة الطقس')+' +'+o.fee.pct+'%':(o.fee.met==='pluie'?'Supplément pluie':'Supplément météo difficile')+' +'+o.fee.pct+' %'),v:fmt(o.fee.metAmt)}]:[{q:1,n:(L.fee+' '+(o.fee.lieu?'':zn(o.fee.zone))).trim(),v:o.fee.offered?L.free:fmt(o.fee.amount)}]):[])];
   return{t,n,items,tel:k.telClient&&n.tel?fmtTel(n.tel):'',ig:k.insta?qr(k.insta,74):'',gm:k.google?qr(k.google,74):'',date:dt(o.paidAt||Date.now())};
 }
 function clientTicket(o,title,k=S.tk,style){
@@ -2038,11 +2091,11 @@ function clientTicket(o,title,k=S.tk,style){
     ${k.haut?`<div class="tag">${e(k.haut)}</div>`:''}<div class="no"><b>N°${o.no}</b><span>${L.ch[o.ch].toUpperCase()}</span></div>
     <div class="meta"><span>${P.date}</span><span><bdi>${e(o.v)}</bdi></span></div>${tt}
     ${(()=>{const pl=n.commune&&o.ch==='LIVRAISON',zn=o.fee&&o.fee.zone&&o.fee.zone!=='—'?o.fee.zone:'';
-      const lieu=pl?`<div class="lieu"><small>${lg==='fr'?'Livraison à':L.fee}</small><b><bdi dir="auto">${e(n.commune)}</bdi></b>${QUART[n.commune]||zn?`<span>${[QUART[n.commune]&&e(QUART[n.commune]),zn&&(lg==='ar'?ZAR[zn]||zn:'Zone '+zn)].filter(Boolean).join(' · ')}</span>`:''}</div>`:'';
+      const lieu=pl?`<div class="lieu"><small>${lg==='fr'?'Livraison à':L.fee}</small><b><bdi dir="auto">${e(n.commune)}</bdi></b>${(()=>{const cc=comOf(n.commune);return cc&&cc!==n.commune?`<span>${e(cc)}</span>`:''})()}</div>`:'';
       const cl=P.tel||n.client||n.adresse||(n.commune&&!pl)?`<div class="cl"><b dir="ltr">${e(P.tel)}</b><span>${[n.client&&'<bdi dir="auto">'+e(n.client)+'</bdi>',n.commune&&!pl&&'<b style="font-size:11px;white-space:normal"><bdi dir="auto">'+e(n.commune)+'</bdi></b>',n.adresse&&'<bdi dir="auto">'+e(n.adresse)+'</bdi>'].filter(Boolean).join('<br>')}</span></div>`:'';
       return lieu+cl})()}
     ${P.items.map(i=>`<div class="it"><span>${i.q}x</span><span><bdi dir="auto">${e(i.n)}</bdi></span><span>${i.v}</span>${i.c?`<em><bdi dir="auto">${e(i.c)}</bdi></em>`:''}</div>`).join('')}
-    ${ds?`<div style="margin-top:8px">${ds}</div>`:''}<div class="tt${o.fee&&lg==='fr'?' lv':''}"><span>${o.fee&&lg==='fr'?'Total avec livraison':L.total}</span><b>${fmt(t.total)} DA</b></div>${cs}
+    ${ds?`<div style="margin-top:8px">${ds}</div>`:''}<div class="tt${o.fee&&lg==='fr'?' lv':''}"><span>${o.fee&&lg==='fr'?'Total avec livraison':L.total}</span><b>${fmt(t.total)} DA</b></div>${o.fee&&o.fee.pct&&!o.fee.offered?`<div style="text-align:center;font-size:12px;margin-top:6px;font-weight:700">${lg==='ar'?(o.fee.met==='pluie'?'الجو ممطر اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم':'الطقس صعب اليوم: زيادة '+o.fee.pct+'٪ على التوصيل لسلامة عمّال التوصيل. شكراً لتفهمكم'):(o.fee.met==='pluie'?'Il pleut aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.':'Météo très difficile aujourd\'hui : supplément de '+o.fee.pct+' % sur la livraison, pour la sécurité de nos livreurs. Merci de votre compréhension.')}</div>`:''}${cs}
     ${pms.length?`<div class="pm">${L.now}<b>${pms.map(e).join('<br>')}</b></div>`:''}
     <div class="ft"><div>${k.tel?`<b dir="ltr">${e(k.tel)}</b>`:''}${av}${k.bas?`<br>${e(tx(k.bas,'bas'))}`:''}</div>${qq}</div>
 </div></div>`;}
@@ -2147,7 +2200,7 @@ $('bOpt').onclick=()=>{
    ${admin?`<button data-go="tk"><b>Ticket</b><span>Personnaliser mon ticket de caisse</span><span></span></button>`:''}
    ${admin&&APP?`<button data-go="prn"><b>Imprimantes</b><span>Choisir l'imprimante ticket et cuisine, tester</span><span></span></button>`:''}
    ${admin?`<button data-go="nts"><b>Notes cuisine</b><span>Propositions pour la cuisine (sans fautes)</span><span></span></button>`:''}
-   ${admin?`<button data-go="zon"><b>Zones</b><span>Zone de livraison de chaque commune</span><span></span></button>`:''}
+   ${admin?`<button data-go="zon"><b>Tarifs de livraison</b><span>Prix calculés depuis Bordj El Kiffan, météo, accès difficiles</span><span></span></button>`:''}
    ${admin?`<button data-go="yas"><b>Yassir</b><span>Prix Yassir article par article</span><span></span></button>`:''}
    ${admin?`<button data-go="valid"><b>Clôtures</b><span>Écarts de caisse à valider (${pend})</span><span></span></button>`:''}
    ${owner&&APP?`<button data-go="bk"><b>Sauvegardes</b><span>Copies sur le PC et GitHub, restaurer</span><span></span></button>`:''}
@@ -2581,9 +2634,9 @@ function chooseModal(title,q,opts,cb,emptyMsg){
    ${opts.length?'<input id="pother" placeholder="Autre raison">':''}<div class="foot"><button data-x>Annuler</button>${opts.length?'<button class="btn-ok" data-ok>Valider</button>':''}</div>`,{
    pick:b=>{close();cb(b.dataset.pick)},ok:()=>{const v=$('pother').value.trim();if(v){close();cb(v)}}});
 }
-function numModal(title,label,init,cb){
-  let v=init?String(init):'';
-  const draw=()=>modal(`<h3>${esc(title)}</h3><p>${label}</p><p class="big">${v?fmt(+v):'0'} DA</p>
+function numModal(title,label,init,cb,unit){
+  let v=init?String(init):'';unit=unit||'DA';
+  const draw=()=>modal(`<h3>${esc(title)}</h3><p>${label}</p><p class="big">${v?fmt(+v):'0'} ${unit}</p>
    <div class="pad" style="grid-template-rows:repeat(4,56px)">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="0">0</button><button data-k="B" class="bks" aria-label="Effacer un chiffre">⌫</button><button data-k="C">C</button></div>
    <div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Valider</button></div>`,{k:b=>{const k=b.dataset.k;v=k==='C'?'':k==='B'?v.slice(0,-1):(v+k).replace(/^0+/,'').slice(0,6);draw()},ok:()=>{close();cb(+v||0)}});
   draw();
@@ -2930,6 +2983,11 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r20',v:20,t:'Version 20 · livraisons au prix calculé',d:'11 décembre 2026',pour:['owner','gerant'],it:[
+  ['Le caissier ne choisit plus le prix de la livraison : il tape la commune ou le quartier, le prix se calcule tout seul (distance depuis Bordj El Kiffan + accès difficile).','livraison.jpg'],
+  ['Météo : en haut de la fenêtre Livraison, choisir Normal, Pluie (+20 %) ou Météo très difficile (+40 %). Le choix reste pour la journée.',''],
+  ['Le ticket du client montre le supplément météo à part, avec une phrase d\'explication.','ticket-pluie.jpg'],
+  ['Seul un partenaire peut changer un prix (bouton « Changer le prix »), et c\'est noté. Tarifs modifiables dans Réglages › Tarifs de livraison.','']]},
  {id:'r19',v:19,t:'Version 19 · récap des nouveautés',d:'11 décembre 2026',pour:['owner','gerant'],it:[
   ['Repas du personnel : Remise › Repas personnel. 1 commande avec boisson offerte par jour, ensuite remise de 20 % ou 50 %. Le nom est obligatoire.','repas-personnel.jpg'],
   ['Équipiers et codes : chaque équipier a son code à 4 chiffres. Ajouter un équipier, créer ou changer son code, imprimer les codes.','equipiers.jpg'],
