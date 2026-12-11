@@ -7,7 +7,7 @@ Logiciel de caisse tactile (Electron, Windows) pour un restaurant en Algérie. P
 - `web/` : la version publiée de la caisse, **générée** à partir de `caisse/`. Les caisses installées se mettent à jour depuis ce dossier, sans clé (dépôt public), et seulement si la version est signée.
 - `logiciel/` : le programme Windows (fenêtre, impression ESC/POS, tiroir, sauvegardes, WhatsApp, vérification des signatures). S'il change, il faut réinstaller le logiciel sur les caisses.
 - `.github/workflows/valider.yml` + `.github/signer.js` : le bouton « Valider une version » (GitHub › Actions). Il écrit `signatures/<N>.json` (commit exact + empreinte de chaque fichier). Signature cryptographique seulement si le secret `SIGNING_KEY` est une clé valide (pour l'instant : validation **sans signature**, choisie par le partenaire le 10 déc).
-- `securite/cle.json` (clé publique) et `signatures/` : ne jamais les créer ni les modifier à la main. Lancer « Valider une version » seulement quand le partenaire le demande (il peut le demander dans le chat : `gh api -X POST repos/omarboudia2/caisse-fastfood/actions/workflows/valider.yml/dispatches -f ref=main -f 'inputs[version]=N'`).
+- `securite/cle.json` (clé publique) et `signatures/` : ne jamais les créer ni les modifier à la main. Depuis le 11 déc, à la demande du partenaire, **chaque version envoyée sur `main` est validée toute seule** (valider.yml se lance quand `web/version.json` change). Le bouton « Run workflow » sert seulement à valider une version précise.
 - Le dépôt est **public** (les caisses se mettent à jour sans clé) : ne jamais y mettre de clé, de mot de passe, de numéro de téléphone ni de données de vente.
 
 ## Publier une mise à jour
@@ -16,7 +16,7 @@ Logiciel de caisse tactile (Electron, Windows) pour un restaurant en Algérie. P
 2. Générer la version : lire le numéro actuel dans `web/version.json`, puis
    `python3 -I logiciel/build-src.py <numéro+1>` et remplacer `web/` par le contenu de `logiciel/src/`.
 3. `git pull --rebase` (la validation ajoute des commits de signature), commit avec une phrase en français, puis envoyer sur `main`. GitHub fabrique l'installateur Windows dans « Releases ».
-4. **Sécurité** : une version n'arrive sur les caisses qu'après « Valider une version » (GitHub › Actions), lancé par le partenaire. Lui dire à chaque publication : « valide la version N » avec le lien https://github.com/omarboudia2/caisse-fastfood/actions/workflows/valider.yml
+4. **Validation automatique** : après l'envoi, vérifier que « Valider une version » est passé au vert (`gh api repos/omarboudia2/caisse-fastfood/actions/runs?per_page=3`). Les caisses installent la version dans les 10 minutes (mode automatique).
 
 ## Dépôts
 - Ce dépôt (public) : `omarboudia2/caisse-fastfood`.
