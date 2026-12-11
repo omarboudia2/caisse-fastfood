@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='18';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='19';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -1176,7 +1176,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='18',WEBT='11/12 à 14h30'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='19',WEBT='11/12 à 14h48'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1255,7 +1255,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},eq:()=>{if(isOwner())staffModal()},opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},eq:()=>{if(isOwner())staffModal()},news:()=>newsList(),opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1296,7 +1296,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="eq">Équipiers et codes</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="news">Nouveautés${newsUnread().length?` (${newsUnread().length})`:""}</button><button data-vg="eq">Équipiers et codes</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -2927,17 +2927,29 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
        else (S.pay=S.pay||[]).push({id:uid(),who:n,w,amount:amt,t:Date.now(),by:me(),how:'hors'});
        audit('salaire',`${n} payé ${fmt(amt)} DA (semaine du ${dt(w).slice(0,5)}, ${how==='caisse'?'de la caisse':'hors caisse'})`);save();toast('Paiement noté');dossier(n,w)}})}},'wide')}
 /* ---------- Nouveautés : ce qui change dans la caisse, avec captures, chacun touche « Lu » ---------- */
-const NEWS=[];
-const newsUnread=()=>{const v=me();return NEWS.filter(n=>!(((S.newsRead||{})[n.id]||{})[v]))};
+/* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
+   pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
+const NEWS=[
+ {id:'r19',v:19,t:'Version 19 · récap des nouveautés',d:'11 décembre 2026',pour:['owner','gerant'],it:[
+  ['Repas du personnel : Remise › Repas personnel. 1 commande avec boisson offerte par jour, ensuite remise de 20 % ou 50 %. Le nom est obligatoire.','repas-personnel.jpg'],
+  ['Équipiers et codes : chaque équipier a son code à 4 chiffres. Ajouter un équipier, créer ou changer son code, imprimer les codes.','equipiers.jpg'],
+  ['Produits et prix : le menu d\'exemple est vidé. Ajoute tes produits (nom, famille, prix), change un prix, retire un produit.','produits.jpg'],
+  ['Caisses et codes (partenaire) : voir les codes des caisses, ajouter ou supprimer une caisse.',''],
+  ['Livraison : zones calculées depuis Bordj El Kiffan. Les prix de chaque zone se changent dans Réglages › Zones.','zones.jpg'],
+  ['Mise à jour : touche en bas de l\'écran de connexion. Une version s\'installe seulement après validation sur GitHub.','mise-a-jour.jpg'],
+  ['Nouveau style (comme l\'iPhone), adresse du restaurant sur les tickets, touche Canette enlevée.','espace-partenaire.jpg']]}
+];
+const newsFor=n=>!n.pour||n.pour.includes(roleOf(me()));
+const newsUnread=()=>{const v=me();return NEWS.filter(n=>newsFor(n)&&!(((S.newsRead||{})[n.id]||{})[v]))};
 function newsShow(n,auto){const u=newsUnread(),rd=((S.newsRead||{})[n.id]||{})[me()];
   modal(`<h3>Nouveau dans la caisse · ${esc(n.t)}</h3><p class="hint" style="margin:0 0 8px">${n.d}${auto&&u.length>1?' · '+u.length+' nouveautés à lire':''}</p>
    <div class="nws">${n.it.map(([tx,im])=>`<div class="nwi"><p>${esc(tx)}</p>${im?`<img src="img/news/${im}" alt="">`:''}</div>`).join('')}</div>
    <div class="foot">${auto?'':'<button data-bk>‹ Liste</button>'}${rd?`<span class="hint">Lu le ${dt(rd)}</span><button class="btn-ok" data-x>Fermer</button>`:'<button class="btn-ok" data-lu style="min-width:140px">Lu</button>'}</div>`,{
    bk:newsList,lu:()=>{S.newsRead=S.newsRead||{};(S.newsRead[n.id]=S.newsRead[n.id]||{})[me()]=Date.now();save();const nx=newsUnread();close();if(auto&&nx.length)setTimeout(()=>newsShow(nx[0],true),200);else if(!auto)newsList()}},'wide')}
-function newsList(){const own=isOwner(),ppl=S.team.map(m=>m.n);
-  modal(`<h3>Nouveautés</h3><div class="list">${NEWS.slice().reverse().map(n=>{const r=(S.newsRead||{})[n.id]||{},lu=ppl.filter(v=>r[v]),pas=ppl.filter(v=>!r[v]);
+function newsList(){const own=isOwner();
+  modal(`<h3>Nouveautés</h3><div class="list">${NEWS.filter(newsFor).slice().reverse().map(n=>{const ppl=S.team.filter(m=>!n.pour||n.pour.includes(m.role)).map(m=>m.n),r=(S.newsRead||{})[n.id]||{},lu=ppl.filter(v=>r[v]),pas=ppl.filter(v=>!r[v]);
    return `<button data-nw="${n.id}" style="grid-template-columns:1fr auto"><span><b>${esc(n.t)}</b><small style="display:block">${n.d}${own?` · lu par ${lu.map(esc).join(', ')||'personne'}${pas.length?` · <b style="color:var(--red)">pas encore lu : ${pas.map(esc).join(', ')}</b>`:''}`:''}</small></span><b>${r[me()]?'Lu':'<span style="color:var(--red)">À lire</span>'}</b></button>`}).join('')}</div>
-   <div class="foot"><button data-x>Fermer</button></div>`,{nw:b=>newsShow(NEWS.find(n=>n.id===b.dataset.nw))},'wide')}
+   ${NEWS.filter(newsFor).length?'':'<p class="hint">Pas de nouveauté pour le moment.</p>'}<div class="foot"><button data-x>Fermer</button></div>`,{nw:b=>newsShow(NEWS.find(n=>n.id===b.dataset.nw))},'wide')}
 function newsAuto(){setTimeout(()=>{if(TEST||!me())return;if(window.__noNews){if(window.__tips&&$('ov').classList.contains('hide'))tipsAuto();return}if(!$('ov').classList.contains('hide'))return;const u=newsUnread();if(u.length)newsShow(u[0],true);else tipsAuto()},800)}
 
 /* ---------- Planning de la semaine (responsables et propriétaires modifient ; tout le monde voit) ---------- */

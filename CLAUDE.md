@@ -12,6 +12,7 @@ Logiciel de caisse tactile (Electron, Windows) pour un restaurant en Algérie. P
 
 ## Publier une mise à jour
 1. Modifier `caisse/` et tester en ouvrant `caisse/index.html` dans Chrome.
+   **Toujours ajouter un récap** dans `NEWS` (caisse/index.html) : `{id:'rN',v:N,t:'Version N · …',d:'date',pour:['owner','gerant'],it:[[texte simple, image facultative dans img/news/]]}`. Il s'affiche au prochain passage des managers et des partenaires (pas des caissiers), qui touchent « Lu ».
 2. Générer la version : lire le numéro actuel dans `web/version.json`, puis
    `python3 -I logiciel/build-src.py <numéro+1>` et remplacer `web/` par le contenu de `logiciel/src/`.
 3. `git pull --rebase` (la validation ajoute des commits de signature), commit avec une phrase en français, puis envoyer sur `main`. GitHub fabrique l'installateur Windows dans « Releases ».
