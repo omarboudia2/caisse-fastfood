@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='23';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='24';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -1008,12 +1008,13 @@ function team(){
     <button data-pc="${esc(x.n)}" style="padding:0 14px">Changer le code</button>
     ${x.n===me()?'<span></span>':`<button class="rmb" data-rm="${esc(x.n)}">Supprimer</button>`}
     ${x.n===me()?'':`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${(x.role==='depan'?['depan']:['caissier','gerant','owner']).map(r=>`<button class="chip ${x.role===r?'on':''}" data-rl="${esc(x.n)}|${r}" style="padding:0 6px;white-space:nowrap">${ROLE[r]}</button>`).join('')}</div>`}</div>`).join('');
-  modal(`<h3>Caisses et codes</h3><p class="hint">Chaque caisse = un nom sur l'écran « Qui est en caisse ? », avec son code à 4 chiffres. Les gérants peuvent tout modifier (promos, ticket, prix Yassir, remboursements). Tout est noté dans l'Historique, que seuls les propriétaires voient.</p>
+  modal(`<h3>Caisses et codes</h3><div class="kv" style="margin-bottom:10px"><span>Fond de caisse de départ</span><b>${fmt(FOND())} DA <button data-fnd style="min-height:36px;padding:0 12px;margin-left:8px">Changer</button></b></div><p class="hint">Chaque caisse = un nom sur l'écran « Qui est en caisse ? », avec son code à 4 chiffres. Les gérants peuvent tout modifier (promos, ticket, prix Yassir, remboursements). Tout est noté dans l'Historique, que seuls les propriétaires voient.</p>
    <div style="display:grid;gap:8px">${rows}</div>
    <h4 style="margin:14px 0 6px">Ajouter une caisse</h4>
    <div class="row" style="flex-wrap:wrap;gap:8px"><input id="nwn" placeholder="Nom (ex. CAISSE 2, KARIM…)" style="flex:1;min-width:180px" maxlength="20"><select id="nwr" style="font:inherit;font-size:15px;padding:9px;border:2px solid var(--ink);border-radius:10px">${['caissier','gerant','owner'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select><input id="nwp" inputmode="numeric" maxlength="4" placeholder="Code (4 chiffres)" style="width:150px"><button data-add style="padding:0 16px">Ajouter</button></div>
    <p class="hint" id="nwerr" style="color:#c00"></p>
    <div class="foot"><button data-x>Fermer</button></div>`,{
+    fnd:()=>fondSet(),
     sh:b=>{if(!isOwner())return;const n=b.dataset.sh;if(teamShow.has(n))teamShow.delete(n);else{teamShow.add(n);audit('équipe',`Code de ${n} affiché`)}team()},
     rl:b=>{const[n,r]=b.dataset.rl.split('|');const m=member(n);if(m.role!==r){audit('équipe',`${n} : ${ROLE[m.role]} → ${ROLE[r]}`);m.role=r;save()}team()},
     rm:b=>{const n=b.dataset.rm;const m=member(n);if(!m)return team();
@@ -1196,7 +1197,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='23',WEBT='11/12 à 16h40'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='24',WEBT='13/12 à 00h05'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1227,6 +1228,12 @@ function login(v,mode){
   // 2e caissier de la journée : il continue sur la caisse déjà ouverte (fond compté le matin), sans recompter.
   const o=S.shifts.find(s=>s.status==='ouverte');
   if(roleOf(v)==='depan'&&o){o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now()});S.me={v,shift:o.id};audit('relève',`${meFull()} (dépannage) prend la relève sur la caisse ouverte par ${o.v}`);save();close();enterPos();return toast('Dépannage : bon service')}
+  if(o&&roleOf(v)!=='owner'&&o.v!==v){MST=[];const rv=o.v,mo=S.team.find(m=>m.n===rv);
+    const doClose=(who)=>{audit('relève',`${v} arrive : ${rv} clôture sa caisse${who?' (autorisé par '+who+')':''}, puis ${v} ouvre la sienne avec son fond`);S.me={v:rv,shift:o.id};save();close();closing.after=v;closing.carry=0;enterPos();closing()};
+    return modal(`<h3>La caisse de ${esc(rv)} est encore ouverte</h3><p style="font-size:17px"><b>Chaque manager a sa caisse.</b> ${esc(rv)} clôture d'abord la sienne : il compte le tiroir et laisse le fond de <b>${fmt(FOND())} DA</b>.</p><p>Ensuite, <b>${esc(v)}</b> ouvre sa caisse et compte son fond de ${fmt(FOND())} DA.</p>
+    <div class="foot"><button data-x>Annuler</button><button data-ab>${esc(rv)} n'est pas là</button><button class="btn-ok" data-cl style="min-width:240px">${esc(rv)} clôture sa caisse</button></div>`,{
+     cl:()=>padCode('Clôture de '+rv,'Code de '+rv,4,(c,d,err)=>{if(!mo||String(mo.pin)!==c)return err('Code incorrect');doClose('')}),
+     ab:()=>padCode('Clôture de '+rv,`${esc(rv)} n'est pas là : code d'un partenaire pour clôturer sa caisse`,4,(c,d,err)=>{const ow=S.team.find(m=>m.role==='owner'&&String(m.pin)===c);if(!ow)return err('Code incorrect');doClose(ow.n)})})}
   if(o){MST=[];return modal(`<h3>Relève de ${esc(o.v)}</h3><p>La caisse est ouverte depuis ${hm(o.open)} (fond compté : ${fmt(o.fond)} DA).<br>Tu continues sur la même caisse, <b>sans recompter</b>. On compte une seule fois, à la clôture du soir.</p>
     <div class="vgr" style="grid-template-columns:1fr"><button data-go style="font-size:22px;background:var(--or)">Prendre la relève</button></div><div class="foot"><button data-x>Annuler</button></div>`,{
     go:()=>{o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now()});S.me={v,shift:o.id};
@@ -1234,7 +1241,9 @@ function login(v,mode){
   {const lc=S.shifts.filter(x=>x.closed).sort((a,b)=>b.closed-a.closed)[0],hr=new Date().getHours();
    if(!login._night&&((lc&&Date.now()-lc.closed<3*3600e3)||hr<6)){MST=[];return modal(`<h3>La caisse est fermée</h3><p>${lc&&Date.now()-lc.closed<3*3600e3?`La caisse a été clôturée à <b>${hm(lc.closed)}</b>.`:'Il est tard.'} Tu veux vraiment <b>ouvrir une nouvelle caisse</b> maintenant ?</p><p class="hint">Pour pointer ta sortie, utilise le bouton Pointage, pas besoin d'ouvrir la caisse.</p>
      <div class="foot"><button class="btn-ok" data-x style="min-height:60px">Non, ne pas ouvrir</button><button data-op style="min-height:60px">Oui, nouvelle caisse</button></div>`,{op:()=>{login._night=1;close();try{login(v,mode)}finally{login._night=0}}})}}
-  numModal(`Ouverture de caisse : ${v}`,'Fond de caisse (monnaie dans le tiroir au début)',0,val=>{
+  numModal(`Ouverture de caisse : ${v}`,`Compte le fond de caisse dans le tiroir (normalement ${fmt(FOND())} DA)`,login._fondOk||FOND(),val0=>{let val=val0;
+    if(val!==FOND()&&!login._fondOk){return modal(`<h3>Fond différent</h3><p style="font-size:18px">Le fond doit être de <b>${fmt(FOND())} DA</b>. Tu as compté <b>${fmt(val)} DA</b> (${val>FOND()?'+':'−'}${fmt(Math.abs(val-FOND()))} DA).</p><p class="hint">Recompte le tiroir. Si c'est vraiment ça, continue : ce sera noté pour le partenaire.</p><div class="foot"><button data-rc>Recompter</button><button class="btn-ok" data-gk>C'est bien ${fmt(val)} DA</button></div>`,{rc:()=>{close();login(v,mode)},gk:()=>{audit('ouverture caisse',`Fond compté ${fmt(val)} DA au lieu de ${fmt(FOND())} DA`);notifyOwners('Fond de caisse différent',`${v} a compté ${fmt(val)} DA au lieu de ${fmt(FOND())} DA`);login._fondOk=val;close();try{login(v,mode)}finally{login._fondOk=0}}})}
+    if(login._fondOk)val=login._fondOk;
     const go=(ex,who)=>{sh={id:uid(),v,open:Date.now(),fond:val+(ex||0),status:'ouverte',sell:1,...(ex?{extra:{amount:ex,who}}:{})};S.shifts.push(sh);S.me={v,shift:sh.id};S.orders.forEach(o=>{if(o.carried&&!o.carriedTo&&(o.status==='open'||o.status==='paid')){o.shift=sh.id;o.carriedTo=sh.id}});if(roleOf(v)==='depan'){sh.dep=login._dn||'';notifyOwners('Caisse ouverte en dépannage',`Par ${login._dn||'?'} à ${hm(Date.now())} (pas de caissier)`)}audit('ouverture caisse',`Fond de caisse ${fmt(val)} DA`+(ex?` + ${fmt(ex)} DA en plus laissés par ${who}`:''));save();crewModal(sh,()=>outAsk(()=>{enterPos();toast('Caisse ouverte')}))};
     modal(`<h3>Argent en plus ?</h3><p style="font-size:18px">À part le fond de <b>${fmt(val)} DA</b>, il y a de l'argent <b>en plus</b> dans le tiroir ?</p><p class="hint">Argent laissé par quelqu'un, enveloppe, argent que tu vas mettre…</p><div class="foot"><button class="btn-ok" data-no style="min-width:160px">Non</button><button data-yes style="min-width:160px">Oui, il y en a</button></div>`,{
       no:()=>go(0),
@@ -1247,6 +1256,9 @@ function ptAsk(next){const v=me(),x=ptPeople().find(p=>ptKey(p.n)===ptKey(v));
   modal(`<h3>Pointage</h3><p style="font-size:19px;margin:6px 0 4px"><b>${esc(x.n)}</b>, tu n'as pas pointé ton arrivée.</p><p class="hint">Un toucher suffit.</p><div class="foot"><button data-no>Pas maintenant</button><button class="btn-ok" data-go style="min-width:220px">Pointer mon arrivée</button></div>`,{
    no:()=>{close();next()},go:()=>{const now=Date.now();if(!ptOpen(x.n)){S.pt=S.pt||[];S.pt.push({id:uid(),who:x.n,in:now});save()}close();toast('Arrivée notée à '+hm(now));next()}})}
 
+/* Fond de caisse (le partenaire 13 déc) : chaque manager a sa caisse et commence avec le même fond, 6 000 DA par défaut. */
+const FOND=()=>+(S.fondDef||6000);
+function fondSet(){if(!isOwner())return;numModal('Fond de caisse','Fond de départ de chaque caisse (monnaie laissée dans le tiroir)',FOND(),v=>{if(!(v>0))return toast('Montant invalide');S.fondDef=v;audit('fond de caisse',`Fond de départ : ${fmt(v)} DA`);save();toast('Fond de caisse : '+fmt(v)+' DA');team()})}
 /* ---------- Tableau de bord de consultation (le patron : simple, pour lire les données) ---------- */
 let vwT=null;
 document.addEventListener('click',e=>{if(e.target.closest('[data-vwbk]')){e.stopPropagation();const v=me();if(cur&&(cur.lines.length||cur.fee))persist(cur);cur=null;audit('consultation',`${v} passe en consultation`);login(v,'view')}},true);
@@ -2430,8 +2442,9 @@ function closing(){
     const c=calc();if(c.ec!==0&&!wm)return $('cerr').textContent='Touche la raison de l\'écart.';
     Object.assign(sh,{status:c.ec===0?'validée':'à valider',closed:Date.now(),counted:c.tot,attendu:r.attendu,ecart:c.ec,motif:c.ec?wm:''});
     audit('clôture',`Attendu ${fmt(sh.attendu)} DA, compté ${fmt(sh.counted)} DA, écart ${fmt(sh.ecart)} DA${sh.motif?' : '+sh.motif:''}`);
-    S.me=null;cur=null;save();
-    save();renderLogin();closedModal(sh,true)}});
+    sh.laisse=Math.min(FOND(),c.tot);sh.verse=Math.max(0,c.tot-FOND());audit('clôture',`Fond laissé dans le tiroir : ${fmt(sh.laisse)} DA, à retirer : ${fmt(sh.verse)} DA`);
+    S.me=null;cur=null;save();renderLogin();const nx=closing.after;closing.after=null;MST=[];
+    modal(`<h3>Caisse fermée</h3><p style="font-size:19px">Laisse <b>${fmt(sh.laisse)} DA</b> dans le tiroir : c'est le fond de la caisse suivante.</p><p style="font-size:19px">Retire <b>${fmt(sh.verse)} DA</b>${sh.verse?' (la recette)':''}.</p>${nx?`<p>Ensuite <b>${esc(nx)}</b> ouvre sa caisse et compte son fond.</p>`:''}<div class="foot"><button class="btn-ok" data-ok style="min-width:220px">${nx?'Ouvrir la caisse de '+esc(nx):'Voir le résumé'}</button></div>`,{ok:()=>{close();if(nx){closedModal(sh,true);close();login._night=1;try{login(nx,'sell')}finally{login._night=0}}else closedModal(sh,true)}})}});
   const calc=()=>{let tot=0;DENOMS.forEach(d=>tot+=cnt[d]*d);const ec=tot-r.attendu;
     $('cc').textContent=fmt(tot)+' DA';$('ce').textContent=(ec>0?'+':ec<0?'−':'')+fmt(Math.abs(ec))+' DA';$('ce').style.color=ec?'var(--red)':'var(--ok)';$('why').classList.toggle('hide',!ec);if(ec&&tot){const H=ecartHints(sh,r,ec);$('hints').innerHTML=H.length?'<p style="margin:6px 0 4px"><b>Pistes trouvées par la caisse :</b></p><ul>'+H.map(h=>'<li>'+h+'</li>').join('')+'</ul>':''}else $('hints').innerHTML='';return{tot,ec}};
 }
@@ -2994,6 +3007,11 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r24',v:24,t:'Version 24 · chaque manager a sa caisse',d:'13 décembre 2026',it:[
+  ['Quand un manager arrive et que la caisse de l\'autre est ouverte : l\'autre clôture d\'abord sa caisse (il compte le tiroir).',''],
+  ['À la clôture, la caisse dit : laisse 6 000 DA dans le tiroir (le fond) et retire le reste (la recette).',''],
+  ['Le nouveau manager ouvre sa caisse et compte son fond : normalement 6 000 DA. Si ce n\'est pas ça, recompter ; sinon c\'est noté pour le partenaire.',''],
+  ['Partenaire : le fond de départ se change dans Caisses et codes (bouton Changer).','']]},
  {id:'r23',v:23,t:'Version 23 · Canicule +30 %',d:'11 décembre 2026',it:[
   ['Livraison : « Météo très difficile » est remplacé par « Canicule » : +30 % sur la livraison les jours de grosse chaleur. Pluie reste à +20 %.',''],
   ['Le ticket du client l\'explique : « Canicule aujourd\'hui : supplément de 30 % sur la livraison, pour la sécurité de nos livreurs. »','']]},
