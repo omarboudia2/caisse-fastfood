@@ -732,15 +732,21 @@ const GROUPS=[
  {id:'san',name:'Sandwichs',img:'poulet'},{id:'bur',name:'Burgers',img:'burger'},{id:'piz',name:'Pizzas',img:'burger'},{id:'fri',name:'Frites',img:'sac'},
  {id:'dri',name:'Boissons',img:'tete'},{id:'del',name:'Livraison',img:'scooter'}];
 const P=(id,g,name,price,kitchen=true)=>({id,g,name,price,kitchen});
-/* Menu vidé à la demande du partenaire (11 déc) : il ajoute ses produits dans Réglages › Produits et prix */
-const PRODUCTS=[];
+/* Menu du partenaire (13 déc) */
+const PRODUCTS=[
+ P('zch','bur','ZID CHICKEN',250),P('zbf','bur','ZID BEEF',300),P('zeg','bur','ZID EGG',400),P('zdc','bur','ZID DOUBLE CHICKEN',500),P('zdv','bur','ZID DOUBLE VIANDE',600),
+ P('zcs','san','ZID CHICKEN SANDWICH',350),P('zbs','san','ZID BEEF SANDWICH',350),P('zgo','san','ZID GOUDA',350),P('fom','san','FRITE OMELETTE',200),
+ P('pca','piz','PIZZA CARRÉE',30),P('pco','piz','PIZZA COUVERTE',40),
+ P('frt','fri','FRITES',100),
+ P('c33','dri','CANETTE 33 CL',150,false),P('c24','dri','CANETTE 24 CL',100,false),P('eau','dri','EAU',50,false),
+ P('spo','sup','POULET',150),P('svh','sup','VIANDE HACHÉE',200),P('sfr','sup','FROMAGE',150),P('sau','sup','AUTRES',50)];
 const FAM=[];
 const famOf=id=>FAM.find(f=>f.v.some(x=>x[0]===id||(f.sz&&x[0]+'3'===id)));
 const ZONES=[['Blanche','zb',[150,200,250,300]],['Jaune','zj',[300,350,400,450]],['Orange','zo',[500,600,700]],['Noire','zn',[800,900,1000]]];
 const CH={SUR_PLACE:'Sur place',EMPORTER:'Emporter',RECUP:'À récupérer',LIVRAISON:'Livraison',YASSIR:'Yassir'};
 const COMMUNES=['Alger-Centre','Sidi M\'Hamed','El Madania','Belouizdad','Bab El Oued','Bologhine','Casbah','Oued Koriche','Bir Mourad Raïs','El Biar','Bouzaréah','Birkhadem','El Harrach','Baraki','Oued Smar','Bourouba','Hussein Dey','Kouba','Bachdjerrah','Dar El Beïda','Bab Ezzouar','Ben Aknoun','Dely Ibrahim','El Hammamet','Raïs Hamidou','Djasr Kasentina','El Mouradia','Hydra','Mohammadia','Bordj El Kiffan','El Magharia','Beni Messous','Les Eucalyptus','Birtouta','Tessala El Merdja','Ouled Chebel','Sidi Moussa','Aïn Taya','Bordj El Bahri','El Marsa','H\'raoua','Rouïba','Réghaïa','Aïn Benian','Staouéli','Zéralda','Mahelma','Rahmania','Souidania','Chéraga','Ouled Fayet','El Achour','Draria','Douéra','Baba Hassen','Khraïcia','Saoula'];
 const plain=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
-const AR={crm:'كرانشر M',crl:'كرانشر L',grs:'غريلز S',grm:'غريلز M',grl:'غريلز L',cab:'تشيزي AF (لحم)',cap:'تشيزي AF (دجاج)',sea:'سيكويل',bgm:'باد غاي M',bgl:'باد غاي L',bgi:'باد غيرل',int:'أنتيك',
+const AR={zch:'زيد تشيكن',zbf:'زيد بيف',zeg:'زيد إيغ',zdc:'زيد دبل تشيكن',zdv:'زيد دبل لحم',zcs:'ساندويتش زيد تشيكن',zbs:'ساندويتش زيد بيف',zgo:'زيد غودا',fom:'فريت أومليت',pca:'بيتزا مربعة',pco:'بيتزا مغطاة',frt:'فريت',c33:'كانيت 33 سل',c24:'كانيت 24 سل',eau:'ماء',spo:'دجاج',svh:'لحم مفروم',sfr:'جبنة',sau:'إضافات أخرى',crm:'كرانشر M',crl:'كرانشر L',grs:'غريلز S',grm:'غريلز M',grl:'غريلز L',cab:'تشيزي AF (لحم)',cap:'تشيزي AF (دجاج)',sea:'سيكويل',bgm:'باد غاي M',bgl:'باد غاي L',bgi:'باد غيرل',int:'أنتيك',
  low:'لوكي',brx:'بروكس',chk:'تشانك',spi:'سبايس',rag:'ريج',bad:'باداس',crz:'كريسبز',crg:'كريسبز بالجبن',fry:'فرايزا',dip:'تشيزي ديب',box:'كرانش بوكس',bal:'كريسبي بولز',bun:'بان',oig:'بصل مكرمل',chs:'جبنة إضافية',
  eap:'مياه صغيرة',eag:'مياه كبيرة',coz:'كوكا زيرو',hbz:'حمود بيضاء زيرو',sez:'سيليكتو زيرو'};
 const TR={
@@ -3061,6 +3067,13 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r27',v:27,t:'Version 27 · Le menu ZID est dans la caisse',d:'13 décembre 2026',it:[
+  ['Burgers : ZID Chicken 250, ZID Beef 300, ZID Egg 400, ZID Double Chicken 500, ZID Double Viande 600 DA.',''],
+  ['Sandwichs : ZID Chicken Sandwich, ZID Beef Sandwich, ZID Gouda 350 DA, Frite Omelette 200 DA.',''],
+  ['Pizza : carrée 30 DA, couverte 40 DA. Frites : 100 DA.',''],
+  ['Boissons : Canette 33 cl 150, Canette 24 cl 100, Eau 50 DA.',''],
+  ['Suppléments : touche le burger, le sandwich ou la pizza dans le ticket, puis le supplément dans la barre jaune : Poulet +150, Viande hachée +200, Fromage +150, Autres +50 DA.',''],
+  ['Un prix change ? Le partenaire le modifie dans Produits et prix.','']]},
  {id:'r26',v:26,t:'Version 26 · Clôture de la journée et pertes',d:'13 décembre 2026',it:[
   ['En haut : « Changer de caisse » (dans la journée, entre caissiers et managers) et le bouton rouge « Clôture » (à la fin de la journée).',''],
   ['La Clôture imprime le ticket de la journée : ce qu\'on a fait, moins les charges (dépenses), moins les pertes = le reste.',''],
