@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='24';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='25';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -1197,7 +1197,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='24',WEBT='13/12 à 00h05'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='25',WEBT='13/12 à 12h48'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1229,11 +1229,11 @@ function login(v,mode){
   const o=S.shifts.find(s=>s.status==='ouverte');
   if(roleOf(v)==='depan'&&o){o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now()});S.me={v,shift:o.id};audit('relève',`${meFull()} (dépannage) prend la relève sur la caisse ouverte par ${o.v}`);save();close();enterPos();return toast('Dépannage : bon service')}
   if(o&&roleOf(v)!=='owner'&&o.v!==v){MST=[];const rv=o.v,mo=S.team.find(m=>m.n===rv);
-    const doClose=(who)=>{audit('relève',`${v} arrive : ${rv} clôture sa caisse${who?' (autorisé par '+who+')':''}, puis ${v} ouvre la sienne avec son fond`);S.me={v:rv,shift:o.id};save();close();closing.after=v;closing.carry=0;enterPos();closing()};
-    return modal(`<h3>La caisse de ${esc(rv)} est encore ouverte</h3><p style="font-size:17px"><b>Chaque manager a sa caisse.</b> ${esc(rv)} clôture d'abord la sienne : il compte le tiroir et laisse le fond de <b>${fmt(FOND())} DA</b>.</p><p>Ensuite, <b>${esc(v)}</b> ouvre sa caisse et compte son fond de ${fmt(FOND())} DA.</p>
-    <div class="foot"><button data-x>Annuler</button><button data-ab>${esc(rv)} n'est pas là</button><button class="btn-ok" data-cl style="min-width:240px">${esc(rv)} clôture sa caisse</button></div>`,{
-     cl:()=>padCode('Clôture de '+rv,'Code de '+rv,4,(c,d,err)=>{if(!mo||String(mo.pin)!==c)return err('Code incorrect');doClose('')}),
-     ab:()=>padCode('Clôture de '+rv,`${esc(rv)} n'est pas là : code d'un partenaire pour clôturer sa caisse`,4,(c,d,err)=>{const ow=S.team.find(m=>m.role==='owner'&&String(m.pin)===c);if(!ow)return err('Code incorrect');doClose(ow.n)})})}
+    const doClose=(who)=>{audit('changement de caisse',`${v} remplace ${rv} : ${rv} compte sa caisse${who?' (autorisé par '+who+')':''}, puis ${v} ouvre la sienne avec son fond`);S.me={v:rv,shift:o.id};save();close();closing.after=v;closing.carry=0;enterPos();closing()};
+    return modal(`<h3>Changement de caisse : ${esc(v)} remplace ${esc(rv)}</h3><p style="font-size:17px"><b>Chacun a sa caisse.</b> ${esc(rv)} compte d'abord son tiroir, garde la recette de côté et laisse le fond de <b>${fmt(FOND())} DA</b>.</p><p>Ensuite, <b>${esc(v)}</b> ouvre sa caisse et compte son fond de ${fmt(FOND())} DA. La clôture de la journée se fait la nuit.</p>
+    <div class="foot"><button data-x>Annuler</button><button data-ab>${esc(rv)} n'est pas là</button><button class="btn-ok" data-cl style="min-width:240px">${esc(rv)} compte sa caisse</button></div>`,{
+     cl:()=>padCode('Changement de caisse','Code de '+rv,4,(c,d,err)=>{if(!mo||String(mo.pin)!==c)return err('Code incorrect');doClose('')}),
+     ab:()=>padCode('Changement de caisse',`${esc(rv)} n'est pas là : code d'un partenaire pour compter sa caisse`,4,(c,d,err)=>{const ow=S.team.find(m=>m.role==='owner'&&String(m.pin)===c);if(!ow)return err('Code incorrect');doClose(ow.n)})})}
   if(o){MST=[];return modal(`<h3>Relève de ${esc(o.v)}</h3><p>La caisse est ouverte depuis ${hm(o.open)} (fond compté : ${fmt(o.fond)} DA).<br>Tu continues sur la même caisse, <b>sans recompter</b>. On compte une seule fois, à la clôture du soir.</p>
     <div class="vgr" style="grid-template-columns:1fr"><button data-go style="font-size:22px;background:var(--or)">Prendre la relève</button></div><div class="foot"><button data-x>Annuler</button></div>`,{
     go:()=>{o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now()});S.me={v,shift:o.id};
@@ -1258,6 +1258,9 @@ function ptAsk(next){const v=me(),x=ptPeople().find(p=>ptKey(p.n)===ptKey(v));
 
 /* Fond de caisse (le partenaire 13 déc) : chaque manager a sa caisse et commence avec le même fond, 6 000 DA par défaut. */
 const FOND=()=>+(S.fondDef||6000);
+/* Le partenaire 13 déc : la clôture se fait la nuit ; dans la journée c'est un changement de caisse entre caissiers et managers. */
+const isNight=()=>{const h=new Date().getHours();return h>=21||h<6};
+const cloName=()=>isNight()?'Clôture de la journée':'Changement de caisse';
 function fondSet(){if(!isOwner())return;numModal('Fond de caisse','Fond de départ de chaque caisse (monnaie laissée dans le tiroir)',FOND(),v=>{if(!(v>0))return toast('Montant invalide');S.fondDef=v;audit('fond de caisse',`Fond de départ : ${fmt(v)} DA`);save();toast('Fond de caisse : '+fmt(v)+' DA');team()})}
 /* ---------- Tableau de bord de consultation (le patron : simple, pour lire les données) ---------- */
 let vwT=null;
@@ -1332,7 +1335,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
-function render(){
+function render(){if($('bClo'))$('bClo').textContent=isNight()?'Clôture':'Changer de caisse';
   S.orders.forEach(o=>{if(o.edit&&o!==cur)editUndo(o,true)});
   if(cur&&cur.sdq&&cur.status==='open'&&(!sdqOk(cur)||cur.lines.reduce((a,l)=>a+l.qty,0)!==cur.sdq.n)){cur.sdq=null;cur.disc=null;setTimeout(()=>toast('Commande changée : refais « صدقة » dans Remise'),50)}
   syncGifts(cur);
@@ -2432,19 +2435,20 @@ function closing(){
   const pick=d=>{cD=d;fresh=true;document.querySelectorAll('[data-cell]').forEach(x=>x.classList.toggle('cur',+x.dataset.cell===d));$('cpq').innerHTML=`Combien de <b>${fmt(d)} DA</b> ?`;const nx=DENOMS[DENOMS.indexOf(d)+1];$('cnx').textContent=nx?'Suivant : '+fmt(nx)+' ›':'Terminé ✓'};
   const bump=(d,v)=>{cnt[d]=Math.max(0,cnt[d]+v);show(d);if(d===cD)fresh=true;calc()};
   const key=k=>{let v=String(cnt[cD]);if(k==='B')v=fresh?'0':(v.length>1?v.slice(0,-1):'0');else if(k==='C')v='0';else v=fresh||v==='0'?k:(v+k).slice(0,4);fresh=k==='C';cnt[cD]=+v||0;show(cD);calc()};
-  modal(`<h3>Clôture de caisse</h3><p><b>1. Compte le tiroir</b> : tape le nombre de chaque billet (ou + / −). Touche un billet pour revenir le corriger.</p>
+  const night=isNight()&&!closing.after;
+  modal(`<h3>${night?'Clôture de la journée':'Changement de caisse'}</h3><p><b>1. Compte le tiroir</b> : tape le nombre de chaque billet (ou + / −). Touche un billet pour revenir le corriger.</p>
    <div class="cnt">${cells()}</div><input type="hidden" id="cdummy">
    <div class="cpd"><span id="cpq">Combien de <b>${fmt(cD)} DA</b> ?</span><div class="cpk">${['1','2','3','4','5','6','7','8','9','0'].map(k=>`<button data-ck="${k}">${k}</button>`).join('')}<button data-ck="B" aria-label="Effacer un chiffre">⌫</button><button class="btn-ok" id="cnx" data-cnx>Suivant : ${fmt(DENOMS[1])} ›</button></div></div>
    <div class="kv" style="margin-top:10px"><span>Attendu</span><b>${fmt(r.attendu)} DA</b><span>Compté</span><b id="cc" class="big">0 DA</b><span>Écart</span><b id="ce">${r.attendu?'−':''}${fmt(r.attendu)} DA</b></div>
    <div id="why" class="hide"><div id="hints" class="hints"></div><div id="cfind" class="cfind"><b>Avant de choisir la raison, cherche :</b><span>Une dépense pas notée ? Une commande pas encaissée ? De l'argent sorti sans le noter ?</span><button data-cdep>Noter une dépense oubliée</button></div><p><b>Il y a un écart : touche la raison (obligatoire)</b></p><div class="row">${ECART.map(m=>`<button class="chip" data-wm="${esc(m)}">${esc(m)}</button>`).join('')}</div></div><p class="err" id="cerr"></p>
    <details style="margin-top:10px"><summary><b>2. Voir le détail du shift</b></summary>${reportHtml(sh,r)}</details>
-   <div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Fermer la caisse</button></div>`,{dm:b=>bump(+b.dataset.dm,-1),dp:b=>bump(+b.dataset.dp,1),cq:b=>pick(+b.dataset.cq),ck:b=>key(b.dataset.ck),cdep:()=>{expModal.back=1;close();expModal()},cnx:()=>{const nx=DENOMS[DENOMS.indexOf(cD)+1];if(nx)pick(nx);else{fresh=true;const w=$('cc');if(w&&w.scrollIntoView)w.scrollIntoView({block:'center'})}},wm:b=>{wm=b.dataset.wm;document.querySelectorAll('[data-wm]').forEach(x=>x.classList.toggle('on',x===b));$('cerr').textContent=''},ok:()=>{
+   <div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>${night?'Fermer la caisse':'Valider le changement'}</button></div>`,{dm:b=>bump(+b.dataset.dm,-1),dp:b=>bump(+b.dataset.dp,1),cq:b=>pick(+b.dataset.cq),ck:b=>key(b.dataset.ck),cdep:()=>{expModal.back=1;close();expModal()},cnx:()=>{const nx=DENOMS[DENOMS.indexOf(cD)+1];if(nx)pick(nx);else{fresh=true;const w=$('cc');if(w&&w.scrollIntoView)w.scrollIntoView({block:'center'})}},wm:b=>{wm=b.dataset.wm;document.querySelectorAll('[data-wm]').forEach(x=>x.classList.toggle('on',x===b));$('cerr').textContent=''},ok:()=>{
     const c=calc();if(c.ec!==0&&!wm)return $('cerr').textContent='Touche la raison de l\'écart.';
     Object.assign(sh,{status:c.ec===0?'validée':'à valider',closed:Date.now(),counted:c.tot,attendu:r.attendu,ecart:c.ec,motif:c.ec?wm:''});
-    audit('clôture',`Attendu ${fmt(sh.attendu)} DA, compté ${fmt(sh.counted)} DA, écart ${fmt(sh.ecart)} DA${sh.motif?' : '+sh.motif:''}`);
+    sh.kind=night?'nuit':'changement';audit(night?'clôture':'changement de caisse',`Attendu ${fmt(sh.attendu)} DA, compté ${fmt(sh.counted)} DA, écart ${fmt(sh.ecart)} DA${sh.motif?' : '+sh.motif:''}`);
     sh.laisse=Math.min(FOND(),c.tot);sh.verse=Math.max(0,c.tot-FOND());audit('clôture',`Fond laissé dans le tiroir : ${fmt(sh.laisse)} DA, à retirer : ${fmt(sh.verse)} DA`);
     S.me=null;cur=null;save();renderLogin();const nx=closing.after;closing.after=null;MST=[];
-    modal(`<h3>Caisse fermée</h3><p style="font-size:19px">Laisse <b>${fmt(sh.laisse)} DA</b> dans le tiroir : c'est le fond de la caisse suivante.</p><p style="font-size:19px">Retire <b>${fmt(sh.verse)} DA</b>${sh.verse?' (la recette)':''}.</p>${nx?`<p>Ensuite <b>${esc(nx)}</b> ouvre sa caisse et compte son fond.</p>`:''}<div class="foot"><button class="btn-ok" data-ok style="min-width:220px">${nx?'Ouvrir la caisse de '+esc(nx):'Voir le résumé'}</button></div>`,{ok:()=>{close();if(nx){closedModal(sh,true);close();login._night=1;try{login(nx,'sell')}finally{login._night=0}}else closedModal(sh,true)}})}});
+    modal(`<h3>${night?'Caisse fermée pour la nuit':'Changement de caisse fait'}</h3><p style="font-size:19px">Laisse <b>${fmt(sh.laisse)} DA</b> dans le tiroir : c'est le fond de ${night?'demain matin':'la caisse suivante'}.</p><p style="font-size:19px">Retire <b>${fmt(sh.verse)} DA</b>${sh.verse?' (la recette)':''}.</p>${nx?`<p>Ensuite <b>${esc(nx)}</b> ouvre sa caisse et compte son fond.</p>`:night?'':'<p>Le suivant touche son nom pour ouvrir sa caisse et compter son fond.</p>'}<div class="foot"><button class="btn-ok" data-ok style="min-width:220px">${nx?'Ouvrir la caisse de '+esc(nx):'Voir le résumé'}</button></div>`,{ok:()=>{close();if(nx){closedModal(sh,true);close();login._night=1;try{login(nx,'sell')}finally{login._night=0}}else closedModal(sh,true)}})}});
   const calc=()=>{let tot=0;DENOMS.forEach(d=>tot+=cnt[d]*d);const ec=tot-r.attendu;
     $('cc').textContent=fmt(tot)+' DA';$('ce').textContent=(ec>0?'+':ec<0?'−':'')+fmt(Math.abs(ec))+' DA';$('ce').style.color=ec?'var(--red)':'var(--ok)';$('why').classList.toggle('hide',!ec);if(ec&&tot){const H=ecartHints(sh,r,ec);$('hints').innerHTML=H.length?'<p style="margin:6px 0 4px"><b>Pistes trouvées par la caisse :</b></p><ul>'+H.map(h=>'<li>'+h+'</li>').join('')+'</ul>':''}else $('hints').innerHTML='';return{tot,ec}};
 }
@@ -3007,6 +3011,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r25',v:25,t:'Version 25 · changement de caisse le jour, clôture la nuit',d:'13 décembre 2026',it:[
+  ['Dans la journée, le bouton s\'appelle « Changer de caisse » : quand un caissier ou un manager remplace l\'autre, celui qui part compte son tiroir, garde la recette de côté et laisse le fond de 6 000 DA.',''],
+  ['Celui qui arrive touche son nom : la caisse lui demande d\'abord le changement, puis il compte son fond de 6 000 DA.',''],
+  ['Le soir (à partir de 21 h), le bouton redevient « Clôture » : c\'est la clôture de la journée.','']]},
  {id:'r24',v:24,t:'Version 24 · chaque manager a sa caisse',d:'13 décembre 2026',it:[
   ['Quand un manager arrive et que la caisse de l\'autre est ouverte : l\'autre clôture d\'abord sa caisse (il compte le tiroir).',''],
   ['À la clôture, la caisse dit : laisse 6 000 DA dans le tiroir (le fond) et retire le reste (la recette).',''],
