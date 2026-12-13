@@ -663,6 +663,9 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 .lman{min-height:46px;color:var(--or)}
 .lpar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.lpar input{color:#000!important;font-weight:600}.lpar label{display:grid;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}
 .lzr{display:flex!important;width:100%;text-align:left;box-shadow:none!important;border-radius:0!important;border-bottom:.5px solid var(--line)!important;background:#fff}
+
+#bZ{background:#ff3b30!important;color:#fff!important;font-weight:700}
+#bLoss{color:#ff3b30}
 </style>
 </head>
 <body>
@@ -685,7 +688,7 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
     <button id="bDrawer" class="hide">Tiroir</button>
     <button id="bWa" class="icb wa" title="WhatsApp" aria-label="WhatsApp"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.2c0 3.5 3.3 6.8 6.8 6.8l1.2-1.6-2.2-1-.9.9c-1.2-.5-2.5-1.8-3-3l.9-.9-1-2.2z" fill="currentColor" stroke-width="1"/></svg></button>
     <button id="bExp" class="icb ex" title="Dépense" aria-label="Dépense"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></button>
-    <button id="bClo">Clôture</button>
+    <button id="bLoss" class="icb ls" title="Perte" aria-label="Perte"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button><button id="bClo">Changer de caisse</button><button id="bZ" class="zb">Clôture</button>
     <button id="bOpt" class="icb" title="Réglages" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button id="bOut" class="pri">Retour</button>
   </div>
@@ -1335,7 +1338,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
-function render(){if($('bClo'))$('bClo').textContent=isNight()?'Clôture':'Changer de caisse';
+function render(){
   S.orders.forEach(o=>{if(o.edit&&o!==cur)editUndo(o,true)});
   if(cur&&cur.sdq&&cur.status==='open'&&(!sdqOk(cur)||cur.lines.reduce((a,l)=>a+l.qty,0)!==cur.sdq.n)){cur.sdq=null;cur.disc=null;setTimeout(()=>toast('Commande changée : refais « صدقة » dans Remise'),50)}
   syncGifts(cur);
@@ -2073,7 +2076,9 @@ function expModal(){
 $('bExp').onclick=expModal;
 function livBilan(os){const m={};os.filter(o=>o.deliv&&o.deliv.by&&o.status!=='cancelled').forEach(o=>{const d=o.deliv,x=m[d.by]=m[d.by]||{n:0,gain:0,rendu:0,unp:0,route:0};x.n++;x.gain+=d.kept||0;
   if(d.state==='ok'&&!d.prepaid)x.rendu+=d.amount-(d.kept||0);if(d.state==='unpaid')x.unp+=d.amount;if(d.state==='route')x.route+=d.amount});return Object.entries(m)}
-$('bClo').onclick=()=>{closing.carry=0;closing()};
+$('bClo').onclick=()=>{closing.carry=0;closing.day=0;closing()};
+$('bZ').onclick=()=>{if(viewMode())return;modal(`<h3>Clôture de la journée</h3><p style="font-size:17px">C'est la fin de la journée : tu comptes le tiroir, tu laisses le fond de <b>${fmt(FOND())} DA</b> pour demain, et le <b>ticket de la journée</b> sort (ventes, charges, pertes).</p><p class="hint">Pour passer la caisse à un collègue dans la journée, touche plutôt « Changer de caisse ».</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok style="min-width:220px">Clôturer la journée</button></div>`,{ok:()=>{close();closing.carry=0;closing.day=1;closing()}})};
+$('bLoss').onclick=()=>lossModal();
 $('bNew').onclick=()=>{if(cur.lines.length||cur.fee){persist(cur);toast((cur.no?'N° '+cur.no:'Commande')+' en attente : touche son onglet pour y revenir')}cur=newOrder();sel=null;buf='';render()};
 $('bDrawer').onclick=()=>chooseModal('Ouvrir le tiroir','Pourquoi ouvrir le tiroir sans vente ?',['Faire de la monnaie','Contrôle','Dépôt au coffre','Autre'],m=>{log('tiroir',m);save();openDrawer();toast('Tiroir ouvert (noté)')});
 $('bOut').onclick=()=>{{const u=document.getElementById('undo');if(u)u.remove()}if(typeof waIn==='function'&&waIn()){APP.waShow(false);waBar(false)}if(cur.lines.length||cur.fee)persist(cur);cur=null;S.me=null;save();renderLogin()};
@@ -2435,7 +2440,7 @@ function closing(){
   const pick=d=>{cD=d;fresh=true;document.querySelectorAll('[data-cell]').forEach(x=>x.classList.toggle('cur',+x.dataset.cell===d));$('cpq').innerHTML=`Combien de <b>${fmt(d)} DA</b> ?`;const nx=DENOMS[DENOMS.indexOf(d)+1];$('cnx').textContent=nx?'Suivant : '+fmt(nx)+' ›':'Terminé ✓'};
   const bump=(d,v)=>{cnt[d]=Math.max(0,cnt[d]+v);show(d);if(d===cD)fresh=true;calc()};
   const key=k=>{let v=String(cnt[cD]);if(k==='B')v=fresh?'0':(v.length>1?v.slice(0,-1):'0');else if(k==='C')v='0';else v=fresh||v==='0'?k:(v+k).slice(0,4);fresh=k==='C';cnt[cD]=+v||0;show(cD);calc()};
-  const night=isNight()&&!closing.after;
+  const night=!!closing.day&&!closing.after;
   modal(`<h3>${night?'Clôture de la journée':'Changement de caisse'}</h3><p><b>1. Compte le tiroir</b> : tape le nombre de chaque billet (ou + / −). Touche un billet pour revenir le corriger.</p>
    <div class="cnt">${cells()}</div><input type="hidden" id="cdummy">
    <div class="cpd"><span id="cpq">Combien de <b>${fmt(cD)} DA</b> ?</span><div class="cpk">${['1','2','3','4','5','6','7','8','9','0'].map(k=>`<button data-ck="${k}">${k}</button>`).join('')}<button data-ck="B" aria-label="Effacer un chiffre">⌫</button><button class="btn-ok" id="cnx" data-cnx>Suivant : ${fmt(DENOMS[1])} ›</button></div></div>
@@ -2447,8 +2452,8 @@ function closing(){
     Object.assign(sh,{status:c.ec===0?'validée':'à valider',closed:Date.now(),counted:c.tot,attendu:r.attendu,ecart:c.ec,motif:c.ec?wm:''});
     sh.kind=night?'nuit':'changement';audit(night?'clôture':'changement de caisse',`Attendu ${fmt(sh.attendu)} DA, compté ${fmt(sh.counted)} DA, écart ${fmt(sh.ecart)} DA${sh.motif?' : '+sh.motif:''}`);
     sh.laisse=Math.min(FOND(),c.tot);sh.verse=Math.max(0,c.tot-FOND());audit('clôture',`Fond laissé dans le tiroir : ${fmt(sh.laisse)} DA, à retirer : ${fmt(sh.verse)} DA`);
-    S.me=null;cur=null;save();renderLogin();const nx=closing.after;closing.after=null;MST=[];
-    modal(`<h3>${night?'Caisse fermée pour la nuit':'Changement de caisse fait'}</h3><p style="font-size:19px">Laisse <b>${fmt(sh.laisse)} DA</b> dans le tiroir : c'est le fond de ${night?'demain matin':'la caisse suivante'}.</p><p style="font-size:19px">Retire <b>${fmt(sh.verse)} DA</b>${sh.verse?' (la recette)':''}.</p>${nx?`<p>Ensuite <b>${esc(nx)}</b> ouvre sa caisse et compte son fond.</p>`:night?'':'<p>Le suivant touche son nom pour ouvrir sa caisse et compter son fond.</p>'}<div class="foot"><button class="btn-ok" data-ok style="min-width:220px">${nx?'Ouvrir la caisse de '+esc(nx):'Voir le résumé'}</button></div>`,{ok:()=>{close();if(nx){closedModal(sh,true);close();login._night=1;try{login(nx,'sell')}finally{login._night=0}}else closedModal(sh,true)}})}});
+    S.me=null;cur=null;save();renderLogin();const nx=closing.after;closing.after=null;closing.day=0;MST=[];if(night){S.dayClosed=S.dayClosed||{};S.dayClosed[dayOf(sh.closed)]=Date.now();save();sendToPrinters([dayTicket(dayOf(sh.closed))])}
+    modal(`<h3>${night?'Caisse fermée pour la nuit':'Changement de caisse fait'}</h3><p style="font-size:19px">Laisse <b>${fmt(sh.laisse)} DA</b> dans le tiroir : c'est le fond de ${night?'demain matin':'la caisse suivante'}.</p><p style="font-size:19px">Retire <b>${fmt(sh.verse)} DA</b>${sh.verse?' (la recette)':''}.</p>${nx?`<p>Ensuite <b>${esc(nx)}</b> ouvre sa caisse et compte son fond.</p>`:night?'':'<p>Le suivant touche son nom pour ouvrir sa caisse et compter son fond.</p>'}${night?`<p class="hint">Le ticket de la journée est imprimé.</p><div class="tickets">${dayTicket(dayOf(sh.closed))}</div>`:''}<div class="foot">${night?'<button data-rp>Réimprimer le ticket du jour</button>':''}<button class="btn-ok" data-ok style="min-width:220px">${nx?'Ouvrir la caisse de '+esc(nx):'Voir le récap de caisse'}</button></div>`,{rp:()=>{sendToPrinters([dayTicket(dayOf(sh.closed))]);toast('Ticket du jour envoyé à l\'imprimante')},ok:()=>{close();if(nx){closedModal(sh,true);close();login._night=1;try{login(nx,'sell')}finally{login._night=0}}else closedModal(sh,true)}})}});
   const calc=()=>{let tot=0;DENOMS.forEach(d=>tot+=cnt[d]*d);const ec=tot-r.attendu;
     $('cc').textContent=fmt(tot)+' DA';$('ce').textContent=(ec>0?'+':ec<0?'−':'')+fmt(Math.abs(ec))+' DA';$('ce').style.color=ec?'var(--red)':'var(--ok)';$('why').classList.toggle('hide',!ec);if(ec&&tot){const H=ecartHints(sh,r,ec);$('hints').innerHTML=H.length?'<p style="margin:6px 0 4px"><b>Pistes trouvées par la caisse :</b></p><ul>'+H.map(h=>'<li>'+h+'</li>').join('')+'</ul>':''}else $('hints').innerHTML='';return{tot,ec}};
 }
@@ -2490,6 +2495,7 @@ function summary(day){
     sh.length?'Clôtures : '+sh.map(x=>`${x.v} écart ${x.ecart>0?'+':''}${fmt(x.ecart)} DA`).join(', '):'Caisse pas encore clôturée',
     outs.length?'Épuisés : '+outs.join(', '):''].filter(Boolean).join('\n');
   modal(`<h3>Résumé du ${dd}</h3><div class="sum">
+   ${(()=>{const F=dayFig(day);return `<div class="kv" style="margin-bottom:10px;background:var(--sel)"><span>Chiffre</span><b>${fmt(F.ca)} DA</b><span>Charges (dépenses)</span><b>−${fmt(F.ext)} DA</b><span>Pertes</span><b>−${fmt(F.lst)} DA</b><span><b>Reste</b></span><b class="big">${fmt(F.reste)} DA</b></div>`})()}
    <div class="kv"><span>Chiffre du jour</span><b class="big">${fmt(ca)} DA</b><span>Tickets</span><b>${n}</b><span>Panier moyen</span><b>${n?fmt(Math.round(ca/n)):0} DA</b>
    ${byCh.map(([c,l])=>`<span>${c} (${l.length})</span><b>${fmt(l.reduce((a,o)=>a+T(o).total,0))} DA</b>`).join('')}
    ${PS.n?`<span>Temps cuisine moyen</span><b>${PS.avg} min</b><span>Commandes en retard</span><b style="color:${PS.late?'var(--red)':'inherit'}">${PS.late}</b>`:''}<span>Remises et promos</span><b>${fmt(disc)} DA</b><span>Annulations</span><b>${cx}</b>${un.length?`<span>Livraisons pas payées</span><b style="color:var(--red)">${un.length}</b>`:''}</div>
@@ -2507,6 +2513,50 @@ function summary(day){
 /* ---------- Récap de clôture : ticket imprimé + fichier ---------- */
 const vsOf=sh=>[sh.v,...(sh.team||[]).filter(x=>x!==sh.v)].join(' + ');
 function byCashier(sh){const t={};S.orders.filter(o=>o.shift===sh.id&&o.status==='paid').forEach(o=>{const k=o.paidBy||o.v;t[k]=(t[k]||0)+totals(o).total});return Object.entries(t)}
+/* Pertes (le partenaire 13 déc) : produit raté, tombé, périmé… noté avec sa valeur au prix de la carte. */
+const LOSSM=['Raté en cuisine','Tombé','Périmé','Retour client','Repas offert','Autre'];
+function lossModal(){const sh=shift();let q='',pid='',qty=1,mot='',amt=null;
+  const draw=()=>{const p=pid?prod(pid):null,val=amt!=null?amt:p?p.price*qty:0,mine=(S.loss||[]).filter(x=>!x.del&&dayOf(x.t)===today());
+   const L=PRODUCTS.filter(x=>!x.hidden&&x.g!=='del'&&(!q||plain(x.name).includes(plain(q))));
+   modal(`<h3>Perte</h3><p class="hint">Un produit raté, tombé, périmé, jeté… Il compte dans le ticket de la journée (au prix de la carte).</p><div class="exl2"><div>
+    <input id="lsq2" placeholder="Chercher un produit" value="${esc(q)}" style="margin-bottom:8px"><div class="row" style="max-height:230px;overflow:auto">${L.map(x=>`<button class="chip ${x.id===pid?'on':''}" data-lp="${x.id}">${esc(x.name)} · ${fmt(x.price)}</button>`).join('')||'<p class="hint">Aucun produit. Ajoute tes produits dans Produits et prix.</p>'}</div>
+    <p style="margin:10px 0 4px"><b>Pourquoi ?</b></p><div class="row">${LOSSM.map(m=>`<button class="chip ${m===mot?'on':''}" data-lm="${m}">${m}</button>`).join('')}</div></div>
+    <div><div class="kv"><span>Produit</span><b>${p?esc(p.name):'—'}</b><span>Quantité</span><b><button data-qm style="min-height:40px;width:44px">−</button> ${qty} <button data-qp style="min-height:40px;width:44px">+</button></b><span>Valeur</span><b class="big">${fmt(val)} DA</b></div>
+    ${p?'<button data-la style="width:100%;margin-top:8px;min-height:44px">Changer la valeur</button>':''}<p class="err" id="lerr"></p>
+    ${mine.length?`<p class="nsec">Pertes d'aujourd'hui (${fmt(mine.reduce((a,x)=>a+x.amount,0))} DA)</p><div class="kv">${mine.map(x=>`<span>${hm(x.t)} · ${x.qty>1?x.qty+' × ':''}${esc(x.name)} · ${esc(x.motif)}</span><b>${fmt(x.amount)} DA</b>`).join('')}</div>`:''}</div></div>
+    <div class="foot"><button data-x>Fermer</button><button class="btn-ok" data-ok ${p&&mot?'':'disabled'}>Noter la perte</button></div>`,{
+    input:e=>{if(e.target.id==='lsq2'){q=e.target.value;const c=e.target.selectionStart;draw();const i=$('lsq2');i.focus();i.setSelectionRange(c,c)}},
+    lp:b=>{pid=b.dataset.lp;amt=null;draw()},lm:b=>{mot=b.dataset.lm;draw()},qm:()=>{qty=Math.max(1,qty-1);amt=null;draw()},qp:()=>{qty++;amt=null;draw()},
+    la:()=>numModal('Valeur de la perte','Valeur en DA',val,v=>{amt=v;draw()}),
+    ok:()=>{const x={id:uid(),t:Date.now(),pid,name:p.name,qty,amount:val,motif:mot,v:me(),shift:sh&&sh.id};(S.loss=S.loss||[]).push(x);audit('perte',`${qty>1?qty+' × ':''}${p.name} (${mot}) : ${fmt(val)} DA`);save();toast('Perte notée : '+fmt(val)+' DA');pid='';qty=1;mot='';amt=null;draw()}},'wide')};
+  draw()}
+function dayFig(day){const os=S.orders.filter(o=>o.status==='paid'&&o.paidAt&&dayOf(o.paidAt)===day),T=o=>totals(o);
+  const rf=S.orders.filter(o=>o.status==='paid').flatMap(o=>(o.refunds||[]).filter(x=>dayOf(x.t)===day)).reduce((a,x)=>a+x.amount,0),un=os.filter(o=>o.deliv&&o.deliv.state==='unpaid');
+  const ca=os.reduce((a,o)=>a+T(o).total,0)-rf-un.reduce((a,o)=>a+o.deliv.amount,0)-os.reduce((a,o)=>a+(o.deliv&&o.deliv.kept||0),0);
+  const byCh=Object.keys(CH).map(k=>[CH[k],os.filter(o=>o.ch===k)]).filter(x=>x[1].length);
+  const disc=os.reduce((a,o)=>a+T(o).disc+T(o).promo,0),ex=(S.exp||[]).filter(e=>!e.del&&dayOf(e.t)===day),ext=ex.reduce((a,e)=>a+e.amount,0);
+  const exg={};ex.forEach(e=>{const g=expGrp(e.cat);exg[g]=(exg[g]||0)+e.amount});
+  const ls=(S.loss||[]).filter(x=>!x.del&&dayOf(x.t)===day),lst=ls.reduce((a,x)=>a+x.amount,0);
+  const sh=S.shifts.filter(x=>x.closed&&dayOf(x.closed)===day&&x.status!=='fusionnée');
+  const cx=S.orders.filter(o=>o.status==='cancelled'&&o.cancel&&dayOf(o.cancel.t)===day).length;
+  return{os,n:os.length,ca,byCh,disc,ex,ext,exg,ls,lst,reste:ca-ext-lst,sh,cx,rf}}
+function dayTicket(day){const F=dayFig(day),row=(a,b,c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`;const [y,m,d]=day.split('-');
+  return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="MON RESTO" style="height:44px"><div class="ccl" style="font-weight:900;font-size:20px">CLÔTURE DE LA JOURNÉE</div>
+   ${row('Journée du',`${d}/${m}/${y}`)}${row('Imprimé le',dt(Date.now()))}<hr>
+   <div class="bd" style="text-align:center">CE QU'ON A FAIT</div>
+   ${row('Tickets encaissés',F.n)}${F.byCh.map(([c,l])=>row(`${c} (${l.length})`,fmt(l.reduce((a,o)=>a+totals(o).total,0)))).join('')}
+   ${F.disc?row('Remises et promos (déjà déduites)','−'+fmt(F.disc)):''}${F.rf?row('Remboursements (déjà déduits)','−'+fmt(F.rf)):''}${F.cx?row('Tickets annulés',F.cx):''}
+   ${row('Chiffre de la journée',fmt(F.ca)+' DA','bd')}<hr>
+   <div class="bd" style="text-align:center">CHARGES (DÉPENSES)</div>
+   ${Object.entries(F.exg).map(([g,v])=>row(esc(g),'−'+fmt(v))).join('')||row('Aucune','0')}${F.ex.map(e=>`<div class="sm">${hm(e.t)} ${esc(e.cat)} : ${fmt(e.amount)} DA</div>`).join('')}
+   ${row('Total charges',(F.ext?'−':'')+fmt(F.ext)+' DA','bd')}<hr>
+   <div class="bd" style="text-align:center">PERTES</div>
+   ${F.ls.map(x=>row(`${x.qty>1?x.qty+' × ':''}${esc(x.name)} · ${esc(x.motif)}`,'−'+fmt(x.amount))).join('')||row('Aucune','0')}
+   ${row('Total pertes',(F.lst?'−':'')+fmt(F.lst)+' DA','bd')}<hr>
+   ${row('RESTE',fmt(F.reste)+' DA','bd')}<div class="sm" style="text-align:center">Reste = chiffre − charges − pertes</div><hr>
+   <div class="bd" style="text-align:center">CAISSES DE LA JOURNÉE</div>
+   ${F.sh.map(x=>row(`${esc(x.v)} ${hm(x.open)}–${hm(x.closed)}`,`compté ${fmt(x.counted)}${x.ecart?' · écart '+(x.ecart>0?'+':'')+fmt(x.ecart):''}`)).join('')||row('Aucune','')}
+   ${(()=>{const l=F.sh.filter(x=>x.kind==='nuit').slice(-1)[0];return l?row('Fond laissé pour demain',fmt(l.laisse||0)+' DA')+row('Recette retirée',fmt(l.verse||0)+' DA','bd'):''})()}</div>`}
 function closeTicket(sh,r){
   const row=(a,b,c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`;
   return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="MON RESTO" style="height:44px"><div class="ccl" style="font-weight:900;font-stretch:115%;font-size:20px">CLÔTURE DE CAISSE</div>
@@ -3011,6 +3061,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r26',v:26,t:'Version 26 · Clôture de la journée et pertes',d:'13 décembre 2026',it:[
+  ['En haut : « Changer de caisse » (dans la journée, entre caissiers et managers) et le bouton rouge « Clôture » (à la fin de la journée).',''],
+  ['La Clôture imprime le ticket de la journée : ce qu\'on a fait, moins les charges (dépenses), moins les pertes = le reste.',''],
+  ['Nouveau bouton Perte (poubelle rouge) : noter un produit raté, tombé, périmé, jeté… avec la raison. La valeur est celle de la carte.','']]},
  {id:'r25',v:25,t:'Version 25 · changement de caisse le jour, clôture la nuit',d:'13 décembre 2026',it:[
   ['Dans la journée, le bouton s\'appelle « Changer de caisse » : quand un caissier ou un manager remplace l\'autre, celui qui part compte son tiroir, garde la recette de côté et laisse le fond de 6 000 DA.',''],
   ['Celui qui arrive touche son nom : la caisse lui demande d\'abord le changement, puis il compte son fond de 6 000 DA.',''],
