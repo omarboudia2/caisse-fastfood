@@ -437,7 +437,7 @@ body.dark .spt>div,body.dark .pp.on{color:var(--ink)}
  .arts button{min-height:88px}
  .acts{grid-template-columns:repeat(4,1fr)}
  .acts button{font-size:15px}
- #aVoid{grid-column:span 2!important}
+ #aVoid{grid-column:span 1!important}
 }
 @media(max-width:760px){.bot{grid-template-columns:minmax(0,1fr) 170px;grid-template-rows:minmax(0,1fr) auto}.acts{grid-column:1/-1;grid-template-columns:repeat(5,1fr)}.acts button{min-height:52px}.pay{grid-column:2;grid-row:1}.bot .pad{display:none}#pos{grid-template-rows:auto 56px minmax(0,1fr) minmax(340px,46vh) 34px}.top{flex-wrap:wrap;padding:6px}.top button{min-width:64px;font-size:13px}.top .lg{height:38px}.vend .masc{display:none}.tke{grid-template-columns:1fr}}
 @media(max-width:600px){body{overflow:auto}#pos{height:auto;grid-template-rows:auto 56px auto auto 34px}.mid{grid-template-columns:1fr}.groups{grid-template-columns:repeat(2,1fr)}.groups button{height:56px}.arts{max-height:50vh}.bot{grid-template-columns:1fr}.pay{grid-column:1;grid-row:auto}.acts{grid-template-columns:repeat(3,1fr)}.tk{min-height:280px}.chs{grid-template-columns:repeat(2,1fr)}}
@@ -599,6 +599,7 @@ h3{font-size:22px;font-weight:700;letter-spacing:-.022em;margin-bottom:12px}
 .chs{background:transparent!important}
 .acts button{background:#fff;border:0!important;border-radius:16px!important;box-shadow:var(--sh1)!important;font-weight:600!important;color:#000}
 .acts .void{color:var(--red)!important}
+.acts .stf{color:var(--or)!important}.acts .stf.on{background:var(--or)!important;color:#fff!important}
 .acts .send{background:var(--ok)!important;color:#fff!important}
 .acts .send:disabled{background:#d1d1d6!important}
 .pay button{background:var(--or)!important;color:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 8px 24px rgba(0,122,255,.28)!important;font-weight:700!important;letter-spacing:-.01em}
@@ -710,8 +711,9 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
       <button id="aTotal">Total</button>
       <button id="aDel">Suppr. article</button>
       <button id="aDisc">Remise</button>
+      <button id="aStaff" class="stf">Repas équipe</button>
       <button id="aSplit">Séparation</button>
-      <button id="aVoid" class="void" style="grid-column:span 3">Annuler commande</button>
+      <button id="aVoid" class="void">Annuler commande</button>
     </div>
     <div class="pay"><button id="aCash">ESPÈCES</button></div>
   </div>
@@ -873,7 +875,7 @@ function priceFor(o,p){return o.ch==='YASSIR'&&S.yassir[p.id]!=null?S.yassir[p.i
 function totals(o){
   const sub=o.lines.reduce((a,l)=>a+l.price*l.qty,0);
   const promos=o.status==='open'?computePromos(o):(o.promoSnap||[]),promo=Math.min(sub,promos.reduce((a,x)=>a+x.amount,0)),base=sub-promo;
-  const disc=!o.disc?0:o.disc.type==='%'?Math.round(base*o.disc.value/100):Math.min(base,o.disc.value);
+  const disc=!o.disc?0:o.disc.type==='eq'?Math.min(base,staffFree(o)):o.disc.type==='%'?Math.round(base*o.disc.value/100):Math.min(base,o.disc.value);
   const fee=o.fee?(o.fee.offered?0:o.fee.amount):0;
   const tot=Math.max(0,base-disc+fee),yp=o.yassirPaid!=null?o.yassirPaid:null;
   return{sub,promos,promo,disc,fee,total:yp!=null?yp:tot,yrem:yp!=null?tot-yp:0,shown:tot};
@@ -1385,7 +1387,7 @@ function render(){
   const hh=activeNow(o);if(hh.length)$('tabs').insertAdjacentHTML('beforeend',`<span class="hh">${esc(hh.join(' · '))}</span>`);
   const on=$('tabs').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
   const nr=enRoute().length;$('bLiv').innerHTML='Livraisons'+(nr?`<i>${nr}</i>`:'');const ny=yWait().length;$('bYas').innerHTML='Yassir'+(ny?`<i>${ny}</i>`:'');kitBar();try{lateBar()}catch(e){}
-  $('aSend').disabled=!unsent(o).length;$('aCash').disabled=!o.lines.length&&!o.fee;
+  $('aSend').disabled=!unsent(o).length;$('aStaff').classList.toggle('on',!!o.staffM);$('aStaff').textContent=o.staffM?'Équipe · '+o.staffM.n:'Repas équipe';$('aCash').disabled=!o.lines.length&&!o.fee;
   const sh=shift();
   $('stt').innerHTML=`${hm(Date.now())} <span>·</span> ${esc(me())}${!viewMode()&&S.me&&REMOTE.includes(String(S.me.v).toUpperCase())?' <button class="vwbk" data-vwbk>Passer en consultation</button>':''} <span class="vv">${esc(verTxt())}</span>`;document.body.classList.toggle('view',viewMode());
 }
@@ -1770,7 +1772,7 @@ $('aNote').onclick=noteModal;
 $('aDisc').onclick=()=>{
   if(!cur.lines.length)return toast('Ajoute des articles d\'abord');
   let type='%',val=cur.disc?cur.disc.value:0,mot='';
-  const draw=()=>modal(`<h3>Remise sur la commande</h3><p class="dsl">Repas offert</p><div class="dsp"><button data-sq class="${cur.sdq?'on':''}"><span class="nm ar">صدقة</span><small>2 max · pour personne dans le besoin</small></button><button data-inf class="${cur.infl?'on':''}"><span class="nm">Influenceur</span><small>Nom et compte Insta / TikTok</small></button><button data-stm class="${cur.staffM?'on':''}"><span class="nm">Repas personnel</span><small>${cur.staffM?esc(cur.staffM.n)+' · '+(cur.staffM.rang===1?'offert':cur.staffM.pct+' %'):'1 repas + boisson offert par jour'}</small></button></div><p class="dsl">Remise</p><div class="row">${[5,10,15,20,50,100].map(p=>`<button class="chip ${type==='%'&&val===p?'on':''}" data-pc="${p}">${p} %</button>`).join('')}</div>
+  const draw=()=>modal(`<h3>Remise sur la commande</h3><p class="dsl">Repas offert</p><div class="dsp"><button data-sq class="${cur.sdq?'on':''}"><span class="nm ar">صدقة</span><small>2 max · pour personne dans le besoin</small></button><button data-inf class="${cur.infl?'on':''}"><span class="nm">Influenceur</span><small>Nom et compte Insta / TikTok</small></button><button data-stm class="${cur.staffM?'on':''}"><span class="nm">Repas équipe</span><small>${cur.staffM?esc(cur.staffM.n)+' · '+(cur.staffM.rang===1?'offert':cur.staffM.pct+' %'):'1 plat + 1 boisson offerts par jour'}</small></button></div><p class="dsl">Remise</p><div class="row">${[5,10,15,20,50,100].map(p=>`<button class="chip ${type==='%'&&val===p?'on':''}" data-pc="${p}">${p} %</button>`).join('')}</div>
    <div class="row"><button class="chip ${type==='DA'?'on':''}" data-da>${type==='DA'&&val?'Remise de '+fmt(val)+' DA':'Ou un montant en DA'}</button></div>
    <p><b>Motif (obligatoire)</b></p><div class="row">${['Staff','Client fidèle','Geste commercial','Erreur commande','Happy hour'].map(m=>`<button class="chip ${mot===m?'on':''}" data-m="${m}">${m}</button>`).join('')}</div>
    <p class="err" id="derr"></p><div class="foot">${cur.disc?'<button data-rm>Retirer la remise</button>':''}<button data-x>Fermer</button><button class="btn-ok" data-ok>Valider</button></div>`,{
@@ -1785,21 +1787,23 @@ $('aDisc').onclick=()=>{
 /* le patron 10 déc : صدقة = repas offert à un SDF (CRUNCHER M ou GRILLZ S), 2 par jour et par vendeur ; au-delà : 75 % du prix retiré du salaire du vendeur (sauf propriétaires). Influenceur : 100 %, nom + @ obligatoires, les propriétaires prévenus. */
 /* 10 déc : repas du personnel. Chaque équipier / manager a droit à 1 commande avec boisson offerte par jour ;
    ensuite, remise de 20 % ou 50 % sur ses autres commandes. Le nom est obligatoire. */
+/* 14 déc : le repas offert = 1 plat (burger, sandwich ou pizza, le plus cher) + 1 boisson. Le reste se paie (frites, suppléments, 2e plat…). */
+const staffFree=o=>{const L=o.lines.filter(l=>l.qty>0&&!l.sup&&!l.gift),mx=g=>Math.max(0,...L.filter(l=>isG(l,g)).map(l=>l.price));return mx(['san','bur','piz'])+mx(['dri'])};
 const staffMealsToday=(n,o)=>S.orders.filter(x=>x!==o&&x.staffM&&x.staffM.n===n&&!['void','cancelled'].includes(x.status)&&dayOf(x.paidAt||x.t||x.created||Date.now())===today());
 function staffMealAsk(){
   const names=[...new Set([...S.team.filter(x=>x.role!=='depan').map(x=>x.n),...S.staff.map(x=>x.n.toUpperCase())])].sort((a,b)=>a.localeCompare(b,'fr'));
   let n=cur.staffM?cur.staffM.n:'';
   const step2=()=>{const used=staffMealsToday(n,cur),freeUsed=used.some(x=>x.staffM.rang===1);
-    if(!freeUsed){const drk=cur.lines.some(l=>l.qty>0&&isG(l,['dri']));
-      return modal(`<h3>Repas offert · ${esc(n)}</h3><p style="font-size:18px">Premier repas du jour pour <b>${esc(n)}</b> : la commande est <b>offerte</b> (une commande avec boisson).</p>${drk?'':'<p class="hint" style="color:#c00">Pas de boisson dans la commande : ajoute-la si elle est prise.</p>'}
+    if(!freeUsed){const drk=cur.lines.some(l=>l.qty>0&&isG(l,['dri'])),plat=cur.lines.some(l=>l.qty>0&&!l.sup&&isG(l,['san','bur','piz'])),fr=staffFree(cur);
+      return modal(`<h3>Repas équipe · ${esc(n)}</h3><p style="font-size:18px">Repas du jour pour <b>${esc(n)}</b> : <b>1 plat + 1 boisson offerts</b>${fr?` (${fmt(fr)} DA)`:''}. Le reste de la commande se paie.</p>${plat?'':'<p class="hint" style="color:#c00">Pas encore de burger, sandwich ou pizza dans la commande : ajoute-le.</p>'}${drk?'':'<p class="hint" style="color:#c00">Pas de boisson dans la commande : ajoute-la si elle est prise.</p>'}
        <div class="foot"><button data-bk>Retour</button><button class="btn-ok" data-ok style="min-width:220px">Offrir le repas</button></div>`,{bk:step1,ok:()=>apply(1,100)})}
-    modal(`<h3>Repas personnel · ${esc(n)}</h3><p style="font-size:18px"><b>${esc(n)}</b> a déjà eu son repas offert aujourd'hui${used.length>1?' ('+used.length+' commandes)':''}. Choisis la remise pour cette commande :</p>
+    modal(`<h3>Repas équipe · ${esc(n)}</h3><p style="font-size:18px"><b>${esc(n)}</b> a déjà eu son repas offert aujourd'hui${used.length>1?' ('+used.length+' commandes)':''}. Choisis la remise pour cette commande :</p>
      <div class="row" style="gap:12px">${[20,50].map(p=>`<button class="chip" data-sp="${p}" style="flex:1;height:72px;font-size:26px;font-weight:900">${p} %</button>`).join('')}</div>
      <div class="foot"><button data-bk>Retour</button></div>`,{bk:step1,sp:b=>apply(2,+b.dataset.sp)})};
-  const apply=(rang,pct)=>{cur.disc={type:'%',value:pct,motif:'Repas personnel'};cur.sdq=null;cur.infl=null;cur.staffM={n,rang,pct,by:me(),t:Date.now()};
+  const apply=(rang,pct)=>{cur.disc=rang===1?{type:'eq',value:0,motif:'Repas équipe'}:{type:'%',value:pct,motif:'Repas personnel'};cur.sdq=null;cur.infl=null;cur.staffM={n,rang,pct,by:me(),t:Date.now()};
     log('repas personnel',`N° ${cur.no||'—'} : ${n} · ${rang===1?'repas offert':pct+' % de remise'} · ${cur.lines.filter(l=>l.qty>0).map(l=>l.qty+' '+l.name).join(', ')}`);
-    save();close();render();toast(rang===1?'Repas offert à '+n:'Remise '+pct+' % pour '+n)};
-  const step1=()=>modal(`<h3>Repas personnel : qui ?</h3><p class="hint">Le nom est obligatoire. 1 commande avec boisson offerte par jour, puis 20 % ou 50 % de remise.</p>
+    save();close();render();toast(rang===1?'Plat + boisson offerts à '+n:'Remise '+pct+' % pour '+n)};
+  const step1=()=>modal(`<h3>Repas équipe : qui ?</h3><p class="hint">Le nom est obligatoire. 1 repas par jour offert : 1 plat + 1 boisson. Les autres commandes du jour : 20 % ou 50 % de remise.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">${names.map(x=>{const u=staffMealsToday(x,cur);return `<button class="chip ${x===n?'on':''}" data-sn="${esc(x)}" style="padding:0 16px;height:56px">${esc(x)}${u.length?' <small style="font-weight:600">· '+(u.some(y=>y.staffM.rang===1)?'repas pris':u.length+' cmd')+'</small>':''}</button>`}).join('')}</div>
     <div class="row" style="margin-top:10px"><input id="snx" placeholder="Autre nom" maxlength="20" style="flex:1"><button data-snok style="padding:0 16px">OK</button></div><p class="err" id="snerr"></p>
     <div class="foot"><button data-x>Annuler</button></div>`,{sn:b=>{n=b.dataset.sn;step2()},snok:()=>{const v=$('snx').value.trim().toUpperCase();if(!v)return $('snerr').textContent='Écris le nom.';n=v;step2()}});
@@ -1835,6 +1839,7 @@ function offerFee(){
     if(!cur.fee)cur.fee={zone:'—',amount:0};cur.fee.offered=true;cur.fee.motif=m;cur.ch='LIVRAISON';persist(cur);
     log('livraison offerte',`N° ${cur.no} : ${fmt(cur.fee.amount)} DA (${m})`);sel='fee';render()});
 }
+$('aStaff').onclick=()=>{if(!cur)return;if(cur.status&&cur.status!=='open')return toast('Commande déjà encaissée');staffMealAsk()};
 $('aSplit').onclick=()=>{
   if(!cur.lines.length)return toast('Rien à séparer');
   let n=2,mode='art';const units=[];cur.lines.forEach((l,i)=>{for(let q=0;q<l.qty;q++)units.push({i,who:0})});
@@ -3067,6 +3072,11 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r28',v:28,t:'Version 28 · Bouton Repas équipe',d:'14 décembre 2026',it:[
+  ['Nouveau bouton « Repas équipe » à côté de Remise : plus besoin de passer par Remise.',''],
+  ['Chaque équipier ou manager a droit à 1 repas offert par jour : 1 plat (burger, sandwich ou pizza) + 1 boisson. Le reste de la commande se paie (frites, suppléments, 2e plat).',''],
+  ['Comment faire : mets le plat et la boisson dans le ticket, touche « Repas équipe », choisis le nom, puis « Offrir le repas ». Le nom est obligatoire.',''],
+  ['Il a déjà eu son repas aujourd\'hui ? La caisse le voit et propose seulement 20 % ou 50 % de remise.','']]},
  {id:'r27',v:27,t:'Version 27 · Le menu ZID est dans la caisse',d:'13 décembre 2026',it:[
   ['Burgers : ZID Chicken 250, ZID Beef 300, ZID Egg 400, ZID Double Chicken 500, ZID Double Viande 600 DA.',''],
   ['Sandwichs : ZID Chicken Sandwich, ZID Beef Sandwich, ZID Gouda 350 DA, Frite Omelette 200 DA.',''],
@@ -3104,7 +3114,7 @@ const NEWS=[
   ['Le ticket du client montre le supplément météo à part, avec une phrase d\'explication.','ticket-pluie.jpg'],
   ['Seul un partenaire peut changer un prix (bouton « Changer le prix »), et c\'est noté. Tarifs modifiables dans Réglages › Tarifs de livraison.','']]},
  {id:'r19',v:19,t:'Version 19 · récap des nouveautés',d:'11 décembre 2026',pour:['owner','gerant'],it:[
-  ['Repas du personnel : Remise › Repas personnel. 1 commande avec boisson offerte par jour, ensuite remise de 20 % ou 50 %. Le nom est obligatoire.','repas-personnel.jpg'],
+  ['Repas du personnel : bouton Repas équipe. 1 plat + 1 boisson offerts par jour, ensuite remise de 20 % ou 50 %. Le nom est obligatoire.','repas-personnel.jpg'],
   ['Équipiers et codes : chaque équipier a son code à 4 chiffres. Ajouter un équipier, créer ou changer son code, imprimer les codes.','equipiers.jpg'],
   ['Produits et prix : le menu d\'exemple est vidé. Ajoute tes produits (nom, famille, prix), change un prix, retire un produit.','produits.jpg'],
   ['Caisses et codes (partenaire) : voir les codes des caisses, ajouter ou supprimer une caisse.',''],
