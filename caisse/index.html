@@ -1234,12 +1234,13 @@ function login(v,mode){
     cv:()=>login(v,'view'),sv:()=>{audit('connexion',`${v} choisit de vendre`);login(v,'sell')}})}
   if(REMOTE.includes(String(v).toUpperCase())&&mode==='view'){const o=S.shifts.find(s=>s.status==='ouverte');S.me={v,shift:o?o.id:null,view:1};audit('consultation',`${v} consulte la caisse (sans l'ouvrir)`);save();close();enterPos();return toast('Mode consultation : rien n\'est vendu ni ouvert')}
   dropNightShift();
-  /* 17 déc : le partenaire a sa propre caisse, ouverte en même temps que celle des managers. */
+  /* 17 déc : le partenaire vend sur la caisse ouverte du manager, avec le même fond (pas de caisse à lui, pas de recomptage). */
   const isOw=roleOf(v)==='owner';
-  let sh=S.shifts.find(s=>s.status==='ouverte'&&(isOw?s.v===v&&s.sell!==0:(s.v===v||(s.team||[]).includes(v))));
+  let sh=S.shifts.find(s=>s.status==='ouverte'&&(s.v===v||(s.team||[]).includes(v)));
   if(sh){S.me={v,shift:sh.id};save();close();return enterPos()}
   // 2e caissier de la journée : il continue sur la caisse déjà ouverte (fond compté le matin), sans recompter.
-  const o=isOw?null:S.shifts.find(s=>s.status==='ouverte'&&!s.own);
+  const o=S.shifts.find(s=>s.status==='ouverte');
+  if(isOw&&o){o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now(),own:1});S.me={v,shift:o.id};audit('partenaire',`${v} vend sur la caisse de ${o.v} (même fond)`);save();MST=[];close();enterPos();return toast('Tu vends sur la caisse de '+o.v+' · même fond')}
   if(roleOf(v)==='depan'&&o){o.team=[...new Set([...(o.team||[o.v]),v])];(o.rel=o.rel||[]).push({v,t:Date.now()});S.me={v,shift:o.id};audit('relève',`${meFull()} (dépannage) prend la relève sur la caisse ouverte par ${o.v}`);save();close();enterPos();return toast('Dépannage : bon service')}
   if(o&&roleOf(v)!=='owner'&&o.v!==v){MST=[];const rv=o.v,mo=S.team.find(m=>m.n===rv);
     const doClose=(who)=>{audit('changement de caisse',`${v} remplace ${rv} : ${rv} compte sa caisse${who?' (autorisé par '+who+')':''}, puis ${v} ouvre la sienne avec son fond`);S.me={v:rv,shift:o.id};save();close();closing.after=v;closing.carry=0;enterPos();closing()};
@@ -1257,7 +1258,7 @@ function login(v,mode){
   numModal(`Ouverture de caisse : ${v}`,`Compte le fond de caisse dans le tiroir (normalement ${fmt(FOND())} DA)`,login._fondOk||FOND(),val0=>{let val=val0;
     if(val!==FOND()&&!login._fondOk){return modal(`<h3>Fond différent</h3><p style="font-size:18px">Le fond doit être de <b>${fmt(FOND())} DA</b>. Tu as compté <b>${fmt(val)} DA</b> (${val>FOND()?'+':'−'}${fmt(Math.abs(val-FOND()))} DA).</p><p class="hint">Recompte le tiroir. Si c'est vraiment ça, continue : ce sera noté pour le partenaire.</p><div class="foot"><button data-rc>Recompter</button><button class="btn-ok" data-gk>C'est bien ${fmt(val)} DA</button></div>`,{rc:()=>{close();login(v,mode)},gk:()=>{audit('ouverture caisse',`Fond compté ${fmt(val)} DA au lieu de ${fmt(FOND())} DA`);notifyOwners('Fond de caisse différent',`${v} a compté ${fmt(val)} DA au lieu de ${fmt(FOND())} DA`);login._fondOk=val;close();try{login(v,mode)}finally{login._fondOk=0}}})}
     if(login._fondOk)val=login._fondOk;
-    const go=(ex,who)=>{sh={id:uid(),v,open:Date.now(),fond:val+(ex||0),status:'ouverte',sell:1,...(isOw?{own:1}:{}),...(ex?{extra:{amount:ex,who}}:{})};S.shifts.push(sh);S.me={v,shift:sh.id};if(!isOw)S.orders.forEach(o=>{if(o.carried&&!o.carriedTo&&(o.status==='open'||o.status==='paid')){o.shift=sh.id;o.carriedTo=sh.id}});if(roleOf(v)==='depan'){sh.dep=login._dn||'';notifyOwners('Caisse ouverte en dépannage',`Par ${login._dn||'?'} à ${hm(Date.now())} (pas de caissier)`)}audit('ouverture caisse',`Fond de caisse ${fmt(val)} DA`+(ex?` + ${fmt(ex)} DA en plus laissés par ${who}`:''));save();crewModal(sh,()=>outAsk(()=>{enterPos();toast('Caisse ouverte')}))};
+    const go=(ex,who)=>{sh={id:uid(),v,open:Date.now(),fond:val+(ex||0),status:'ouverte',sell:1,...(ex?{extra:{amount:ex,who}}:{})};S.shifts.push(sh);S.me={v,shift:sh.id};S.orders.forEach(o=>{if(o.carried&&!o.carriedTo&&(o.status==='open'||o.status==='paid')){o.shift=sh.id;o.carriedTo=sh.id}});if(roleOf(v)==='depan'){sh.dep=login._dn||'';notifyOwners('Caisse ouverte en dépannage',`Par ${login._dn||'?'} à ${hm(Date.now())} (pas de caissier)`)}audit('ouverture caisse',`Fond de caisse ${fmt(val)} DA`+(ex?` + ${fmt(ex)} DA en plus laissés par ${who}`:''));save();crewModal(sh,()=>outAsk(()=>{enterPos();toast('Caisse ouverte')}))};
     modal(`<h3>Argent en plus ?</h3><p style="font-size:18px">À part le fond de <b>${fmt(val)} DA</b>, il y a de l'argent <b>en plus</b> dans le tiroir ?</p><p class="hint">Argent laissé par quelqu'un, enveloppe, argent que tu vas mettre…</p><div class="foot"><button class="btn-ok" data-no style="min-width:160px">Non</button><button data-yes style="min-width:160px">Oui, il y en a</button></div>`,{
       no:()=>go(0),
       yes:()=>numModal('Argent en plus dans le tiroir','Combien en plus du fond ?',0,ex=>{if(!(ex>0))return go(0);const names=[...new Set([...S.team.map(x=>x.n),...S.staff.filter(x=>x.poste!=='Livreur').map(x=>x.n)])];
@@ -2095,7 +2096,7 @@ $('bExp').onclick=expModal;
 function livBilan(os){const m={};os.filter(o=>o.deliv&&o.deliv.by&&o.status!=='cancelled').forEach(o=>{const d=o.deliv,x=m[d.by]=m[d.by]||{n:0,gain:0,rendu:0,unp:0,route:0};x.n++;x.gain+=d.kept||0;
   if(d.state==='ok'&&!d.prepaid)x.rendu+=d.amount-(d.kept||0);if(d.state==='unpaid')x.unp+=d.amount;if(d.state==='route')x.route+=d.amount});return Object.entries(m)}
 $('bClo').onclick=()=>{closing.carry=0;closing.day=0;closing()};
-$('bZ').onclick=()=>{if(viewMode())return;modal(`<h3>Clôture de la journée</h3><p style="font-size:17px">C'est la fin de la journée : tu comptes le tiroir, tu laisses le fond de <b>${fmt(FOND())} DA</b> pour demain, et le <b>ticket de la journée</b> sort (ventes, charges, pertes).</p><p class="hint">Pour passer la caisse à un collègue dans la journée, touche plutôt « Changer de caisse ».</p>${(()=>{const c=shift(),ot=S.shifts.filter(x=>x.status==='ouverte'&&x.sell!==0&&c&&x.id!==c.id&&(!!x.own!==!!c.own));return ot.length?`<p class="err" style="font-size:16px">La caisse de <b>${ot.map(x=>esc(x.v)).join(', ')}</b> est encore ouverte : elle fait sa clôture à part.</p>`:''})()}<div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok style="min-width:220px">Clôturer la journée</button></div>`,{ok:()=>{close();closing.carry=0;closing.day=1;closing()}})};
+$('bZ').onclick=()=>{if(viewMode())return;modal(`<h3>Clôture de la journée</h3><p style="font-size:17px">C'est la fin de la journée : tu comptes le tiroir, tu laisses le fond de <b>${fmt(FOND())} DA</b> pour demain, et le <b>ticket de la journée</b> sort (ventes, charges, pertes).</p><p class="hint">Pour passer la caisse à un collègue dans la journée, touche plutôt « Changer de caisse ».</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok style="min-width:220px">Clôturer la journée</button></div>`,{ok:()=>{close();closing.carry=0;closing.day=1;closing()}})};
 $('bLoss').onclick=()=>lossModal();
 $('bNew').onclick=()=>{if(cur.lines.length||cur.fee){persist(cur);toast((cur.no?'N° '+cur.no:'Commande')+' en attente : touche son onglet pour y revenir')}cur=newOrder();sel=null;buf='';render()};
 $('bDrawer').onclick=()=>chooseModal('Ouvrir le tiroir','Pourquoi ouvrir le tiroir sans vente ?',['Faire de la monnaie','Contrôle','Dépôt au coffre','Autre'],m=>{log('tiroir',m);save();openDrawer();toast('Tiroir ouvert (noté)')});
@@ -2386,7 +2387,7 @@ function pointX(){const sh=shift();if(!sh||sh.status!=='ouverte')return toast('A
       modal(`<h3>Contrôle surprise</h3><div class="kv"><span>Attendu</span><b class="big">${fmt(r2.attendu)} DA</b><span>Compté</span><b class="big">${fmt(c)} DA</b><span>Écart</span><b class="big" style="color:${e?'var(--red)':'var(--ok)'}">${e>0?'+':''}${fmt(e)} DA</b></div>
        <p class="hint">${e?'Noté dans l\'Historique. La caisse continue, l\'écart final se verra à la clôture.':'Le tiroir est juste.'}</p><div class="foot"><button data-pi>Imprimer</button><button class="btn-ok" data-x>OK</button></div>`,{pi:()=>{sendToPrinters([pointPaper(sh,r2,{c,e})]);toast('Imprimé')}})})},'wide')}
 // Une seule caisse physique : si d'autres caisses sont restées ouvertes, on les regroupe dans celle du matin avant de clôturer.
-function mergeOpen(){const cur0=shift();if(cur0&&cur0.own)return cur0;const all=S.shifts.filter(s=>s.status==='ouverte'&&!s.own);if(all.length<2)return cur0;
+function mergeOpen(){const cur0=shift();const all=S.shifts.filter(s=>s.status==='ouverte');if(all.length<2)return cur0;
   const base=all.slice().sort((a,b)=>a.open-b.open)[0],ids=all.filter(s=>s!==base).map(s=>s.id);
   S.orders.forEach(o=>{if(ids.includes(o.shift))o.shift=base.id;(o.refunds||[]).forEach(r=>{if(ids.includes(r.shift))r.shift=base.id})});
   (S.exp||[]).forEach(e=>{if(ids.includes(e.shift))e.shift=base.id});S.events.forEach(e=>{if(ids.includes(e.shift))e.shift=base.id});(S.rem||[]).forEach(e=>{if(ids.includes(e.shift))e.shift=base.id});
@@ -3079,10 +3080,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
- {id:'r30',v:30,t:'Version 30 · Le partenaire a sa propre caisse',d:'17 décembre 2026',it:[
-  ['Le partenaire peut ouvrir sa caisse en même temps qu\'un manager : chacun a sa caisse, son fond et son tiroir.',''],
-  ['Le partenaire touche son nom, puis Vendre, et compte son fond. Il ne prend plus la relève sur la caisse du manager.',''],
-  ['Chacun fait sa clôture à part. Le ticket de la journée compte les ventes, les charges et les pertes de toutes les caisses.','']]},
+ {id:'r31',v:31,t:'Version 31 · Le partenaire vend sur la même caisse',d:'17 décembre 2026',it:[
+  ['Le partenaire vend sur la caisse ouverte du manager, avec le même fond : il ne recompte rien.',''],
+  ['Ses ventes sont notées à son nom et comptées dans la caisse du manager à la clôture.',''],
+  ['Le partenaire peut aussi consulter la caisse à distance, sans rien vendre.','']]},
  {id:'r29',v:29,t:'Version 29 · Notifications téléphone : le nom s\'affiche',d:'17 décembre 2026',pour:['owner'],it:[
   ['Réglages › Notifications téléphone affiche maintenant le nom à écrire dans l\'appli ntfy, et un code à scanner.',''],
   ['Ensuite : Activer, puis Envoyer un test. Le bouton « Changer le nom » coupe les anciens téléphones.','']]},
