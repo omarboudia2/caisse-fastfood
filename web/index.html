@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='28';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='29';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -1208,7 +1208,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='28',WEBT='14/12 à 11h21'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='29',WEBT='17/12 à 11h28'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -2045,16 +2045,21 @@ function signaler(){let c='',who=me()||'',txt='';const names=[...new Set([...S.t
      notifyOwners((c==='Incendie'?'URGENT · ':'')+'Signalement : '+c,`${d?d+' · ':''}par ${who} à ${hm(Date.now())}`,c==='Incendie'||c==='Problème électrique'||c==='Fuite d\'eau / gaz'?5:4);save();
      modal(`<h3>Envoyé</h3><p>les propriétaires sont prévenus : <b>${esc(c)}</b>.</p><div class="foot"><button class="btn-ok" data-x>OK</button></div>`)}});
   draw()}
-function ntfyOpt(){S.ntfy=S.ntfy||{topic:'',on:0};const N=S.ntfy;
-  modal(`<h3>Notifications téléphone</h3><p>Seulement l'important arrive sur le téléphone de les propriétaires : personne n'a pointé à 9h30 (vendredi 15h30), caisse pas ouverte à 11h30 (vendredi 17h30), commande en cuisine depuis 40 min sans « Sortie », remise de 50 % ou plus, clôture avec écart, ticket encaissé annulé, remboursé ou supprimé, caisse rouverte ou remise à zéro, acompte refusé ou noté dans Autre, imprimante ou tiroir en panne, et chaque signalement (bouton « ! »).</p>
+/* 17 déc : le nom du canal est créé sur la caisse (jamais dans le dépôt public) */
+const ntfyNew=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return 'resto-'+[...r].map(x=>a[x%a.length]).join('')};
+function ntfyOpt(){S.ntfy=S.ntfy||{topic:'',on:0};const N=S.ntfy;if(!N.topic){N.topic=ntfyNew();audit('réglage','Notifications téléphone : nom créé');save()}
+  modal(`<h3>Notifications téléphone</h3><p>Seulement l'important arrive sur le téléphone des propriétaires : personne n'a pointé à 9h30 (vendredi 15h30), caisse pas ouverte à 11h30 (vendredi 17h30), commande en cuisine depuis 40 min sans « Sortie », remise de 50 % ou plus, clôture avec écart, ticket encaissé annulé, remboursé ou supprimé, caisse rouverte ou remise à zéro, acompte refusé ou noté dans Autre, imprimante ou tiroir en panne, et chaque signalement (bouton « ! »).</p>
    <div class="kv"><span>État</span><b>${N.on?'Activées':'Coupées'}</b><span>En attente d'envoi</span><b>${(S.ntfyQ||[]).length}</b><span>Dernier envoi</span><b>${N.last?dt(N.last):'—'}</b></div>
    <p style="margin:12px 0 4px"><b>Sur le téléphone (une seule fois) :</b></p>
-   <p style="margin:0">1. Installe l'appli « ntfy » (Play Store ou App Store).<br>2. Touche « + » et écris ce nom :</p>
-   <p style="text-align:center;font-size:30px;font-weight:900;white-space:nowrap;margin:10px 0">${esc(N.topic)}</p>
+   <p style="margin:0">1. Installe l'appli « ntfy » (Play Store ou App Store).<br>2. Dans l'appli, touche « + » et écris exactement ce nom (ou scanne le code avec l'appareil photo) :</p>
+   <p style="text-align:center;font-size:30px;font-weight:900;white-space:nowrap;margin:10px 0;user-select:all;letter-spacing:1px">${esc(N.topic)}</p>
+   <div style="text-align:center">${qr('https://ntfy.sh/'+N.topic,150)}</div>
+   <p style="margin:6px 0 0">3. Ici, touche « Activer », puis « Envoyer un test ».</p>
    <p class="hint">Ne donne ce nom à personne d'autre : quiconque le connaît reçoit les notifications.</p>
-   <div class="row"><button data-on style="padding:0 16px;min-height:52px">${N.on?'Couper':'Activer'}</button><button data-ts style="padding:0 16px;min-height:52px">Envoyer un test</button></div>
+   <div class="row"><button data-on style="padding:0 16px;min-height:52px">${N.on?'Couper':'Activer'}</button><button data-ts style="padding:0 16px;min-height:52px">Envoyer un test</button><button data-nn style="padding:0 16px;min-height:52px">Changer le nom</button></div>
    <div class="foot"><button data-x>Fermer</button></div>`,{
    on:()=>{N.on=N.on?0:1;audit('réglage',`Notifications téléphone ${N.on?'activées':'coupées'}`);save();ntfyOpt()},
+   nn:()=>modal(`<h3>Changer le nom ?</h3><p>Les téléphones abonnés à l'ancien nom ne recevront plus rien. Il faudra réécrire le nouveau nom dans l'appli ntfy.</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Changer</button></div>`,{ok:()=>{N.topic=ntfyNew();audit('réglage','Notifications téléphone : nouveau nom');save();ntfyOpt()}}),
    ts:()=>{if(!N.on)return toast('Active d\'abord les notifications');notifyOwners('Test MON RESTO','Si tu lis ceci, les notifications marchent. Envoyé par '+me());toast('Test envoyé');setTimeout(ntfyOpt,2500)}})}
 
 function expModal(){
@@ -3072,6 +3077,9 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r29',v:29,t:'Version 29 · Notifications téléphone : le nom s\'affiche',d:'17 décembre 2026',pour:['owner'],it:[
+  ['Réglages › Notifications téléphone affiche maintenant le nom à écrire dans l\'appli ntfy, et un code à scanner.',''],
+  ['Ensuite : Activer, puis Envoyer un test. Le bouton « Changer le nom » coupe les anciens téléphones.','']]},
  {id:'r28',v:28,t:'Version 28 · Bouton Repas équipe',d:'14 décembre 2026',it:[
   ['Nouveau bouton « Repas équipe » à côté de Remise : plus besoin de passer par Remise.',''],
   ['Chaque équipier ou manager a droit à 1 repas offert par jour : 1 plat (burger, sandwich ou pizza) + 1 boisson. Le reste de la commande se paie (frites, suppléments, 2e plat).',''],
