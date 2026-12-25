@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Mise à jour ratée → revenir à la version d'avant (le patron 9 déc). Script séparé : marche même si la caisse ne démarre plus. */
-(function(){var GV='32';try{var rb=localStorage.getItem('intik_rb');
+(function(){var GV='33';try{var rb=localStorage.getItem('intik_rb');
 function nt(t,m){try{var S=JSON.parse(localStorage.getItem('intik_caisse_v1')||'{}');if(S.ntfy&&S.ntfy.on&&S.ntfy.topic)fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfy.topic,title:t,message:m,priority:5})}).catch(function(){})}catch(e){}}
 window.__intikNt=nt;
 if(!window.__rbDone&&(location.search.indexOf('rb=1')>=0||(rb&&rb===GV))){document.write('<plaintext style="display:none">');
@@ -21,16 +21,16 @@ setTimeout(function(){if(window.__ok||window.__rbDone)return;var d=document.crea
  if(localStorage.getItem('intik_rbn')!==GV){localStorage.setItem('intik_rbn',GV);nt('Mise à jour ratée','La version '+GV+' de la caisse ne démarre pas ('+(window.__bootErr||'?')+'). Le caissier peut revenir à la version d\'avant. Préviens Claude.')}},20000);
 }catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caisse MON RESTAURANT</title>
+<title>Caisse ZID</title>
 
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
-/* VOICE: la caisse d'MON RESTO, avec son attitude : grasse, contrastée, fun mais rapide
-   IDEA: une planche de stickers MON RESTO devenue caisse (contours noirs épais, ombres pleines)
+/* VOICE: la caisse de ZID, avec son attitude : grasse, contrastée, fun mais rapide
+   IDEA: une planche de stickers ZID devenue caisse (contours noirs épais, ombres pleines)
    PICTURE: le goéland à casquette et le logo, sur les groupes et l'écran vendeurs
-   COLOUR and TYPE: orange MON RESTO, noir, jaune bec, blanc ; Archivo très gras et large
+   COLOUR and TYPE: orange ZID, noir, jaune bec, blanc ; Archivo très gras et large
    LAYOUT: logo + total en haut, groupes | articles, puis ticket | pavé | actions | espèces */
-:root{color-scheme:light;--bg:#f2f2f7;--pan:#fff;--ink:#000;--mut:#8a8a8e;--line:rgba(60,60,67,.16);--soft:#e5e5ea;--or:#007aff;--ye:#ffcc00;--ok:#34c759;--red:#ff3b30;--sel:#e5f0ff;--cr:#fff;--fill:rgba(118,118,128,.12);--sh1:0 1px 3px rgba(0,0,0,.07),0 1px 1px rgba(0,0,0,.03);--sh2:0 6px 20px rgba(0,0,0,.08);--g-san:#34c759;--g-bur:#ff9500;--g-piz:#ff3b30;--g-fri:#ffcc00;--g-dri:#32ade6;--g-del:#af52de}
+:root{color-scheme:light;--bg:#f7f4ec;--pan:#fff;--ink:#000;--mut:#8a8a8e;--line:rgba(60,60,67,.16);--soft:#e5e5ea;--or:#5e0f22;--ye:#ffc72c;--ok:#34c759;--red:#e63323;--sel:#f8e6ea;--cr:#fff;--fill:rgba(118,118,128,.12);--sh1:0 1px 3px rgba(0,0,0,.07),0 1px 1px rgba(0,0,0,.03);--sh2:0 6px 20px rgba(0,0,0,.08);--g-san:#34c759;--g-bur:#ff9500;--g-piz:#ff3b30;--g-fri:#ffcc00;--g-dri:#32ade6;--g-del:#af52de}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -493,7 +493,7 @@ body.dark .dv.ok{opacity:.75}
 .fid{background:#fff3e6;border:2.5px solid var(--or,var(--or));border-radius:10px;padding:8px 12px;margin:6px 0}.fid b{font-size:18px;display:block}.fid span{font-size:14px;font-weight:600;display:block}.fid .row{margin:6px 0 0}.fid button{min-height:50px;padding:0 16px}
 .again{display:grid;grid-template-columns:1fr;text-align:left;width:100%;min-height:58px;padding:8px 14px;margin:6px 0;background:#fff7d6!important;border:1px solid var(--line)!important}.again b{font-size:17px}.again span{font-size:13px;font-weight:600}.again s{color:var(--red)}
 .edt{flex:none;align-self:center;background:var(--ye);color:var(--ink);font-weight:700;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;white-space:nowrap}
-#undo{position:fixed;left:50%;bottom:56px;transform:translate(-50%,300%);z-index:10001;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--cr);border:2px solid var(--or);border-radius:22px;padding:6px 16px;min-height:38px;font-size:14px;box-shadow:none;transition:transform .2s;max-width:70vw}#undo.on{transform:translate(-50%,0)}#undo b{color:var(--or);font-weight:700}#undo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#undo{position:fixed;left:50%;bottom:56px;transform:translate(-50%,300%);z-index:10001;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--cr);border:2px solid var(--or);border-radius:22px;padding:6px 16px;min-height:38px;font-size:14px;box-shadow:none;transition:transform .2s;max-width:70vw}#undo.on{transform:translate(-50%,0)}#undo b{color:var(--ye);font-weight:700}#undo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nws{display:grid;gap:14px;max-height:58vh;overflow:auto}.nwi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--pan)}.nwi p{margin:0 0 8px;font-size:17px;font-weight:700;line-height:1.3}.nwi img{display:block;max-width:100%;max-height:300px;border:1px solid #d3c3ae;border-radius:8px}
 .qrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}.qrow button{min-height:58px;font-size:19px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:#fff7d6}.qrow button:first-child{background:var(--ye)}.qrow small{font-size:11px;font-weight:700;color:#5e4c40}
 .qpad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:8px;align-content:stretch}.qpad .qn{grid-column:1/-1;font-weight:700;font-size:15px;text-align:center;padding:6px 4px;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -538,9 +538,9 @@ body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;font-fea
 svg.ic{stroke-width:1.9px}
 button{border:0;background:var(--pan);border-radius:12px;font-weight:600;box-shadow:var(--sh1);transition:transform .1s ease,opacity .1s ease}
 button:active{transform:scale(.97);opacity:.65;box-shadow:var(--sh1)!important;background:var(--pan)}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(0,122,255,.45);outline-offset:1px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(94,15,34,.45);outline-offset:1px}
 button:disabled{opacity:.35}
-.btn-ok{background:var(--or)!important;color:#fff!important;box-shadow:0 1px 2px rgba(0,122,255,.25)}
+.btn-ok{background:var(--or)!important;color:#fff!important;box-shadow:0 1px 2px rgba(94,15,34,.25)}
 input,textarea,select{border:0!important;background:var(--fill)!important;border-radius:10px!important;padding:11px 12px;font-size:16px}
 h3{font-size:22px;font-weight:700;letter-spacing:-.022em;margin-bottom:12px}
 .hint{color:var(--mut)}
@@ -602,7 +602,7 @@ h3{font-size:22px;font-weight:700;letter-spacing:-.022em;margin-bottom:12px}
 .acts .stf{color:var(--or)!important}.acts .stf.on{background:var(--or)!important;color:#fff!important}
 .acts .send{background:var(--ok)!important;color:#fff!important}
 .acts .send:disabled{background:#d1d1d6!important}
-.pay button{background:var(--or)!important;color:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 8px 24px rgba(0,122,255,.28)!important;font-weight:700!important;letter-spacing:-.01em}
+.pay button{background:var(--or)!important;color:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 8px 24px rgba(94,15,34,.28)!important;font-weight:700!important;letter-spacing:-.01em}
 .pay button:disabled{background:#d1d1d6!important;box-shadow:none!important}
 
 /* Écran de connexion */
@@ -672,14 +672,14 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 <body>
 
 <section id="login">
-  <header><img class="lg" src="img/logo-ticket.png" alt="MON RESTO"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · 16000, Bordj El Kiffan, Algérie</small></div></div></header>
+  <header><img class="lg" src="img/logo-ticket.png" alt="ZID"><div class="hr"><button class="night ptb" id="bPt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pointage</button><button class="night cnb" id="bCan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1 3v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6z"/><path d="M7 7h10"/><path d="M7 17h10"/></svg>Canette</button><button class="night sgb" id="bSig"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>Signaler</button><button class="night" id="bNight"></button><div class="acc">Mon restaurant<small>Caisse · 16000, Bordj El Kiffan, Algérie</small></div></div></header>
   <div class="vend"><h2>Qui est en caisse ?</h2><p class="sub">Touche ton nom, puis tape ton code.</p><div id="lgLate"></div><div id="lgPdf"></div><div class="vgrid" id="vgrid"></div></div>
   <footer><span>Chacun a son code (les propriétaires peuvent le changer dans Options › Caisses et codes).<br><b id="lgv"></b></span><span class="lgb"><button id="bUpd">Mise à jour<i id="updBadge" class="hide"></i></button><button id="bTest">Mode test</button></span></footer>
 </section>
 
 <section id="pos" class="hide">
   <div class="top">
-    <img class="lg" src="img/logo.png" alt="MON RESTO">
+    <img class="lg" src="img/logo.png" alt="ZID">
     <div class="tot"><small>TOTAL</small><b id="tot">0</b><small>DA</small></div>
     <div id="wan" class="wan hide" aria-hidden="true"></div>
     <button id="bRef" class="ref">Tickets</button>
@@ -728,7 +728,7 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 <script>window.__snap=document.documentElement.outerHTML</script>
 <script>
 {
-/* ---------- Catalogue (carte MON RESTO + captures de la caisse actuelle) ---------- */
+/* ---------- Catalogue (carte ZID + captures de la caisse actuelle) ---------- */
 const GICON={"san": "<path d=\"M3 16.5 12 6l9 10.5z\"/><path d=\"M3 19.5h18\"/><path d=\"M8.5 12.5h7\"/>", "bur": "<path d=\"M4.5 11a7.5 5.5 0 0 1 15 0z\"/><path d=\"M3.5 14.5h17\"/><path d=\"M5 17.5h14a2 2 0 0 1-2 2.5H7a2 2 0 0 1-2-2.5z\"/>", "piz": "<path d=\"M12 21 3.6 6.2a10 10 0 0 1 16.8 0z\"/><circle cx=\"10.5\" cy=\"10\" r=\"1.1\"/><circle cx=\"13.6\" cy=\"13.4\" r=\"1.1\"/>", "fri": "<path d=\"M5.5 10h13l-1.6 10.2a1 1 0 0 1-1 .8H8.1a1 1 0 0 1-1-.8z\"/><path d=\"M8 10V4.5M11 10V3.5M13.8 10V4M16.5 10V5.5\"/>", "dri": "<path d=\"M5 8h14\"/><path d=\"M6.4 8l1.3 12.2a1 1 0 0 0 1 .8h6.6a1 1 0 0 0 1-.8L17.6 8\"/><path d=\"M12.5 8 14.5 3h3\"/>", "del": "<path d=\"M4.5 8h15v11.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z\"/><path d=\"M8.5 11V7a3.5 3.5 0 0 1 7 0v4\"/>"};
 const GROUPS=[
  {id:'san',name:'Sandwichs',img:'poulet'},{id:'bur',name:'Burgers',img:'burger'},{id:'piz',name:'Pizzas',img:'burger'},{id:'fri',name:'Frites',img:'sac'},
@@ -752,11 +752,11 @@ const AR={zch:'زيد تشيكن',zbf:'زيد بيف',zeg:'زيد إيغ',zdc:'�
  low:'لوكي',brx:'بروكس',chk:'تشانك',spi:'سبايس',rag:'ريج',bad:'باداس',crz:'كريسبز',crg:'كريسبز بالجبن',fry:'فرايزا',dip:'تشيزي ديب',box:'كرانش بوكس',bal:'كريسبي بولز',bun:'بان',oig:'بصل مكرمل',chs:'جبنة إضافية',
  eap:'مياه صغيرة',eag:'مياه كبيرة',coz:'كوكا زيرو',hbz:'حمود بيضاء زيرو',sez:'سيليكتو زيرو'};
 const TR={
- fr:{ch:{SUR_PLACE:'Sur place',EMPORTER:'À emporter',RECUP:'À récupérer',LIVRAISON:'Livraison',YASSIR:'Yassir'},total:'TOTAL',cash:'Espèces',change:'Rendu',pre:'Déjà payé',payliv:'À payer au livreur',liv:'Livreur',sub:'Sous-total',disc:'Remise',ref:'Réf. Yassir',gm:'sur Google Maps',gq:'Avis Google',now:'En ce moment chez MON RESTO',fee:'Livraison',free:'offerte',gift:'OFFERT',
+ fr:{ch:{SUR_PLACE:'Sur place',EMPORTER:'À emporter',RECUP:'À récupérer',LIVRAISON:'Livraison',YASSIR:'Yassir'},total:'TOTAL',cash:'Espèces',change:'Rendu',pre:'Déjà payé',payliv:'À payer au livreur',liv:'Livreur',sub:'Sous-total',disc:'Remise',ref:'Réf. Yassir',gm:'sur Google Maps',gq:'Scanne : avis Google',now:'En ce moment chez ZID',fee:'Livraison',free:'offerte',gift:'OFFERT',
    avis:'Tu as aimé ? Laisse-nous un avis',insta:'',bas:'Merci et à bientôt !',t:{ADDITION:'ADDITION',DUPLICATA:'DUPLICATA','ANNULÉ':'ANNULÉ'}},
- ar:{ch:{SUR_PLACE:'في المطعم',EMPORTER:'للأخذ',RECUP:'للأخذ',LIVRAISON:'توصيل',YASSIR:'ياسير'},total:'المجموع',cash:'نقدا',change:'الباقي',pre:'مدفوع',payliv:'الدفع عند الاستلام',liv:'الموصل',sub:'المجموع الفرعي',disc:'تخفيض',ref:'مرجع ياسير',gm:'على Google Maps',gq:'تقييم Google',now:'حاليا عند MON RESTO',fee:'التوصيل',free:'مجانا',gift:'مجانا',
+ ar:{ch:{SUR_PLACE:'في المطعم',EMPORTER:'للأخذ',RECUP:'للأخذ',LIVRAISON:'توصيل',YASSIR:'ياسير'},total:'المجموع',cash:'نقدا',change:'الباقي',pre:'مدفوع',payliv:'الدفع عند الاستلام',liv:'الموصل',sub:'المجموع الفرعي',disc:'تخفيض',ref:'مرجع ياسير',gm:'على Google Maps',gq:'امسح: تقييم Google',now:'حاليا عند ZID',fee:'التوصيل',free:'مجانا',gift:'مجانا',
    avis:'أعجبك؟ اترك لنا تقييما',insta:'',bas:'شكرا، إلى اللقاء!',t:{ADDITION:'الحساب',DUPLICATA:'نسخة','ANNULÉ':'ملغى'}},
- en:{ch:{SUR_PLACE:'Dine in',EMPORTER:'Take away',RECUP:'Pick up',LIVRAISON:'Delivery',YASSIR:'Yassir'},total:'TOTAL',cash:'Cash',change:'Change',pre:'Already paid',payliv:'Pay the driver',liv:'Driver',sub:'Subtotal',disc:'Discount',ref:'Yassir ref.',gm:'on Google Maps',gq:'Google review',now:'Right now at MON RESTO',fee:'Delivery',free:'free',gift:'FREE',
+ en:{ch:{SUR_PLACE:'Dine in',EMPORTER:'Take away',RECUP:'Pick up',LIVRAISON:'Delivery',YASSIR:'Yassir'},total:'TOTAL',cash:'Cash',change:'Change',pre:'Already paid',payliv:'Pay the driver',liv:'Driver',sub:'Subtotal',disc:'Discount',ref:'Yassir ref.',gm:'on Google Maps',gq:'Scan: Google review',now:'Right now at ZID',fee:'Delivery',free:'free',gift:'FREE',
    avis:'Enjoyed it? Leave us a review',insta:'',bas:'Thank you, see you soon!',t:{ADDITION:'BILL',DUPLICATA:'COPY','ANNULÉ':'CANCELLED'}}};
 const ZAR={Blanche:'البيضاء',Jaune:'الصفراء',Orange:'البرتقالية',Noire:'السوداء'};
 const CAR={'Sans oignons':'بدون بصل','Sans sauce':'بدون صوص','Sans pickles':'بدون مخلل','Sans fromage':'بدون جبنة','Sauce à part':'الصوص على جنب','Bien cuit':'مطهي جيدا','Épicé':'حار','Coupé en deux':'مقطوع على زوج'};
@@ -773,15 +773,15 @@ const MOT={
 const svgM=(m,c='')=>!m?'<span></span>':`<svg viewBox="0 0 48 48" class="${c}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${MOT[m]}</svg>`;
 // md = chaque année (MM-DD), d = dates fixes (estimations pour les fêtes religieuses, modifiables)
 const EVENTS=[
- {id:'nouvelan',nom:'Nouvel an',m:'star',md:['12-31','01-01'],s:{fr:'Toute l\'équipe MON RESTO vous souhaite',ar:'فريق MON RESTO يتمنى لكم',en:'The MON RESTO team wishes you'},w:{fr:'Bonne année !',ar:'سنة سعيدة!',en:'Happy New Year!'}},
- {id:'yennayer',nom:'Yennayer',m:'yaz',md:['01-12','01-12'],s:{fr:'Toute l\'équipe MON RESTO vous souhaite',ar:'فريق MON RESTO يتمنى لكم',en:'The MON RESTO team wishes you'},w:{fr:'Assegas ameggaz !',ar:'أسقاس أمقاز!',en:'Happy Yennayer!'}},
+ {id:'nouvelan',nom:'Nouvel an',m:'star',md:['12-31','01-01'],s:{fr:'Toute l\'équipe ZID vous souhaite',ar:'فريق ZID يتمنى لكم',en:'The ZID team wishes you'},w:{fr:'Bonne année !',ar:'سنة سعيدة!',en:'Happy New Year!'}},
+ {id:'yennayer',nom:'Yennayer',m:'yaz',md:['01-12','01-12'],s:{fr:'Toute l\'équipe ZID vous souhaite',ar:'فريق ZID يتمنى لكم',en:'The ZID team wishes you'},w:{fr:'Assegas ameggaz !',ar:'أسقاس أمقاز!',en:'Happy Yennayer!'}},
  {id:'ramadan',nom:'Ramadan',m:'lant',d:['2027-02-08','2027-03-09'],s:{fr:'Ramadan Karim',ar:'رمضان كريم',en:'Ramadan Kareem'},w:{fr:'Saha ftourkoum !',ar:'صحة فطوركم!',en:'Enjoy your iftar!'}},
- {id:'fitr',nom:'Aïd el-Fitr',m:'moon',d:['2027-03-10','2027-03-12'],s:{fr:'Toute l\'équipe MON RESTO vous souhaite',ar:'فريق MON RESTO يتمنى لكم',en:'The MON RESTO team wishes you'},w:{fr:'Aïd Moubarek !',ar:'عيد مبارك!',en:'Eid Mubarak!'}},
+ {id:'fitr',nom:'Aïd el-Fitr',m:'moon',d:['2027-03-10','2027-03-12'],s:{fr:'Toute l\'équipe ZID vous souhaite',ar:'فريق ZID يتمنى لكم',en:'The ZID team wishes you'},w:{fr:'Aïd Moubarek !',ar:'عيد مبارك!',en:'Eid Mubarak!'}},
  {id:'travail',nom:'Fête du travail',m:'star',md:['05-01','05-01'],s:{fr:'1er mai',ar:'1 ماي',en:'May 1st'},w:{fr:'Bonne fête du travail !',ar:'عيد عمال سعيد!',en:'Happy Labour Day!'}},
- {id:'adha',nom:'Aïd el-Adha',m:'moon',d:['2027-05-16','2027-05-18'],s:{fr:'Toute l\'équipe MON RESTO vous souhaite',ar:'فريق MON RESTO يتمنى لكم',en:'The MON RESTO team wishes you'},w:{fr:'Aïd Adha Moubarek !',ar:'عيد أضحى مبارك!',en:'Eid al-Adha Mubarak!'}},
+ {id:'adha',nom:'Aïd el-Adha',m:'moon',d:['2027-05-16','2027-05-18'],s:{fr:'Toute l\'équipe ZID vous souhaite',ar:'فريق ZID يتمنى لكم',en:'The ZID team wishes you'},w:{fr:'Aïd Adha Moubarek !',ar:'عيد أضحى مبارك!',en:'Eid al-Adha Mubarak!'}},
  {id:'hegire',nom:'Nouvel an de l\'Hégire',m:'moon',d:['2027-06-06','2027-06-06'],s:{fr:'1er Moharram',ar:'1 محرم',en:'1st Muharram'},w:{fr:'Bonne année !',ar:'عام هجري سعيد!',en:'Blessed Muharram!'}},
  {id:'indep',nom:'Fête de l\'indépendance',m:'',md:['07-05','07-05'],s:{fr:'5 juillet 1962',ar:'5 جويلية 1962',en:'5 July 1962'},w:{fr:'Bonne fête de l\'indépendance !',ar:'عيد استقلال سعيد!',en:'Happy Independence Day!'}},
- {id:'mawlid',nom:'Mawlid',m:'lant',d:['2027-08-15','2027-08-15'],s:{fr:'Toute l\'équipe MON RESTO vous souhaite',ar:'فريق MON RESTO يتمنى لكم',en:'The MON RESTO team wishes you'},w:{fr:'Mawlid Moubarek !',ar:'مولد نبوي شريف!',en:'Blessed Mawlid!'}},
+ {id:'mawlid',nom:'Mawlid',m:'lant',d:['2027-08-15','2027-08-15'],s:{fr:'Toute l\'équipe ZID vous souhaite',ar:'فريق ZID يتمنى لكم',en:'The ZID team wishes you'},w:{fr:'Mawlid Moubarek !',ar:'مولد نبوي شريف!',en:'Blessed Mawlid!'}},
  {id:'novembre',nom:'1er novembre',m:'',md:['11-01','11-01'],s:{fr:'1er novembre 1954',ar:'أول نوفمبر 1954',en:'1 November 1954'},w:{fr:'Gloire à nos martyrs',ar:'المجد والخلود لشهدائنا',en:'Glory to our martyrs'}}];
 function evDates(ev){return (S.evt.dates[ev.id])||ev.d}
 function evOn(ev,day=today()){
@@ -802,7 +802,7 @@ const cmts=()=>S.cmts||COMMENTS0;
 const KEY='intik_caisse_v1';let TEST=false;try{localStorage.removeItem(KEY+'_test')}catch(e){}
 const PINS1={};
 const TEAM0=()=>[{n:'PARTENAIRE',role:'owner',pin:'1234'},{n:'CAISSIER',role:'caissier',pin:'0000'}];
-const TK0=()=>({logo:true,nom:'MON RESTAURANT',accroche:'',adresse:'16000, Bordj El Kiffan, Algérie',tel:'',haut:'',slogan:'',style:'s2',
+const TK0=()=>({logo:true,nom:'ZIDZID',google:'https://www.google.com/maps/search/?api=1&query=ZID+fast+food+Bordj+El+Kiffan',accroche:'',adresse:'16000, Bordj El Kiffan, Algérie',tel:'',haut:'',slogan:'',style:'s2',
   insta:'',instaTxt:'',google:'',avis:'Tu as aimé ? Laisse-nous un avis',bas:'Merci et à bientôt !',telClient:true,mascotte:false});
 const blank=()=>({day:'',n:0,orders:[],shifts:[],events:[],yassir:{},me:null,tk:TK0(),promos:[{id:'ex1',nom:'Happy hour Loaded Fries',on:false,type:'pct',cible:'g:fri',val:20,cadeau:'crz',seuil:2000,jours:[1,2,3,4],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]}]});
 let S=blank();
@@ -827,7 +827,7 @@ if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche�
   (S.exp||[]).forEach(e=>{if(e.wk)e.wk=nw(+e.wk+864e5)});(S.pay||[]).forEach(p=>{if(p.w)p.w=nw(+p.w+864e5)});
   S.wkV2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* (réglage propre à l'autre restaurant retiré) */
-if(!S.promos)S.promos=blank().promos;if(!S.team)S.team=TEAM0();if(!S.staff)S.staff=[];if(!S.evt)S.evt={off:{},dates:{},force:null};if(!S.out)S.out={};if(!S.staffV1){S.staffV1=1;S.staffV2=1;S.staffV3=1}if(!S.teamV2){S.teamV2=1}if(S.me&&!S.team.some(x=>x.n===S.me.v))S.me=null;S.tk=Object.assign(TK0(),S.tk);S.tk.style='s2';if(!S.tk.v3){S.tk.slogan='';S.tk.avis='Tu as aimé ? Laisse-nous un avis';S.tk.style=S.tk.style||'s1';S.tk.v3=1}if(!S.tk.v2){Object.assign(S.tk,{accroche:TK0().accroche,slogan:TK0().slogan,insta:TK0().insta,instaTxt:TK0().instaTxt,avis:TK0().avis,mascotte:false,v2:1})}
+if(!S.promos)S.promos=blank().promos;if(!S.team)S.team=TEAM0();if(!S.staff)S.staff=[];if(!S.evt)S.evt={off:{},dates:{},force:null};if(!S.out)S.out={};if(!S.staffV1){S.staffV1=1;S.staffV2=1;S.staffV3=1}if(!S.teamV2){S.teamV2=1}if(S.me&&!S.team.some(x=>x.n===S.me.v))S.me=null;S.tk=Object.assign(TK0(),S.tk);if(!S.tk.zidV1){S.tk.zidV1=1;if(!S.tk.nom||/MON RESTAU?R?A?N?T?/.test(S.tk.nom))S.tk.nom='ZIDZID';if(!S.tk.google)S.tk.google='https://www.google.com/maps/search/?api=1&query=ZID+fast+food+Bordj+El+Kiffan';if(!S.tk.avis)S.tk.avis='Tu as aimé ? Laisse-nous un avis'}S.tk.style='s2';if(!S.tk.v3){S.tk.slogan='';S.tk.avis='Tu as aimé ? Laisse-nous un avis';S.tk.style=S.tk.style||'s1';S.tk.v3=1}if(!S.tk.v2){Object.assign(S.tk,{accroche:TK0().accroche,slogan:TK0().slogan,insta:TK0().insta,instaTxt:TK0().instaTxt,avis:TK0().avis,mascotte:false,v2:1})}
 /* Sécurité (le patron 9 déc) : si la caisse n'arrive plus à enregistrer, on le dit tout de suite (avant : silencieux) */
 let saveBad=0;
 const save=()=>{try{localStorage.setItem(TEST?KEY+'_test':KEY,JSON.stringify(S));if(saveBad){saveBad=0;const b=document.getElementById('saveErr');if(b)b.remove()}}catch(e){if(!TEST)saveFail(e)}};
@@ -1208,7 +1208,7 @@ function askPin(v){
       if(code.length===Math.max(4,String(member(v).pin||'').length)){if(code===member(v).pin)return login(v);code='';toast('Code incorrect')}draw()}})};
   draw();
 }
-const WEBV='32',WEBT='17/12 à 11h41'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
+const WEBV='33',WEBT='25/12 à 21h19'; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
 const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
@@ -1327,7 +1327,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
   const wpct=wprev?Math.round((wca-wprev)/wprev*100):null;
   let nrec=0;try{nrec=(recItems()||[]).length}catch(e){}
   const dl=x=>{const y=new Date(x+'T12:00:00');return pad2(y.getDate())+'/'+pad2(y.getMonth()+1)};
-  d.innerHTML=`<div class="vh"><img src="img/logo.png" alt="MON RESTO"><div><h2>Consultation</h2><div class="vs">${esc(me())} · ${dt(now)} · ${esc(verTxt())}</div></div><div class="sp"></div>
+  d.innerHTML=`<div class="vh"><img src="img/logo.png" alt="ZID"><div><h2>Consultation</h2><div class="vs">${esc(me())} · ${dt(now)} · ${esc(verTxt())}</div></div><div class="sp"></div>
     <button data-vg="upd">Actualiser</button><button data-vg="sell" class="vsell">Passer en vente</button><button data-vg="out" class="pri">Quitter</button></div>
    <div class="vday"><button data-vg="prev">‹</button><b>${vwLab(day)}${isT?'':' · '+dl(day)}</b><button data-vg="next" ${isT?'disabled':''}>›</button>${isT?'':'<button data-vg="tod" class="vtod">Revenir à aujourd\'hui</button>'}</div>
    ${(()=>{let A=[];try{A=dayAnom(day)}catch(e){}return A.length?`<div class="anom"><b>Journée pas normale</b>${A.map(a=>`<div><span>${a.t?hm(a.t):''}</span>${esc(a.txt)}</div>`).join('')}</div>`:''})()}
@@ -2063,7 +2063,7 @@ function ntfyOpt(){S.ntfy=S.ntfy||{topic:'',on:0};const N=S.ntfy;if(!N.topic){N.
    <div class="foot"><button data-x>Fermer</button></div>`,{
    on:()=>{N.on=N.on?0:1;audit('réglage',`Notifications téléphone ${N.on?'activées':'coupées'}`);save();ntfyOpt()},
    nn:()=>modal(`<h3>Changer le nom ?</h3><p>Les téléphones abonnés à l'ancien nom ne recevront plus rien. Il faudra réécrire le nouveau nom dans l'appli ntfy.</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok>Changer</button></div>`,{ok:()=>{N.topic=ntfyNew();audit('réglage','Notifications téléphone : nouveau nom');save();ntfyOpt()}}),
-   ts:()=>{if(!N.on)return toast('Active d\'abord les notifications');notifyOwners('Test MON RESTO','Si tu lis ceci, les notifications marchent. Envoyé par '+me());toast('Test envoyé');setTimeout(ntfyOpt,2500)}})}
+   ts:()=>{if(!N.on)return toast('Active d\'abord les notifications');notifyOwners('Test ZID','Si tu lis ceci, les notifications marchent. Envoyé par '+me());toast('Test envoyé');setTimeout(ntfyOpt,2500)}})}
 
 function expModal(){
   const sh=shift();let cat='',v='',oth='',who='';const isO=()=>cat.startsWith('Autre'),isP=()=>PAYC.includes(cat);
@@ -2107,7 +2107,7 @@ const PHONE_SVG='<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12"
 function qr(url,size){try{if(!url||typeof qrcode!=='function')return'';const q=qrcode(0,'M');q.addData(url);q.make();
   const n=q.getModuleCount(),c=size/n;let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x*c} ${y*c}h${c}v${c}h-${c}z`;
   return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" shape-rendering="crispEdges"><path d="${d}" fill="#111"/></svg>`}catch(e){return''}}
-function paperHead(o,k){return `${k.logo?'<img class="lgt" src="img/logo-ticket.png" alt="MON RESTO">':`<h4 class="cb" style="font-size:34px">${esc(k.nom)}</h4>`}
+function paperHead(o,k){return `${k.logo?'<img class="lgt" src="img/logo-ticket.png" alt="ZID">':`<h4 class="cb" style="font-size:34px">${esc(k.nom)}</h4>`}
   ${k.accroche?`<div class="acc">${esc(k.accroche)}</div>`:''}${k.adresse?`<div class="addr">${esc(k.adresse)}</div>`:''}
   ${k.haut?`<div class="promo">${esc(k.haut)}</div>`:''}
   <div class="num"><small>Commande n°</small><b class="cb">${o.no}</b><span>${CH[o.ch].toUpperCase()}</span></div>
@@ -2117,7 +2117,7 @@ function tkParts(o,k){
   const lg=o.lang||'fr',L=TR[lg];const nm=l=>lg==='ar'&&AR[l.pid]?(l.sup?'+ ':'')+AR[l.pid]+(l.promo?' '+L.gift:''):l.promo&&lg!=='fr'?l.name.replace(/ OFFERT$/,' '+L.gift):l.name;
   const cm=c=>lg==='ar'&&c?c.split(', ').map(x=>CAR[x]||x).join('، '):c,zn=z=>lg==='ar'&&ZAR[z]?ZAR[z]:z==='—'?'':z;
   const items=[...o.lines.map(l=>({q:l.qty,n:nm(l),v:fmt(l.qty*l.price),c:cm([l.emp?'À emporter':'',...(l.comment||'').split(', ').filter(x=>cmts().includes(x))].filter(Boolean).join(', '))})),...(o.fee?(o.fee.pct&&!o.fee.offered?[{q:1,n:L.fee,v:fmt(o.fee.amount-o.fee.metAmt)},{q:1,n:(lg==='ar'?(o.fee.met==='pluie'?'زيادة المطر':'زيادة الحر')+' +'+o.fee.pct+'%':(o.fee.met==='pluie'?'Supplément pluie':'Supplément canicule')+' +'+o.fee.pct+' %'),v:fmt(o.fee.metAmt)}]:[{q:1,n:(L.fee+' '+(o.fee.lieu?'':zn(o.fee.zone))).trim(),v:o.fee.offered?L.free:fmt(o.fee.amount)}]):[])];
-  return{t,n,items,tel:k.telClient&&n.tel?fmtTel(n.tel):'',ig:k.insta?qr(k.insta,74):'',gm:k.google?qr(k.google,74):'',date:dt(o.paidAt||Date.now())};
+  return{t,n,items,tel:k.telClient&&n.tel?fmtTel(n.tel):'',ig:k.insta?qr(k.insta,74):'',gm:k.google?qr(k.google,100):'',date:dt(o.paidAt||Date.now())};
 }
 function clientTicket(o,title,k=S.tk,style){
   const st=style||k.style||'s1',P=tkParts(o,k),{t,n}=P,e=esc;
@@ -2136,7 +2136,7 @@ function clientTicket(o,title,k=S.tk,style){
     const qq=(P.ig||P.gm)?`<div style="display:flex;gap:14px;justify-content:center">${P.ig?`<div class="qrb">${P.ig}<span>${e(tx(k.instaTxt,'instaTxt'))}</span></div>`:''}${P.gm?`<div class="qrb">${P.gm}<span>${L.gq}</span></div>`:''}</div>`:'';
     const av=k.avis?`${e(tx(k.avis,'avis'))} ${L.gm.replace(/^(sur|on|على) /,'$1&nbsp;').replace('Google Maps','<bdi dir="ltr">Google&nbsp;Maps</bdi>')}`:'';
     const pms=(o.pmNow||(o.status==='paid'?[]:S.promos.filter(p=>p.on&&promoActive(p,{ch:p.canaux[0]||o.ch}))).map(p=>typeof p==='string'?p:p.nom+(p.de&&p.a?` · ${p.de}–${p.a}`:'')));
-    return `<div class="paper sx s2" dir="${lg==='ar'?'rtl':'ltr'}"><div class="hd">${k.logo?'<img src="img/logo-ticket.png" alt="MON RESTO">':`<b style="font-size:30px">${e(k.nom)}</b>`}<div>${e(k.adresse)}</div></div><div class="bd">
+    return `<div class="paper sx s2" dir="${lg==='ar'?'rtl':'ltr'}"><div class="hd">${k.logo?'<img src="img/logo-ticket.png" alt="ZID">':`<b style="font-size:30px">${e(k.nom)}</b>`}<div>${e(k.adresse)}</div></div><div class="bd">
     ${ev?`<div class="evb">${ev.m?svgM(ev.m):''}<small>${e(ev.s[lg])}</small><b style="font-size:${ev.w[lg].length>24?12.5:ev.w[lg].length>17?14.5:17}px">${e(ev.w[lg]).replace(/ ([!?])/g,'&nbsp;$1')}</b></div>`:''}
     ${k.haut?`<div class="tag">${e(k.haut)}</div>`:''}<div class="no"><b>N°${o.no}</b><span>${L.ch[o.ch].toUpperCase()}</span></div>
     <div class="meta"><span>${P.date}</span><span><bdi>${e(o.v)}</bdi></span></div>${tt}
@@ -2149,7 +2149,7 @@ function clientTicket(o,title,k=S.tk,style){
     ${pms.length?`<div class="pm">${L.now}<b>${pms.map(e).join('<br>')}</b></div>`:''}
     <div class="ft"><div>${k.tel?`<b dir="ltr">${e(k.tel)}</b>`:''}${av}${k.bas?`<br>${e(tx(k.bas,'bas'))}`:''}</div>${qq}</div>
 </div></div>`;}
-  if(st==='s3')return `<div class="paper sx s3">${k.logo?'<img class="lg3" src="img/logo-ticket.png" alt="MON RESTO">':''}
+  if(st==='s3')return `<div class="paper sx s3">${k.logo?'<img class="lg3" src="img/logo-ticket.png" alt="ZID">':''}
     ${k.accroche?`<div class="acc">${e(k.accroche)}</div>`:''}<div class="ad">${e(k.adresse)}${k.tel?'<br>'+e(k.tel):''}</div>
     ${k.haut?`<div class="orn">${e(k.haut)}</div>`:'<div class="orn">✦</div>'}
     <div class="no"><small>Commande</small><b>${o.no}</b><span>${CH[o.ch]}</span></div><div class="meta">${P.date} · servi par ${e(o.v)}</div>${tag}
@@ -2157,7 +2157,7 @@ function clientTicket(o,title,k=S.tk,style){
     <div class="orn">✦</div>${P.items.map(i=>`<div class="it"><span>${i.q}</span><span>${e(i.n.charAt(0)+i.n.slice(1).toLowerCase())}</span><span class="d"></span><span>${i.v}</span>${i.c?`<em>${e(i.c)}</em>`:''}</div>`).join('')}
     <div class="orn">✦</div><div class="tt"><span>Total</span><b>${fmt(t.total)} DA</b></div>${disc}${cash}${ref}
     <div class="orn">✦</div><div class="ft">${k.bas?`<i>${e(k.bas)}</i>`:''}${avis}</div>${qrs}</div>`;
-  return `<div class="paper sx s1">${k.logo?'<img class="lg1" src="img/logo-ticket.png" alt="MON RESTO">':`<div style="text-align:center;font-size:24px;font-weight:300;letter-spacing:.3em">${e(k.nom)}</div>`}
+  return `<div class="paper sx s1">${k.logo?'<img class="lg1" src="img/logo-ticket.png" alt="ZID">':`<div style="text-align:center;font-size:24px;font-weight:300;letter-spacing:.3em">${e(k.nom)}</div>`}
     <div class="ad">${e(k.adresse)}${k.tel?`<br>${e(k.tel)}`:''}</div>${k.haut?`<div class="ad" style="margin-top:8px;color:#111">${e(k.haut)}</div>`:''}
     <hr class="hl"><div class="no"><small>Commande</small><b>${o.no}</b><span>${CH[o.ch]}</span></div><div class="meta">${P.date} · ${e(o.v)}</div>${tag}
     ${P.tel||n.client||n.adresse?`<hr class="hl"><div class="cl">${P.tel?`<b>${e(P.tel)}</b>`:''}<span>${e(n.client||'')}${n.client&&n.adresse?' · ':''}${e(n.adresse||'')}</span></div>`:''}
@@ -2181,7 +2181,7 @@ function tkEditor(){
   const ck=(id,on,txt)=>`<label class="ck"><input type="checkbox" id="${id}" ${on?'checked':''}>${txt}</label>`;
   modal(`<h3>Mon ticket de caisse</h3><div class="tke"><div class="fl">
 
-   ${ck('c1',k.logo,'Logo MON RESTO en haut')}
+   ${ck('c1',k.logo,'Logo ZID en haut')}
    <label>Nom du restaurant (si pas de logo)<input id="t1" value="${esc(k.nom)}"></label>
    <label>Petite phrase sous le logo<input id="t6" value="${esc(k.accroche)}"></label>
    <label>Adresse<input id="t2" value="${esc(k.adresse)}"></label>
@@ -2190,7 +2190,7 @@ function tkEditor(){
    <input id="t7" type="hidden" value="${esc(k.slogan)}">
    <label>Lien Instagram (QR code)<input id="t8" value="${esc(k.insta)}"></label>
    <label>Texte sous le QR Instagram<input id="t9" value="${esc(k.instaTxt)}"></label>
-   <input id="t10" type="hidden" value="${esc(k.google)}">
+   <label>Lien avis Google (QR code sur le ticket)<input id="t10" value="${esc(k.google)}" placeholder="https://g.page/r/…/review"></label>
    <label>Texte avis Google<input id="t11" value="${esc(k.avis)}"></label>
    <label>Message en bas<textarea id="t5" rows="2">${esc(k.bas)}</textarea></label>
    ${ck('c3',k.telClient,'Imprimer le téléphone du client')}
@@ -2506,7 +2506,7 @@ function summary(day){
   const yr=os.reduce((a,o)=>a+T(o).yrem,0),disc=os.reduce((a,o)=>a+T(o).disc+T(o).promo,0),cx=S.orders.filter(o=>o.status==='cancelled'&&o.cancel&&dayOf(o.cancel.t)===day).length+S.events.filter(e=>dayOf(e.t)===day&&e.type==='commande annulée').length;
   const sh=S.shifts.filter(x=>x.closed&&dayOf(x.closed)===day),ec=sh.filter(x=>x.ecart),outs=Object.keys(S.out).map(id=>prod(id).name);
   const [y,m,d]=day.split('-');const dd=`${d}/${m}/${y}`;const ex=(S.exp||[]).filter(e=>!e.del&&dayOf(e.t)===day),ext=ex.reduce((a,e)=>a+e.amount,0),LB=livBilan(os),PS=prepStats(S.orders.filter(o=>o.kAt&&dayOf(o.kAt)===day));
-  const txt=[`MON RESTAURANT · ${dd}`,`Chiffre : ${fmt(ca)} DA`,`Tickets : ${n}${n?' · panier moyen '+fmt(Math.round(ca/n))+' DA':''}`,
+  const txt=[`ZID · ${dd}`,`Chiffre : ${fmt(ca)} DA`,`Tickets : ${n}${n?' · panier moyen '+fmt(Math.round(ca/n))+' DA':''}`,
     ...byCh.map(([c,l])=>`${c} : ${l.length} · ${fmt(l.reduce((a,o)=>a+T(o).total,0))} DA`),
     top.length?'Top : '+top.map(([k,v])=>`${k} ×${v}`).join(', '):'',
     PS.n?`Cuisine : ${PS.avg} min en moyenne${PS.late?' · '+PS.late+' en retard':''}`:'',`Remises et promos : ${fmt(disc)} DA`,(()=>{const x=yasStats(day,day);return x.n?`Yassir garde : ${fmt(x.com)} DA (${String(x.pct).replace('.',',')} % du prix carte)`:''})(),`Annulations : ${cx}${un.length?' · livraisons pas payées : '+un.length:''}`,
@@ -2560,7 +2560,7 @@ function dayFig(day){const os=S.orders.filter(o=>o.status==='paid'&&o.paidAt&&da
   const cx=S.orders.filter(o=>o.status==='cancelled'&&o.cancel&&dayOf(o.cancel.t)===day).length;
   return{os,n:os.length,ca,byCh,disc,ex,ext,exg,ls,lst,reste:ca-ext-lst,sh,cx,rf}}
 function dayTicket(day){const F=dayFig(day),row=(a,b,c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`;const [y,m,d]=day.split('-');
-  return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="MON RESTO" style="height:44px"><div class="ccl" style="font-weight:900;font-size:20px">CLÔTURE DE LA JOURNÉE</div>
+  return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="ZID" style="height:44px"><div class="ccl" style="font-weight:900;font-size:20px">CLÔTURE DE LA JOURNÉE</div>
    ${row('Journée du',`${d}/${m}/${y}`)}${row('Imprimé le',dt(Date.now()))}<hr>
    <div class="bd" style="text-align:center">CE QU'ON A FAIT</div>
    ${row('Tickets encaissés',F.n)}${F.byCh.map(([c,l])=>row(`${c} (${l.length})`,fmt(l.reduce((a,o)=>a+totals(o).total,0)))).join('')}
@@ -2578,7 +2578,7 @@ function dayTicket(day){const F=dayFig(day),row=(a,b,c='')=>`<div class="r ${c}"
    ${(()=>{const l=F.sh.filter(x=>x.kind==='nuit').slice(-1)[0];return l?row('Fond laissé pour demain',fmt(l.laisse||0)+' DA')+row('Recette retirée',fmt(l.verse||0)+' DA','bd'):''})()}</div>`}
 function closeTicket(sh,r){
   const row=(a,b,c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`;
-  return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="MON RESTO" style="height:44px"><div class="ccl" style="font-weight:900;font-stretch:115%;font-size:20px">CLÔTURE DE CAISSE</div>
+  return `<div class="paper"><img class="lgt" src="img/logo-ticket.png" alt="ZID" style="height:44px"><div class="ccl" style="font-weight:900;font-stretch:115%;font-size:20px">CLÔTURE DE CAISSE</div>
    ${row((sh.team||[]).length>1?'Caissiers':'Caissier',esc(vsOf(sh)))}${(sh.team||[]).length>1?byCashier(sh).map(([k,v])=>row('· encaissé par '+esc(k),fmt(v)+' DA')).join(''):''}${row('Ouverture',dt(sh.open))}${row('Fermeture',dt(sh.closed))}
    ${(sh.crew||[]).length?`<div class="sm">Équipe : ${sh.crew.map(c=>esc(c.n)).join(', ')}</div>`:''}<hr>
    ${row('Tickets encaissés',r.n)}${r.byCh.map(([n,l])=>row(`${n} (${l.length})`,fmt(l.reduce((a,o)=>a+totals(o).total,0)))).join('')}<hr>
@@ -2609,7 +2609,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:4px 2px;border-bottom:1p
 tr.bd td{font-weight:900;border-top:2px solid #111;border-bottom:0}tr.neg td.n{color:#c62818}.mut{color:#888}
 .sig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.sig div{border-top:1.5px dashed #111;padding-top:6px;font-weight:700;height:60px}
 .ft{margin-top:10px;text-align:center;color:#888;font-size:10px}</style></head><body>
-<div class="hd">${logo?`<img src="${logo}" alt="MON RESTO">`:'<b style="font-size:28px">MON RESTO</b>'}<div><h1>Clôture de caisse</h1><div class="sub">MON RESTAURANT · ${dt(sh.closed)}</div></div></div>
+<div class="hd">${logo?`<img src="${logo}" alt="ZID">`:'<b style="font-size:28px">ZID</b>'}<div><h1>Clôture de caisse</h1><div class="sub">ZID · ${dt(sh.closed)}</div></div></div>
 <div class="info"><div><small>${(sh.team||[]).length>1?'Caissiers':'Caissier'}</small><b>${esc(vsOf(sh))}</b></div><div><small>Ouverture</small><b>${dt(sh.open)}</b></div><div><small>Fermeture</small><b>${dt(sh.closed)}</b></div><div><small>Équipe</small><b>${(sh.crew||[]).map(c=>esc(c.n)).join(', ')||'—'}</b></div></div>
 <div class="kpi"><div class="k1"><small>Total encaissé</small><b>${fmt(r.total)} DA</b></div><div class="k2"><small>Tickets encaissés</small><b>${r.n}</b></div><div class="${ecC}"><small>Écart de caisse</small><b>${ec>0?'+':''}${fmt(ec)} DA</b></div></div>
 <div class="cols"><div>
@@ -2639,7 +2639,7 @@ function closeText(sh,r){
   const L=[],sep='———————————',sum=l=>fmt(l.reduce((a,o)=>a+totals(o).total,0));
   const os=S.orders.filter(o=>o.shift===sh.id&&(o.status==='paid'||o.status==='cancelled'));
   const top={};os.filter(o=>o.status==='paid').forEach(o=>o.lines.forEach(l=>{top[l.name]=(top[l.name]||0)+l.qty}));
-  L.push('*MON RESTAURANT · CLÔTURE DE CAISSE*',`Caissier : ${vsOf(sh)}`,`Ouverture : ${dt(sh.open)}`,`Fermeture : ${dt(sh.closed)}`);
+  L.push('*ZID · CLÔTURE DE CAISSE*',`Caissier : ${vsOf(sh)}`,`Ouverture : ${dt(sh.open)}`,`Fermeture : ${dt(sh.closed)}`);
   if((sh.crew||[]).length)L.push(`Équipe : ${sh.crew.map(c=>c.n).join(', ')}`);
   L.push(sep,`*Tickets encaissés : ${r.n}*`,...r.byCh.map(([n,l])=>`• ${n} (${l.length}) : ${sum(l)} DA`));
   L.push(sep,`Ventes articles : ${fmt(r.prod)} DA`);
@@ -3080,6 +3080,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r33',v:33,t:'Version 33 · Couleurs ZIDZID + QR avis Google',d:'25 décembre 2026',it:[
+  ['La caisse prend l\'identité ZIDZID : le logo burger, le bordeaux, le jaune et le blanc cassé. Le logo est aussi sur le ticket.',''],
+  ['En bas du ticket client, un QR code : le client le scanne avec son téléphone et arrive sur ZID dans Google Maps pour laisser un avis.',''],
+  ['Le partenaire peut mettre le lien direct « Demander des avis » de Google dans Réglages › Ticket › Lien avis Google.','']]},
  {id:'r32',v:32,t:'Version 32 · Le partenaire vend sur la même caisse',d:'17 décembre 2026',it:[
   ['Le partenaire vend sur la caisse ouverte du manager, avec le même fond : il ne recompte rien.',''],
   ['Ses ventes sont notées à son nom et comptées dans la caisse du manager à la clôture.',''],
@@ -3169,7 +3173,7 @@ function planDoc(w,ppl,days,val){const JL=['Dimanche','Lundi','Mardi','Mercredi'
   const cell=(n,i)=>{const v=val(n,i);if(!v)return '<td><span class="c r">Repos</span></td>';if(i===FRI_I)return `<td><span class="c f">${plLab(v,i,n)}</span></td>`;
     return v==='m'?'<td><span class="c m">9h30</span></td>':v==='s'?'<td><span class="c s">17h</span></td>':'<td><span class="c d">9h30 + 17h</span></td>'};
   const cnt=(i,k)=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).length;
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Planning MON RESTO</title><!--FONTS-->
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Planning ZID</title><!--FONTS-->
 <style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;font:13px/1.35 Archivo,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hd{display:flex;align-items:center;gap:18px;border-bottom:3px solid #111;padding-bottom:10px;margin-bottom:12px}.hd img{height:46px}.hd h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.01em;text-transform:uppercase}.hd p{margin:2px 0 0;font-size:15px;font-weight:700}
 .hd .r{margin-left:auto;text-align:right;font-family:Georgia,serif;font-style:italic;font-size:14px}.hd .r small{display:block;font-family:Archivo,Arial,sans-serif;font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#555}
@@ -3178,7 +3182,7 @@ td{text-align:center;padding:0;height:34px}td.n{text-align:left;font-weight:900;
 .m{background:#ffd900}.s{background:#ff6e00}.d{background:#111;color:#fff}.f{background:#ffb380}.r{border-color:#ddd;color:#aaa;font-weight:600;font-size:12px}
 tr.t td{font-size:11px;color:#555;height:auto;padding-top:4px}.lg{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12px;align-items:center}.lg .c{display:inline-flex;height:22px;padding:0 10px;margin-right:6px;font-size:12px}
 .ft{margin-top:14px;border-top:1px solid #111;padding-top:6px;display:flex;justify-content:space-between;font-size:11px;color:#555}</style></head><body>
-<div class="hd"><img src="__LOGO__" alt="MON RESTO"><div><h1>Planning de la semaine</h1><p>Du dimanche ${dt(days[0]).slice(0,5)} au samedi ${dt(days[6]).slice(0,5)}</p></div><div class="r">Mon restaurant<small>16000, Bordj El Kiffan, Algérie</small></div></div>
+<div class="hd"><img src="__LOGO__" alt="ZID"><div><h1>Planning de la semaine</h1><p>Du dimanche ${dt(days[0]).slice(0,5)} au samedi ${dt(days[6]).slice(0,5)}</p></div><div class="r">Mon restaurant<small>16000, Bordj El Kiffan, Algérie</small></div></div>
 <table><thead><tr><th style="background:#fff"></th>${days.map((t,i)=>`<th class="${i===FRI_I?'fr':''}">${JL[i]}<small>${dt(t).slice(0,5)}</small></th>`).join('')}</tr></thead>
 <tbody>${ppl.map(x=>`<tr><td class="n">${esc(x.n)}</td>${days.map((t,i)=>cell(x.n,i)).join('')}</tr>`).join('')}
 <tr class="t"><td class="n" style="font-size:11px;color:#555">Total</td>${days.map((t,i)=>`<td>${i===FRI_I?cnt(i,'s')+' personne(s)':cnt(i,'m')+' matin · '+cnt(i,'s')+' soir'}</td>`).join('')}</tr></tbody></table>
@@ -3202,7 +3206,7 @@ function planning(){const w=plW||ptWeekStart(Date.now()),ed=planEd();plW=w;S.pla
    pl:b=>{if(!ed)return;const[n,i]=b.dataset.pl.split('|'),cy=+i===FRI_I?['','s']:['','m','s','d'],v=val(n,i),nv=cy[(cy.indexOf(v)+1)%cy.length];
      S.plan[w]=S.plan[w]||{};S.plan[w][n]=S.plan[w][n]||{};if(nv)S.plan[w][n][i]=nv;else delete S.plan[w][n][i];
      audit('planning',`${n} · ${PLJ[i]} ${dt(days[i]).slice(0,5)} : ${plLab(nv,+i,n)||'repos'}`);save();planning()},
-   pwa:()=>{const T=['*PLANNING MON RESTO* · semaine du '+dt(w).slice(0,5)+' au '+dt(days[6]).slice(0,5)];days.forEach((t,i)=>{const L=k=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).map(x=>i===FRI_I&&FRI_P[ptKey(x.n)]?x.n+' ('+plLab('s',6,x.n)+')':x.n).join(', ')||'—';
+   pwa:()=>{const T=['*PLANNING ZID* · semaine du '+dt(w).slice(0,5)+' au '+dt(days[6]).slice(0,5)];days.forEach((t,i)=>{const L=k=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).map(x=>i===FRI_I&&FRI_P[ptKey(x.n)]?x.n+' ('+plLab('s',6,x.n)+')':x.n).join(', ')||'—';
        T.push('','*'+PLJ[i]+' '+dt(t).slice(0,5)+'*',...(i===FRI_I?['15h30 : '+L('s')]:['9h30 : '+L('m'),'17h : '+L('s')]))});
      audit('planning',`Planning semaine du ${dt(w).slice(0,5)} envoyé sur WhatsApp`);
      window.open('https://wa.me/?text='+encodeURIComponent(T.join('\n')),'_blank');toast('WhatsApp s\'ouvre : choisis le groupe du personnel')},
@@ -3219,7 +3223,7 @@ function planning(){const w=plW||ptWeekStart(Date.now()),ed=planEd();plW=w;S.pla
      sendToPrinters([`<div class="paper"><div style="font-weight:900;font-size:18px;text-align:center">PLANNING</div><div style="text-align:center">Semaine du ${dt(w).slice(0,5)} au ${dt(days[6]).slice(0,5)}</div>${rows}</div>`]);toast(APP?'Planning envoyé à l\'imprimante':'Planning prêt')}},'wide')}
 
 /* ---------- WhatsApp (WhatsApp Web dans Chrome, message tout prêt) ---------- */
-const WAMSG0=['Bonjour, votre commande MON RESTO est confirmée. Merci !','Bonjour, merci de nous appeler directement pour commander.','Votre commande MON RESTO est prête.','Votre commande MON RESTO est en route.','Désolé, nous sommes fermés pour le moment.'];
+const WAMSG0=['Bonjour, votre commande ZID est confirmée. Merci !','Bonjour, merci de nous appeler directement pour commander.','Votre commande ZID est prête.','Votre commande ZID est en route.','Désolé, nous sommes fermés pour le moment.'];
 const waMsgs=()=>S.wamsgs||WAMSG0;
 const waNum=t=>{const d=String(t||'').replace(/\D/g,'');return d.startsWith('213')?d:d.startsWith('0')?'213'+d.slice(1):d};
 const waOpen=(tel,txt)=>{window.open(tel?`https://web.whatsapp.com/send?phone=${waNum(tel)}${txt?'&text='+encodeURIComponent(txt):''}`:'https://web.whatsapp.com/','_blank');toast(APP?'WhatsApp s\'ouvre dans Chrome':'WhatsApp ouvert')};
@@ -3255,7 +3259,7 @@ function remModal(back){let who='',mot='',amt=0;
   draw()}
 function remList(){let f='';
   const draw=()=>{const L=(S.rem||[]).filter(r=>!f||r.who===f).slice().reverse(),tot={};(S.rem||[]).forEach(r=>{tot[r.who]=(tot[r.who]||0)+(r.amt||0)});
-   modal(`<h3>Remarques équipe</h3><p class="hint">Seulement pour les propriétaires. Les caissiers et gérants peuvent en ajouter (appui long sur le logo MON RESTO) mais ne les voient pas.</p>
+   modal(`<h3>Remarques équipe</h3><p class="hint">Seulement pour les propriétaires. Les caissiers et gérants peuvent en ajouter (appui long sur le logo ZID) mais ne les voient pas.</p>
    <div class="row" style="margin:0 0 6px"><button class="chip ${!f?'on':''}" data-rf="" style="padding:0 12px">Tous</button>${Object.keys(tot).sort().map(n=>`<button class="chip ${f===n?'on':''}" data-rf="${esc(n)}" style="padding:0 12px">${esc(n)}${tot[n]?' · '+fmt(tot[n])+' DA':''}</button>`).join('')}</div>
    ${L.length?`<div class="list">${L.map(r=>`<div class="stp"><span style="flex:1"><b>${esc(r.who)}</b> · ${esc(r.mot)}<br><small class="hint">${dt(r.t)} · noté par ${esc(r.by)}</small></span><b>${r.amt?'− '+fmt(r.amt)+' DA':''}</b><button data-rx="${r.id}">Retirer</button></div>`).join('')}</div>`:'<p class="hint">Aucune remarque.</p>'}
    <div class="foot"><button data-x>Fermer</button><button class="btn-ok" data-new>+ Remarque</button></div>`,{
