@@ -802,7 +802,7 @@ const cmts=()=>S.cmts||COMMENTS0;
 const KEY='intik_caisse_v1';let TEST=false;try{localStorage.removeItem(KEY+'_test')}catch(e){}
 const PINS1={};
 const TEAM0=()=>[{n:'PARTENAIRE',role:'owner',pin:'1234'},{n:'CAISSIER',role:'caissier',pin:'0000'}];
-const TK0=()=>({logo:true,nom:'ZIDZID',google:'https://www.google.com/maps/search/?api=1&query=ZID+fast+food+Bordj+El+Kiffan',accroche:'',adresse:'16000, Bordj El Kiffan, Algérie',tel:'',haut:'',slogan:'',style:'s2',
+const TK0=()=>({logo:true,nom:'ZIDZID',google:'https://search.google.com/local/writereview?placeid=ChIJTZPYEwBFjhIRLBSeGQ5aKyI',accroche:'',adresse:'16000, Bordj El Kiffan, Algérie',tel:'',haut:'',slogan:'',style:'s2',
   insta:'',instaTxt:'',google:'',avis:'Tu as aimé ? Laisse-nous un avis',bas:'Merci et à bientôt !',telClient:true,mascotte:false});
 const blank=()=>({day:'',n:0,orders:[],shifts:[],events:[],yassir:{},me:null,tk:TK0(),promos:[{id:'ex1',nom:'Happy hour Loaded Fries',on:false,type:'pct',cible:'g:fri',val:20,cadeau:'crz',seuil:2000,jours:[1,2,3,4],de:'17:00',a:'19:00',debut:'',fin:'',canaux:[]}]});
 let S=blank();
@@ -827,7 +827,7 @@ if(!S.wkV2){// le patron (8 déc) : semaine samedi→vendredi devient dimanche�
   (S.exp||[]).forEach(e=>{if(e.wk)e.wk=nw(+e.wk+864e5)});(S.pay||[]).forEach(p=>{if(p.w)p.w=nw(+p.w+864e5)});
   S.wkV2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* (réglage propre à l'autre restaurant retiré) */
-if(!S.promos)S.promos=blank().promos;if(!S.team)S.team=TEAM0();if(!S.staff)S.staff=[];if(!S.evt)S.evt={off:{},dates:{},force:null};if(!S.out)S.out={};if(!S.staffV1){S.staffV1=1;S.staffV2=1;S.staffV3=1}if(!S.teamV2){S.teamV2=1}if(S.me&&!S.team.some(x=>x.n===S.me.v))S.me=null;S.tk=Object.assign(TK0(),S.tk);if(!S.tk.zidV1){S.tk.zidV1=1;if(!S.tk.nom||/MON RESTAU?R?A?N?T?/.test(S.tk.nom))S.tk.nom='ZIDZID';if(!S.tk.google)S.tk.google='https://www.google.com/maps/search/?api=1&query=ZID+fast+food+Bordj+El+Kiffan';if(!S.tk.avis)S.tk.avis='Tu as aimé ? Laisse-nous un avis'}S.tk.style='s2';if(!S.tk.v3){S.tk.slogan='';S.tk.avis='Tu as aimé ? Laisse-nous un avis';S.tk.style=S.tk.style||'s1';S.tk.v3=1}if(!S.tk.v2){Object.assign(S.tk,{accroche:TK0().accroche,slogan:TK0().slogan,insta:TK0().insta,instaTxt:TK0().instaTxt,avis:TK0().avis,mascotte:false,v2:1})}
+if(!S.promos)S.promos=blank().promos;if(!S.team)S.team=TEAM0();if(!S.staff)S.staff=[];if(!S.evt)S.evt={off:{},dates:{},force:null};if(!S.out)S.out={};if(!S.staffV1){S.staffV1=1;S.staffV2=1;S.staffV3=1}if(!S.teamV2){S.teamV2=1}if(S.me&&!S.team.some(x=>x.n===S.me.v))S.me=null;S.tk=Object.assign(TK0(),S.tk);if(!S.tk.zidV2){S.tk.zidV2=1;if(!S.tk.google||/maps\/search/.test(S.tk.google))S.tk.google='https://search.google.com/local/writereview?placeid=ChIJTZPYEwBFjhIRLBSeGQ5aKyI'}if(!S.tk.zidV1){S.tk.zidV1=1;if(!S.tk.nom||/MON RESTAU?R?A?N?T?/.test(S.tk.nom))S.tk.nom='ZIDZID';if(!S.tk.google)S.tk.google='https://search.google.com/local/writereview?placeid=ChIJTZPYEwBFjhIRLBSeGQ5aKyI';if(!S.tk.avis)S.tk.avis='Tu as aimé ? Laisse-nous un avis'}S.tk.style='s2';if(!S.tk.v3){S.tk.slogan='';S.tk.avis='Tu as aimé ? Laisse-nous un avis';S.tk.style=S.tk.style||'s1';S.tk.v3=1}if(!S.tk.v2){Object.assign(S.tk,{accroche:TK0().accroche,slogan:TK0().slogan,insta:TK0().insta,instaTxt:TK0().instaTxt,avis:TK0().avis,mascotte:false,v2:1})}
 /* Sécurité (le patron 9 déc) : si la caisse n'arrive plus à enregistrer, on le dit tout de suite (avant : silencieux) */
 let saveBad=0;
 const save=()=>{try{localStorage.setItem(TEST?KEY+'_test':KEY,JSON.stringify(S));if(saveBad){saveBad=0;const b=document.getElementById('saveErr');if(b)b.remove()}}catch(e){if(!TEST)saveFail(e)}};
@@ -3080,6 +3080,8 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r34',v:34,t:'Version 34 · Le QR du ticket ouvre directement les avis Google',d:'25 décembre 2026',pour:['owner','gerant'],it:[
+  ['Le QR code du ticket ouvre maintenant directement la page « Laisser un avis » de votre fiche Google.','']]},
  {id:'r33',v:33,t:'Version 33 · Couleurs ZIDZID + QR avis Google',d:'25 décembre 2026',it:[
   ['La caisse prend l\'identité ZIDZID : le logo burger, le bordeaux, le jaune et le blanc cassé. Le logo est aussi sur le ticket.',''],
   ['En bas du ticket client, un QR code : le client le scanne avec son téléphone et arrive sur ZID dans Google Maps pour laisser un avis.',''],
