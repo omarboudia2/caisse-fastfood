@@ -47,6 +47,7 @@ jobs:
 
   mac:
     runs-on: macos-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -74,6 +75,8 @@ jobs:
 
   publier:
     needs: [windows, mac]
+    # L'appli Mac ne bloque jamais l'installateur Windows (les machines Mac de GitHub sont parfois indisponibles).
+    if: ${{ always() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
