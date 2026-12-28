@@ -667,6 +667,13 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
 
 #bZ{background:#ff3b30!important;color:#fff!important;font-weight:700}
 #bLoss{color:#ff3b30}
+#bFour{color:var(--or)}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:flex-start}
+.fcard .fi{flex:1;min-width:0}
+.fcard .ft{font-size:22px;font-weight:800;letter-spacing:.5px;user-select:all}
+.fcard .fb{display:flex;flex-direction:column;gap:6px}
+.fcard .fb button{min-height:44px;padding:0 14px}
+.fcat{display:inline-block;background:var(--sel);color:var(--or);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;margin-left:6px}
 </style>
 </head>
 <body>
@@ -690,6 +697,7 @@ body :not(.paper,.paper *)[style*="background:var(--or)"]{color:#fff!important}
     <button id="bWa" class="icb wa" title="WhatsApp" aria-label="WhatsApp"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.2c0 3.5 3.3 6.8 6.8 6.8l1.2-1.6-2.2-1-.9.9c-1.2-.5-2.5-1.8-3-3l.9-.9-1-2.2z" fill="currentColor" stroke-width="1"/></svg></button>
     <button id="bExp" class="icb ex" title="Dépense" aria-label="Dépense"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></button>
     <button id="bLoss" class="icb ls" title="Perte" aria-label="Perte"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button><button id="bClo">Changer de caisse</button><button id="bZ" class="zb">Clôture</button>
+    <button id="bFour" class="icb fo hide" title="Fournisseurs" aria-label="Fournisseurs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h11v10h-11z"/><path d="M13.5 9.5h4l3 3.5v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></button>
     <button id="bOpt" class="icb" title="Réglages" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button id="bOut" class="pri">Retour</button>
   </div>
@@ -1210,7 +1218,7 @@ function askPin(v){
 }
 const WEBV='dev',WEBT=''; // remplis par build-src.py (version + heure de publication, heure d'Alger)
 const verTxt=()=>WEBV==='dev'?'Version d\'essai':`Version ${WEBV} · mise à jour le ${WEBT}`;
-const REMOTE=['PARTENAIRE','PATRON']; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
+const REMOTE=['PARTENAIRE','PATRON'];const isRemote=v=>REMOTE.includes(String(v).toUpperCase())||roleOf(v)==='owner'; // v73 : choix Consulter / Vendre à la connexion, bascule possible // le patron : il contrôle à distance, n'ouvre jamais la caisse et ne compte jamais le fond → mode consultation
 const viewMode=()=>!!(S.me&&S.me.view);
 /* le patron 9 déc : compte caisse de dépannage ; seulement vendre (pas de clôture, réglages, dépenses, pointage, liste noire, remboursement) */
 const isDep=()=>roleOf(me())==='depan';
@@ -1229,10 +1237,10 @@ document.addEventListener('click',e=>{if(!S.me||!isDep())return;const t=e.target
 function login(v,mode){
   if(roleOf(v)==='depan'&&!login._dn){MST=[];const N=[...new Set([...ptPeople().map(x=>x.n),...(S.team||[]).filter(m=>m.role==='caissier'||m.role==='gerant').map(m=>m.n.charAt(0)+m.n.slice(1).toLowerCase())])].sort((a,b)=>a.localeCompare(b));
     return modal(`<h3>Dépannage · qui vend ?</h3><p>Touche <b>ton nom</b>. Tout ce que tu fais sera noté à ton nom.</p><div class="ptb2">${N.map(n=>`<button data-dnm="${esc(n)}" class="pbx"><b>${esc(n)}</b></button>`).join('')}</div><div class="foot"><button data-x>Annuler</button></div>`,{dnm:b=>{login._dn=b.dataset.dnm;close();login(v,mode)}},'wide')}
-  if(REMOTE.includes(String(v).toUpperCase())&&!mode){MST=[];return modal(`<h3>Bonjour ${esc(v)}</h3><p>Tu veux faire quoi ?</p>
+  if(isRemote(v)&&!mode){MST=[];return modal(`<h3>Bonjour ${esc(v)}</h3><p>Tu veux faire quoi ?</p>
     <div class="vgr vchoice" style="grid-template-columns:1fr 1fr"><button data-cv style="font-size:24px;min-height:120px">Consulter<br><small style="font-size:14px;font-weight:600">rien à remplir</small></button><button data-sv style="font-size:24px;min-height:120px;background:var(--or)">Vendre<br><small style="font-size:14px;font-weight:600">comme un caissier</small></button></div><div class="foot"><button data-x>Annuler</button></div>`,{
     cv:()=>login(v,'view'),sv:()=>{audit('connexion',`${v} choisit de vendre`);login(v,'sell')}})}
-  if(REMOTE.includes(String(v).toUpperCase())&&mode==='view'){const o=S.shifts.find(s=>s.status==='ouverte');S.me={v,shift:o?o.id:null,view:1};audit('consultation',`${v} consulte la caisse (sans l'ouvrir)`);save();close();enterPos();return toast('Mode consultation : rien n\'est vendu ni ouvert')}
+  if(isRemote(v)&&mode==='view'){const o=S.shifts.find(s=>s.status==='ouverte');S.me={v,shift:o?o.id:null,view:1};audit('consultation',`${v} consulte la caisse (sans l'ouvrir)`);save();close();enterPos();return toast('Mode consultation : rien n\'est vendu ni ouvert')}
   dropNightShift();
   /* 17 déc : le partenaire vend sur la caisse ouverte du manager, avec le même fond (pas de caisse à lui, pas de recomptage). */
   const isOw=roleOf(v)==='owner';
@@ -1304,7 +1312,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
     d.onclick=e=>{const b=e.target.closest('[data-vg]');if(!b)return;const k=b.dataset.vg,dy=vwDay||today();
       const F={out:()=>{vwHide();$('bOut').click()},sell:()=>{const v=me();audit('connexion',`${v} passe en vente`);vwHide();login(v,'sell')},upd:()=>vwDash(),
         prev:()=>{vwDay=vwShiftDay(dy,-1);vwDash()},next:()=>{const n=vwShiftDay(dy,1);vwDay=n>=today()?null:n;vwDash()},tod:()=>{vwDay=null;vwDash()},
-        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},eq:()=>{if(isOwner())staffModal()},news:()=>newsList(),opt:()=>$('bOpt').click(),liv:deliveries,
+        tk:()=>{histQ={};histDay=dy;hist()},sum:()=>summary(dy),px:()=>{const o=S.shifts.find(x=>x.status==='ouverte');if(!o)return toast('Aucune caisse ouverte');S.me.shift=o.id;pointX()},sal:salaires,plan:()=>{plW=null;planning()},valid,his:history,rec:()=>ownRecap(null,true),four:()=>fourModal(),nom:()=>renameMe(),pt:whoHere,team:()=>{if(isOwner())team()},prods:()=>{if(isOwner())produits()},maj:()=>{if(isOwner())updOpt()},eq:()=>{if(isOwner())staffModal()},news:()=>newsList(),opt:()=>$('bOpt').click(),liv:deliveries,
         exp:()=>vwExp(dy),kit:()=>$('bKit').click(),kmsg:()=>kmsgModal(),can:()=>canette(),
         who:()=>{const n=b.dataset.n;if(!salAcc())return toast('Réservé aux propriétaires');if(!ptAll().some(x=>x.n===n))return toast(n+' n\'a pas de dossier');dossier(n,ptWeekStart(new Date(dy+'T12:00:00').getTime()))}};
       F[k]&&F[k]()};
@@ -1345,7 +1353,7 @@ function vwDash(){if(!viewMode())return vwHide();let d=$('vwd');if(!d){d=documen
    <div class="two"><div class="cd"><h4>Équipe ${isT?'aujourd\'hui':'ce jour-là'}</h4>${sh?`<div class="rw"><span>Caissier(s)</span><b>${esc(vsOf(sh))}</b></div>`:''}${pres}</div>
     <div class="cd"><h4>${isT?'Dernières ventes':'Ventes'}</h4>${last}</div></div>
    <div class="nav"><button data-vg="tk">Tickets</button><button data-vg="sum">Résumé du jour</button><button data-vg="px">Point en cours</button><button data-vg="liv">Livraisons</button><button data-vg="valid">Clôtures</button>
-    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="news">Nouveautés${newsUnread().length?` (${newsUnread().length})`:""}</button><button data-vg="eq">Équipiers et codes</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
+    <button data-vg="sal" class="ok">Pointage & salaires</button><button data-vg="pt">Qui est là</button><button data-vg="plan">Planning</button><button data-vg="his">Historique</button><button data-vg="four">Fournisseurs</button><button data-vg="nom">Mon nom</button><button data-vg="news">Nouveautés${newsUnread().length?` (${newsUnread().length})`:""}</button><button data-vg="eq">Équipiers et codes</button><button data-vg="maj">Mise à jour</button><button data-vg="opt">Réglages</button><button data-vg="kmsg" class="ok">Message à la cuisine</button><button data-vg="can">Canette personnel</button>${isOwner()?'<button data-vg="team" class="ok">Caisses et codes</button><button data-vg="prods" class="ok">Produits et prix</button>':''}</div>`}
 function enterPos(){setTimeout(()=>{try{dep0Check()}catch(e){}},2500);if(S.me&&login._dn&&roleOf(S.me.v)==='depan'){S.me.dn=login._dn;save()}$('login').classList.add('hide');$('pos').classList.remove('hide');if(!cur)cur=newOrder();render();if(viewMode())vwDash();else vwHide();ptAsk(()=>dblAsk(()=>ownRecap(newsAuto)));const ev=activeEvent(today());if(ev)setTimeout(()=>toast(`Aujourd'hui : ticket spécial « ${ev.nom} »`),400)}
 
 /* ---------- Rendu de la caisse ---------- */
@@ -1390,9 +1398,9 @@ function render(){
   const hh=activeNow(o);if(hh.length)$('tabs').insertAdjacentHTML('beforeend',`<span class="hh">${esc(hh.join(' · '))}</span>`);
   const on=$('tabs').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
   const nr=enRoute().length;$('bLiv').innerHTML='Livraisons'+(nr?`<i>${nr}</i>`:'');const ny=yWait().length;$('bYas').innerHTML='Yassir'+(ny?`<i>${ny}</i>`:'');kitBar();try{lateBar()}catch(e){}
-  $('aSend').disabled=!unsent(o).length;$('aStaff').classList.toggle('on',!!o.staffM);$('aStaff').textContent=o.staffM?'Équipe · '+o.staffM.n:'Repas équipe';$('aCash').disabled=!o.lines.length&&!o.fee;
+  $('aSend').disabled=!unsent(o).length;$('bFour').classList.toggle('hide',!isMgr());$('aStaff').classList.toggle('on',!!o.staffM);$('aStaff').textContent=o.staffM?'Équipe · '+o.staffM.n:'Repas équipe';$('aCash').disabled=!o.lines.length&&!o.fee;
   const sh=shift();
-  $('stt').innerHTML=`${hm(Date.now())} <span>·</span> ${esc(me())}${!viewMode()&&S.me&&REMOTE.includes(String(S.me.v).toUpperCase())?' <button class="vwbk" data-vwbk>Passer en consultation</button>':''} <span class="vv">${esc(verTxt())}</span>`;document.body.classList.toggle('view',viewMode());
+  $('stt').innerHTML=`${hm(Date.now())} <span>·</span> ${esc(me())}${!viewMode()&&S.me&&isRemote(S.me.v)?' <button class="vwbk" data-vwbk>Passer en consultation</button>':''} <span class="vv">${esc(verTxt())}</span>`;document.body.classList.toggle('view',viewMode());
 }
 setInterval(()=>{document.querySelectorAll('#tabs .tm').forEach(e=>{const m=Math.floor((Date.now()-+e.dataset.t0)/60000);e.textContent=m+' min';e.closest('.tb').classList.toggle('old',m>=45)})},30000);
 // quantité : − / + sur la ligne choisie (le patron : le pavé prenait trop de place)
@@ -1420,6 +1428,53 @@ function blkList(){const L=(S.black||[]).slice().sort((a,b)=>b.t-a.t),mg=isMgr()
   modal(`<h3>Liste noire · ${L.length} numéro${L.length>1?'s':''}</h3><p class="hint">Numéros qui commandent puis ne répondent plus. On les ajoute depuis « Tél. client ». La caisse prévient dès qu'on tape un numéro qui commence pareil.</p>
    <div class="list">${L.map(b=>`<div class="stp"><span style="flex:1"><b>${esc(fmtTel(b.tel))}</b> · ${esc(b.why)}${b.n>1?' · '+b.n+' fois':''}<br><small class="hint">${dt(b.t)} · ${esc(b.by)}</small></span>${mg?`<button class="rmb" data-bd="${b.tel}">Retirer</button>`:''}</div>`).join('')||'<p class="hint">Aucun numéro.</p>'}</div>
    <div class="foot"><button data-x>Fermer</button></div>`,{bd:b=>{blkDel(b.dataset.bd);blkList()}},'wide')}
+/* 28 déc : le partenaire peut changer son nom. Tout ce qui porte l'ancien nom (caisses, tickets, pointages…) passe au nouveau. */
+function renameDeep(o,a,b,skip){if(Array.isArray(o)){for(let i=0;i<o.length;i++){if(o[i]===a)o[i]=b;else if(o[i]&&typeof o[i]==='object')renameDeep(o[i],a,b)}return}
+  for(const k of Object.keys(o)){if(skip&&skip.includes(k))continue;let v=o[k];if(v===a)o[k]=v=b;else if(v&&typeof v==='object')renameDeep(v,a,b);if(k===a&&!(b in o)){o[b]=o[k];delete o[k]}}}
+function renameMe(){if(!isOwner())return toast('Réservé au partenaire');const old=me();
+  modal(`<h3>Changer mon nom</h3><p>Ton nom actuel : <b>${esc(old)}</b>. Il s'affiche sur l'écran de connexion, les tickets et les rapports. Ton code ne change pas.</p>
+   <label>Nouveau nom<input id="rnm" value="${esc(old)}" maxlength="24"></label>
+   <div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-rok>Enregistrer</button></div>`,{
+   rok:()=>{const n=$('rnm').value.trim().toUpperCase().replace(/\s+/g,' ');if(!n||n.length<2)return toast('Écris un nom');if(n===old)return close();
+     if((S.team||[]).some(m=>m.n===n))return toast('Ce nom est déjà pris');
+     renameDeep(S,old,n,['audit','log','logs']);S.me.v=n;audit('réglage',`Nom du partenaire : ${old} → ${n}`);save();close();try{render()}catch(_){}if(typeof vwDash==='function'&&viewMode())vwDash();toast('Ton nom est maintenant '+n)}})}
+/* 28 déc : Fournisseurs (partenaire + managers). Les numéros restent sur la caisse (jamais dans le dépôt). */
+const FCAT=['Viande / Poulet','Pain','Fromage','Légumes','Sauces','Huile / Frites','Boissons','Emballages','Gaz / Entretien','Autre'];
+const siteUrl=u=>{u=String(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:'https://'+u};
+let fourQ='',fourC='';
+function fourModal(){if(!isMgr())return toast('Réservé au partenaire et aux managers');S.four=S.four||[];MST=[];
+  const q=lkey(fourQ),L=S.four.filter(x=>(!fourC||x.cat===fourC)&&(!q||lkey([x.nom,x.cat,x.note,(x.tels||[]).join(' '),x.site].join(' ')).includes(q))).sort((a,b)=>a.nom.localeCompare(b.nom));
+  const cats=[...new Set(S.four.map(x=>x.cat))];
+  modal(`<h3>Fournisseurs · ${S.four.length}</h3><p class="hint">Les numéros et les sites pour passer les commandes. Touche « Site » pour commander en ligne, « WhatsApp » pour envoyer un message.</p>
+   <input id="fq" placeholder="Chercher un fournisseur, un produit…" value="${esc(fourQ)}">
+   ${cats.length>1?`<div class="row chs" style="margin:8px 0">${['',...cats].map(c=>`<button data-fc="${esc(c)}" class="${c===fourC?'on':''}">${c?esc(c):'Tous'}</button>`).join('')}</div>`:''}
+   <div class="list">${L.map(x=>`<div class="fcard"><div class="fi"><b style="font-size:19px">${esc(x.nom)}</b><span class="fcat">${esc(x.cat)}</span>
+     ${(x.tels||[]).map(t=>`<div class="ft">${esc(fmtTel(t))}</div>`).join('')}
+     ${x.site?`<div class="hint" style="word-break:break-all">${esc(x.site)}</div>`:''}${x.note?`<div style="margin-top:4px">${esc(x.note)}</div>`:''}
+     <small class="hint">Ajouté par ${esc(x.by||'?')}</small></div>
+     <div class="fb">${x.site?`<button class="btn-ok" data-fs="${x.id}">Site</button>`:''}${(x.tels||[]).length?`<button data-fw="${x.id}">WhatsApp</button>`:''}<button data-fe="${x.id}">Modifier</button></div></div>`).join('')||`<p class="hint">${S.four.length?'Aucun fournisseur trouvé.':'Aucun fournisseur pour le moment. Touche « Ajouter un fournisseur ».'}</p>`}</div>
+   <div class="foot"><button data-x>Fermer</button><button class="btn-ok" data-fa>+ Ajouter un fournisseur</button></div>`,{
+   fa:()=>fourEdit(null),fe:b=>fourEdit(b.dataset.fe),fc:b=>{fourC=b.dataset.fc;fourModal()},
+   fs:b=>{const x=S.four.find(y=>y.id===b.dataset.fs);if(x){window.open(siteUrl(x.site),'_blank');audit('fournisseur','Site ouvert : '+x.nom)}},
+   fw:b=>{const x=S.four.find(y=>y.id===b.dataset.fw);if(!x)return;const T=x.tels||[];const go=t=>{close();waOpen(t);audit('fournisseur','WhatsApp : '+x.nom)};T.length>1?chooseModal('WhatsApp · '+esc(x.nom),'Quel numéro ?',T.map(fmtTel),v=>go(v)):go(T[0])},
+   input:e=>{if(e.target.id==='fq'){fourQ=e.target.value;clearTimeout(fourModal._t);fourModal._t=setTimeout(()=>{const p=e.target.selectionStart;fourModal();const i=$('fq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}},350)}}},'wide')}
+function fourEdit(id){const x=id?S.four.find(y=>y.id===id):{nom:'',cat:'Viande / Poulet',tels:[],site:'',note:''};if(!x)return;
+  modal(`<h3>${id?'Modifier':'Nouveau'} fournisseur</h3>
+   <label>Nom<input id="fn" value="${esc(x.nom)}" placeholder="Ex. : Boucherie Benali"></label>
+   <label>Ce qu'il livre</label><div class="row chs">${FCAT.map(c=>`<button data-fk="${esc(c)}" class="${c===x.cat?'on':''}">${esc(c)}</button>`).join('')}</div>
+   <label>Téléphone(s) · un par ligne<textarea id="ftl" rows="2" placeholder="0555 12 34 56">${esc((x.tels||[]).join('\n'))}</textarea></label>
+   <label>Site pour commander (facultatif)<input id="fsi" value="${esc(x.site||'')}" placeholder="www.exemple.dz"></label>
+   <label>Note (jours de livraison, minimum de commande…)<input id="fno" value="${esc(x.note||'')}"></label>
+   <div class="foot">${id&&isOwner()?'<button class="rmb" data-fd>Supprimer</button>':''}<button data-fb>Annuler</button><button class="btn-ok" data-fok>Enregistrer</button></div>`,{
+   fk:b=>{x.cat=b.dataset.fk;[...document.querySelectorAll('[data-fk]')].forEach(e=>e.classList.toggle('on',e===b))},
+   fb:()=>fourModal(),
+   fd:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toucher encore pour supprimer';return}S.four=S.four.filter(y=>y.id!==id);audit('fournisseur','Supprimé : '+x.nom);save();toast('Fournisseur supprimé');fourModal()},
+   fok:()=>{const nom=$('fn').value.trim();if(!nom)return toast('Écris le nom du fournisseur');
+     const tels=$('ftl').value.split(/[\n,;]+/).map(t=>t.trim()).filter(Boolean),site=$('fsi').value.trim();
+     if(!tels.length&&!site)return toast('Mets au moins un téléphone ou un site');
+     Object.assign(x,{nom,tels,site,note:$('fno').value.trim()});
+     if(!id){x.id=uid();x.t=Date.now();x.by=me();S.four.push(x)}
+     audit('fournisseur',(id?'Modifié : ':'Ajouté : ')+nom);save();toast('Fournisseur enregistré');fourModal()}})}
 // Rappel : livraison sans téléphone ou sans lieu (une fois par commande)
 function livMiss(again){const o=cur;if(o.livOk)return false;const m=[!telD(o.note.tel)&&'le téléphone',!o.note.commune&&'le lieu'].filter(Boolean);if(!m.length)return false;
   modal(`<h3>Il manque ${m.join(' et ')}</h3><p>Pour une livraison, c'est utile si le livreur doit appeler le client.</p><div class="foot"><button data-go>Continuer sans</button>${!telD(o.note.tel)?'<button class="btn-ok" data-tl>Ajouter le téléphone</button>':''}${!o.note.commune?'<button class="btn-ok" data-lv>Choisir le lieu</button>':''}</div>`,{
@@ -2098,6 +2153,7 @@ function livBilan(os){const m={};os.filter(o=>o.deliv&&o.deliv.by&&o.status!=='c
 $('bClo').onclick=()=>{closing.carry=0;closing.day=0;closing()};
 $('bZ').onclick=()=>{if(viewMode())return;modal(`<h3>Clôture de la journée</h3><p style="font-size:17px">C'est la fin de la journée : tu comptes le tiroir, tu laisses le fond de <b>${fmt(FOND())} DA</b> pour demain, et le <b>ticket de la journée</b> sort (ventes, charges, pertes).</p><p class="hint">Pour passer la caisse à un collègue dans la journée, touche plutôt « Changer de caisse ».</p><div class="foot"><button data-x>Annuler</button><button class="btn-ok" data-ok style="min-width:220px">Clôturer la journée</button></div>`,{ok:()=>{close();closing.carry=0;closing.day=1;closing()}})};
 $('bLoss').onclick=()=>lossModal();
+$('bFour').onclick=()=>fourModal();
 $('bNew').onclick=()=>{if(cur.lines.length||cur.fee){persist(cur);toast((cur.no?'N° '+cur.no:'Commande')+' en attente : touche son onglet pour y revenir')}cur=newOrder();sel=null;buf='';render()};
 $('bDrawer').onclick=()=>chooseModal('Ouvrir le tiroir','Pourquoi ouvrir le tiroir sans vente ?',['Faire de la monnaie','Contrôle','Dépôt au coffre','Autre'],m=>{log('tiroir',m);save();openDrawer();toast('Tiroir ouvert (noté)')});
 $('bOut').onclick=()=>{{const u=document.getElementById('undo');if(u)u.remove()}if(typeof waIn==='function'&&waIn()){APP.waShow(false);waBar(false)}if(cur.lines.length||cur.fee)persist(cur);cur=null;S.me=null;save();renderLogin()};
@@ -3080,6 +3136,12 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r35',v:35,t:'Version 35 · Fournisseurs',d:'28 décembre 2026',pour:['owner','gerant'],it:[
+  ['Nouveau bouton camion en haut de la caisse (managers et partenaire) : la liste des fournisseurs, avec leurs numéros et leur site pour commander.',''],
+  ['« + Ajouter un fournisseur » : nom, ce qu\'il livre, un ou plusieurs numéros, le site et une note (jours de livraison, minimum…).',''],
+  ['Sur chaque fournisseur : « Site » ouvre la page de commande, « WhatsApp » ouvre la discussion avec lui. Une recherche permet de le retrouver vite.',''],
+  ['Aussi dans l\'espace partenaire › Fournisseurs. Seul le partenaire peut supprimer un fournisseur.',''],
+  ['Le partenaire peut changer son nom : espace partenaire › Mon nom. Son code ne change pas.','']]},
  {id:'r34',v:34,t:'Version 34 · Le QR du ticket ouvre directement les avis Google',d:'25 décembre 2026',pour:['owner','gerant'],it:[
   ['Le QR code du ticket ouvre maintenant directement la page « Laisser un avis » de votre fiche Google.','']]},
  {id:'r33',v:33,t:'Version 33 · Couleurs ZIDZID + QR avis Google',d:'25 décembre 2026',it:[
