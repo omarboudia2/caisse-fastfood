@@ -1071,7 +1071,7 @@ const POSTES=['Équipe','Livreur'];const PLAB={'Équipe':'Équipe','Livreur':'Li
 const inP=(x,p)=>(x.poste==='Livreur'?'Livreur':'Équipe')===p;
 function byPoste(){return POSTES.filter(p=>S.staff.some(x=>inP(x,p)))}
 function planNames(t){t=t||Date.now();const w=ptWeekStart(t),d=new Date(t);d.setHours(0,0,0,0);const i=Math.round((d.getTime()-w)/864e5),P=(S.plan||{})[w]||{};
-  const sf=isFri(t)?null:(new Date(t).getHours()<SH_CUT?'m':'s');return Object.keys(P).filter(n=>{const v=(P[n]||{})[i];return v&&(!sf||v===sf||v==='d')}).map(ptKey)}
+  const sf=isFri(t)?null:(new Date(t).getHours()<SH_CUT?'m':'s');return Object.keys(P).filter(n=>{const v=plKind((P[n]||{})[i]);return v&&(!sf||v===sf||v==='d')}).map(ptKey)}
 function crewModal(sh,done,cancel){if(!sh.crew)MST=[];
   let picked=new Set((sh.crew||[]).map(c=>c.id)),fromPlan=false;
   if(!(sh.crew||[]).length){const pn=planNames();S.staff.forEach(x=>{if(x.poste!=='Livreur'&&pn.includes(ptKey(x.n))){picked.add(x.id);fromPlan=true}})}
@@ -2891,7 +2891,7 @@ function padCode(title,label,len,cb,show,skip){let v='';
 /* Pointage intelligent (le patron v66) : tableau du jour d'après le planning, retards, remplacements */
 function planToday(t){t=t||Date.now();const w=ptWeekStart(t),d=new Date(t);d.setHours(0,0,0,0);const i=Math.round((d.getTime()-w)/864e5),P=(S.plan||{})[w]||{};
   return {w,i,L:Object.keys(P).filter(n=>(P[n]||{})[i]).map(n=>({n,v:P[n][i]}))}}
-function ptExpect(n,v,t){if(isFri(t))return atH(t,FRI_P[ptKey(n)]||FRI);if(v==='m')return atH(t,SH1);if(v==='s')return atH(t,SH2);return new Date(t).getHours()<SH_CUT?atH(t,SH1):atH(t,SH2)}
+function ptExpect(n,v,t){if(plC(v))return atH(t,plParse(v)[0]);if(isFri(t))return atH(t,FRI_P[ptKey(n)]||FRI);if(v==='m')return atH(t,SH1);if(v==='s')return atH(t,SH2);return new Date(t).getHours()<SH_CUT?atH(t,SH1):atH(t,SH2)}
 const mnTxt=m=>m<60?m+' min':Math.floor(m/60)+' h '+pad2(m%60);
 const absToday=n=>(S.abs||[]).find(a=>a.who===n&&dayOf(a.day)===dayOf(Date.now()));
 function ptBoard(){const now=Date.now(),T=planToday(now),R=[],seen=new Set();
@@ -3136,6 +3136,10 @@ function dossier(n,w){const x=ptAll().find(p=>p.n===n);if(!x)return salaires();c
 /* À chaque mise à jour, ajouter ici un récap (le partenaire 11 déc) : pour les managers et les partenaires.
    pour : rôles qui le voient (owner = partenaire, gerant = manager). it : [texte, image dans img/news/]. */
 const NEWS=[
+ {id:'r36',v:36,t:'Version 36 · Planning : vous mettez les heures',d:'28 décembre 2026',pour:['owner','gerant'],it:[
+  ['Planning : touchez une case, choisissez l\'heure d\'arrivée et l\'heure de fin (par quart d\'heure), puis Enregistrer. Ou « Repos ».',''],
+  ['« Toute la semaine » met les mêmes heures pour cette personne sur les 7 jours.',''],
+  ['Les retards sont comptés à partir de l\'heure d\'arrivée que vous avez mise. Le PDF et le message WhatsApp montrent les heures de chacun.','']]},
  {id:'r35',v:35,t:'Version 35 · Fournisseurs',d:'28 décembre 2026',pour:['owner','gerant'],it:[
   ['Nouveau bouton camion en haut de la caisse (managers et partenaire) : la liste des fournisseurs, avec leurs numéros et leur site pour commander.',''],
   ['« + Ajouter un fournisseur » : nom, ce qu\'il livre, un ou plusieurs numéros, le site et une note (jours de livraison, minimum…).',''],
@@ -3223,7 +3227,12 @@ function newsAuto(){setTimeout(()=>{if(TEST||!me())return;if(window.__noNews){if
 const PL_ED=[];
 const planEd=()=>isOwner()||PL_ED.includes(ptKey(me()));
 const PLJ=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'],FRI_I=5;
-const plLab=(v,i,n)=>!v?'':+i===FRI_I?(FRI_P[ptKey(n)]||FRI).join('h').replace(/h0$/,'h'):v==='m'?'9h30':v==='s'?'17h':'Double';
+/* 28 déc : heures libres sur le planning (« 10:00-16:00 »). Les anciennes cases m / s / d restent comprises. */
+const plC=v=>/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(v||'');
+const plParse=v=>v.split('-').map(x=>x.split(':').map(Number));
+const hhTxt=([h,m])=>h+'h'+(m?pad2(m):'');
+const plKind=v=>{if(!plC(v))return v;const[[a],[b]]=plParse(v);return a<SH_CUT?((b>=SH2[0]||b<a)?'d':'m'):'s'};
+const plLab=(v,i,n)=>!v?'':plC(v)?(([a,b])=>hhTxt(a)+'–'+hhTxt(b))(plParse(v)):+i===FRI_I?(FRI_P[ptKey(n)]||FRI).join('h').replace(/h0$/,'h'):v==='m'?'9h30':v==='s'?'17h':'Double';
 let plW=null;
 /* Planning en PDF (le patron : un beau fichier à envoyer partout, plus d'impression ni de WhatsApp) */
 function savePdfDoc(html,name,done){if(TEST)return toast('Mode test : pas de fichier');
@@ -3234,9 +3243,9 @@ function savePdfDoc(html,name,done){if(TEST)return toast('Mode test : pas de fic
     return Promise.race([dl,new Promise(r=>setTimeout(()=>r(null),1500))]).then(dd=>{if(dd)return dd.save({filename:nm,data}).then(()=>done(nm),()=>toast('Fichier non enregistré'));
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html;charset=utf-8'}));a.download=nm;document.body.appendChild(a);a.click();a.remove();done(nm)})}).catch(()=>toast('Fichier non enregistré'))}
 function planDoc(w,ppl,days,val){const JL=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
-  const cell=(n,i)=>{const v=val(n,i);if(!v)return '<td><span class="c r">Repos</span></td>';if(i===FRI_I)return `<td><span class="c f">${plLab(v,i,n)}</span></td>`;
+  const cell=(n,i)=>{const v=val(n,i);if(!v)return '<td><span class="c r">Repos</span></td>';if(plC(v))return `<td><span class="c ${plKind(v)}">${plLab(v,i,n)}</span></td>`;if(i===FRI_I)return `<td><span class="c f">${plLab(v,i,n)}</span></td>`;
     return v==='m'?'<td><span class="c m">9h30</span></td>':v==='s'?'<td><span class="c s">17h</span></td>':'<td><span class="c d">9h30 + 17h</span></td>'};
-  const cnt=(i,k)=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).length;
+  const cnt=(i,k)=>ppl.filter(x=>{const v=plKind(val(x.n,i));return v===k||v==='d'}).length;
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Planning ZID</title><!--FONTS-->
 <style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;font:13px/1.35 Archivo,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hd{display:flex;align-items:center;gap:18px;border-bottom:3px solid #111;padding-bottom:10px;margin-bottom:12px}.hd img{height:46px}.hd h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.01em;text-transform:uppercase}.hd p{margin:2px 0 0;font-size:15px;font-weight:700}
@@ -3254,24 +3263,34 @@ tr.t td{font-size:11px;color:#555;height:auto;padding-top:4px}.lg{display:flex;g
 <div class="ft"><span>Pointe à chaque arrivée et à chaque sortie.</span><span>Planning du ${dt(Date.now())}</span></div></body></html>`}
 function planPdf(w,ppl,days,val){if(!ppl.some(x=>days.some((t,i)=>val(x.n,i))))return toast('Le planning de cette semaine est vide');
   savePdfDoc(planDoc(w,ppl,days,val),`Planning ${dt(days[0]).slice(0,5).replace('/','-')} au ${dt(days[6]).slice(0,5).replace('/','-')}.pdf`,n=>{audit('planning','PDF du planning (semaine du '+dt(w).slice(0,5)+')');save();toast('Planning enregistré : '+n)})}
-function planning(){const w=plW||ptWeekStart(Date.now()),ed=planEd();plW=w;S.plan=S.plan||{};const P=S.plan[w]||{};
+function plHours(w,n,i,days,cur){const p=plC(cur)?plParse(cur):(S.plLast?plParse(S.plLast):[[9,30],[17,0]]);let a=p[0],b=p[1];
+  const HS=[6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2],MS=[0,15,30,45];
+  const row=(k,x)=>`<div class="row chs" style="gap:6px;margin:4px 0">${HS.map(h=>`<button data-h${k}="${h}" class="${x[0]===h?'on':''}" style="min-width:52px">${h}h</button>`).join('')}</div>
+    <div class="row chs" style="gap:6px;margin:4px 0 10px">${MS.map(m=>`<button data-m${k}="${m}" class="${x[1]===m?'on':''}" style="min-width:64px">:${pad2(m)}</button>`).join('')}</div>`;
+  const set=(v,all)=>{S.plan[w]=S.plan[w]||{};S.plan[w][n]=S.plan[w][n]||{};(all?[0,1,2,3,4,5,6]:[i]).forEach(j=>{if(v)S.plan[w][n][j]=v;else delete S.plan[w][n][j]});if(v)S.plLast=v;
+    audit('planning',`${n} · ${all?'toute la semaine':PLJ[i]+' '+dt(days[i]).slice(0,5)} : ${v?plLab(v,i,n):'repos'}`);save();planning()};
+  const dr=()=>{const v=`${a[0]}:${pad2(a[1])}-${b[0]}:${pad2(b[1])}`;modal(`<h3>${esc(n)} · ${PLJ[i]} ${dt(days[i]).slice(0,5)}</h3>
+   <p><b>Arrivée : ${hhTxt(a)}</b></p>${row('a',a)}<p><b>Fin : ${hhTxt(b)}</b></p>${row('b',b)}
+   <p class="hint">Les retards sont comptés à partir de l'heure d'arrivée.</p>
+   <div class="foot"><button data-prp>Repos</button><button data-pbk>Annuler</button><button data-pall>Toute la semaine</button><button class="btn-ok" data-pok>Enregistrer ${hhTxt(a)}–${hhTxt(b)}</button></div>`,{
+   ha:x=>{a=[+x.dataset.ha,a[1]];dr()},ma:x=>{a=[a[0],+x.dataset.ma];dr()},hb:x=>{b=[+x.dataset.hb,b[1]];dr()},mb:x=>{b=[b[0],+x.dataset.mb];dr()},
+   prp:()=>set(''),pbk:()=>planning(),pok:()=>set(v),pall:()=>set(v,true)},'wide')};dr()}
+function planning(){MST=[];const w=plW||ptWeekStart(Date.now()),ed=planEd();plW=w;S.plan=S.plan||{};const P=S.plan[w]||{};
   const ppl=ptPeople().filter(x=>!(((S.sal||{})[x.n]||{}).type==='fixe'));
   const days=PLJ.map((_,i)=>{const d=new Date(w);d.setDate(d.getDate()+i);return d.getTime()}),td=dayOf(Date.now());
   const val=(n,i)=>(P[n]||{})[i]||'';
-  const cnt=(i,k)=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).length;
+  const cnt=(i,k)=>ppl.filter(x=>{const v=plKind(val(x.n,i));return v===k||v==='d'}).length;
   modal(`<h3>Planning · semaine du ${dt(w).slice(0,5)} au ${dt(days[6]).slice(0,5)}</h3>
    <div class="row" style="margin:0 0 8px"><button data-pw="-1">‹ Semaine d'avant</button><button data-pw="0">Cette semaine</button><button data-pw="1">Semaine d'après ›</button>${ed?'<button data-pc>Copier la semaine d\'avant</button><button data-sx>Échanger 2 personnes</button>':''}<button class="btn-ok" data-ppdf>Télécharger le PDF</button></div>
    <div class="plg"><b></b>${days.map((t,i)=>`<b class="${dayOf(t)===td?'td':''}">${PLJ[i]}<small>${dt(t).slice(0,5)}</small></b>`).join('')}
-   ${ppl.map(x=>`<b class="pn">${esc(x.n)}</b>${days.map((t,i)=>{const v=val(x.n,i);return `<button class="plc ${v?'p'+v:''} ${i===FRI_I&&v?'pf':''}" data-pl="${esc(x.n)}|${i}" ${ed?'':'disabled'}>${plLab(v,i,x.n)}</button>`}).join('')}`).join('')}
+   ${ppl.map(x=>`<b class="pn">${esc(x.n)}</b>${days.map((t,i)=>{const v=val(x.n,i);return `<button class="plc ${v?'p'+plKind(v):''} ${i===FRI_I&&v&&!plC(v)?'pf':''}" data-pl="${esc(x.n)}|${i}" ${ed?'':'disabled'}>${plLab(v,i,x.n)}</button>`}).join('')}`).join('')}
    <b class="pn">Matin / soir</b>${days.map((t,i)=>`<span class="plt">${i===FRI_I?'— / '+cnt(FRI_I,'s'):cnt(i,'m')+' / '+cnt(i,'s')}</span>`).join('')}</div>
-   <p class="hint">${ed?'Touche une case : Repos → 9h30 (matin) → 17h (soir) → Double → Repos. Vendredi : équipe à 15h30.':'Planning fait par les responsables.'}</p>
+   <p class="hint">${ed?'Touche une case pour mettre l\'heure d\'arrivée et l\'heure de fin, ou Repos.':'Planning fait par les responsables.'}</p>
    <div class="foot"><button data-x>Fermer</button></div>`,{
    pw:b=>{const d=+b.dataset.pw;plW=d?w+d*7*864e5:ptWeekStart(Date.now());planning()},
-   pl:b=>{if(!ed)return;const[n,i]=b.dataset.pl.split('|'),cy=+i===FRI_I?['','s']:['','m','s','d'],v=val(n,i),nv=cy[(cy.indexOf(v)+1)%cy.length];
-     S.plan[w]=S.plan[w]||{};S.plan[w][n]=S.plan[w][n]||{};if(nv)S.plan[w][n][i]=nv;else delete S.plan[w][n][i];
-     audit('planning',`${n} · ${PLJ[i]} ${dt(days[i]).slice(0,5)} : ${plLab(nv,+i,n)||'repos'}`);save();planning()},
-   pwa:()=>{const T=['*PLANNING ZID* · semaine du '+dt(w).slice(0,5)+' au '+dt(days[6]).slice(0,5)];days.forEach((t,i)=>{const L=k=>ppl.filter(x=>{const v=val(x.n,i);return v===k||v==='d'}).map(x=>i===FRI_I&&FRI_P[ptKey(x.n)]?x.n+' ('+plLab('s',6,x.n)+')':x.n).join(', ')||'—';
-       T.push('','*'+PLJ[i]+' '+dt(t).slice(0,5)+'*',...(i===FRI_I?['15h30 : '+L('s')]:['9h30 : '+L('m'),'17h : '+L('s')]))});
+   pl:b=>{if(!ed)return;const[n,i]=b.dataset.pl.split('|');plHours(w,n,+i,days,val(n,i))},
+   pwa:()=>{const T=['*PLANNING ZID* · semaine du '+dt(w).slice(0,5)+' au '+dt(days[6]).slice(0,5)];days.forEach((t,i)=>{const L=ppl.filter(x=>val(x.n,i)).map(x=>x.n+' : '+plLab(val(x.n,i),i,x.n));
+       T.push('','*'+PLJ[i]+' '+dt(t).slice(0,5)+'*',...(L.length?L:['Repos']))});
      audit('planning',`Planning semaine du ${dt(w).slice(0,5)} envoyé sur WhatsApp`);
      window.open('https://wa.me/?text='+encodeURIComponent(T.join('\n')),'_blank');toast('WhatsApp s\'ouvre : choisis le groupe du personnel')},
    sx:()=>{let day=null,pk=[];const dr=()=>modal(`<h3>Échanger 2 personnes</h3><p><b>1. Quel jour ?</b></p><div class="row">${days.map((t,i)=>`<button class="chip ${day===i?'on':''}" data-sd="${i}">${PLJ[i]} ${dt(t).slice(0,5)}</button>`).join('')}</div>
