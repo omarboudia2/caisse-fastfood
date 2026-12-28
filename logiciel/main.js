@@ -130,8 +130,9 @@ let win;
 if(!app.requestSingleInstanceLock())app.quit();
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
 app.whenReady().then(()=>{
-  Menu.setApplicationMenu(null);
-  win=new BrowserWindow({fullscreen:true,backgroundColor:'#ffffff',title:'Caisse Resto',
+  const MAC=process.platform==='darwin'; // Mac : fenêtre normale et menu (copier/coller, quitter) ; Windows : plein écran de caisse
+  if(!MAC)Menu.setApplicationMenu(null);
+  win=new BrowserWindow({fullscreen:!MAC,width:1280,height:800,backgroundColor:'#ffffff',title:'Caisse Resto',
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,spellcheck:false}});
   pickSrc();win.loadFile(path.join(SRC,'index.html'));
   setTimeout(checkUpdate,20000);setInterval(checkUpdate,10*60000);
